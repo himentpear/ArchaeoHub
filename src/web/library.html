@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>考古文献 · 跨卷索引与数字阅览系统</title>
   <link rel="stylesheet" href="/static/review.css">
+  <link rel="stylesheet" href="/static/comparison.css">
   <style>
     :root {
       font: 14px/1.55 "Microsoft YaHei", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -909,179 +910,32 @@
     }
     .dock-thumb-rm:hover { color: #ff6b6b; background: transparent; }
 
+    @media (max-width: 680px) {
+      body > header { gap: 8px; padding: 8px 12px; }
+      .header-brand { flex-basis: 100%; min-width: 0; flex-wrap: wrap; gap: 2px 8px; }
+      .global-search-bar { flex-basis: 100%; min-width: 0; }
+      .global-search-bar input { min-width: 0; }
+      .global-search-bar select { max-width: 36%; }
+      .nav-tabs { max-width: 100%; overflow-x: auto; }
+      .nav-tab, .facet-tab { flex-shrink: 0; white-space: nowrap; }
+      .facet-tabs { overflow-x: auto; }
+      .compare-dock { width: min(96vw, 520px); flex-wrap: wrap; gap: 6px 8px; padding: 7px 10px; }
+      .dock-items { order: 1; flex-basis: 100%; max-width: 100%; }
+      .dock-empty-hint { overflow: hidden; text-overflow: ellipsis; }
+    }
+
     /* ========================================================= */
     /* Multi-Artifact Comparison Workbench Modal (#compareModal) */
     /* ========================================================= */
-    .workbench-modal {
-      display: none;
-      position: fixed;
-      inset: 0;
-      background: rgba(12, 22, 19, 0.92);
-      z-index: 1200;
-      flex-direction: column;
-    }
-    .workbench-modal.active { display: flex; }
-    .wb-header {
-      padding: 10px 20px;
-      background: #162d27;
-      color: #fff;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      border-bottom: 1px solid rgba(255,255,255,0.15);
-      flex-wrap: wrap;
-    }
-    .wb-mode-tabs { display: flex; gap: 6px; }
-    .wb-mode-btn {
-      padding: 6px 14px;
-      border-radius: 5px;
-      background: rgba(255,255,255,0.1);
-      color: #d5e5df;
-      border: 1px solid rgba(255,255,255,0.2);
-      font-size: 12.5px;
-      font-weight: 600;
-    }
-    .wb-mode-btn:hover { background: rgba(255,255,255,0.2); color: #fff; }
-    .wb-mode-btn.active { background: #d49b2a; color: #fff; border-color: #d49b2a; }
-
-    /* Mode 1: Free 2D Lighttable Canvas */
-    .wb-canvas-area {
-      flex: 1;
-      position: relative;
-      overflow: hidden;
-      background-color: #1e2925;
-      user-select: none;
-    }
-    .wb-canvas-area.show-grid {
-      background-image:
-        linear-gradient(to right, rgba(255,255,255,0.05) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(255,255,255,0.05) 1px, transparent 1px),
-        linear-gradient(to right, rgba(255,255,255,0.12) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(255,255,255,0.12) 1px, transparent 1px);
-      background-size: 25px 25px, 25px 25px, 125px 125px, 125px 125px;
-    }
-    /* Draggable horizontal reference line for vessel rim/base alignment */
-    .wb-ref-line {
-      position: absolute;
-      left: 0;
-      right: 0;
-      top: 260px;
-      height: 2px;
-      background: #f5b82e;
-      box-shadow: 0 0 6px rgba(245, 184, 46, 0.8);
-      z-index: 900;
-      cursor: ns-resize;
-      display: none;
-    }
-    .wb-ref-line::before {
-      content: "📏 器物口沿 / 底足水平对齐参考线（上下拖动校准）";
-      position: absolute;
-      left: 16px;
-      top: -22px;
-      background: #f5b82e;
-      color: #1b2e28;
-      font-size: 11px;
-      font-weight: 700;
-      padding: 2px 8px;
-      border-radius: 3px;
-    }
-
-    /* Floating Draggable Artifact Card on Lighttable */
-    .wb-float-card {
-      position: absolute;
-      background: #ffffff;
-      border: 2px solid #9ab5aa;
-      border-radius: 7px;
-      box-shadow: 0 10px 30px rgba(0,0,0,0.45);
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-      min-width: 220px;
-      min-height: 230px;
-    }
-    .wb-float-card.active-card {
-      border-color: #f5b82e;
-      box-shadow: 0 14px 38px rgba(0,0,0,0.6), 0 0 0 2px rgba(245, 184, 46, 0.35);
-    }
     .wb-card-head {
-      padding: 6px 10px;
-      background: #204239;
-      color: #fff;
-      cursor: move;
+      padding: 8px 12px;
+      background: #e9eeea;
+      color: #243932;
       display: flex;
       justify-content: space-between;
-      align-items: center;
       gap: 8px;
-      font-size: 12px;
+      font-size: 13px;
       font-weight: 600;
-      user-select: none;
-    }
-    .wb-card-tools {
-      display: flex;
-      gap: 4px;
-      padding: 4px 8px;
-      background: #f2f6f4;
-      border-bottom: 1px solid #dde6e1;
-      align-items: center;
-      flex-wrap: wrap;
-    }
-    .wb-tool-btn {
-      font-size: 11px;
-      padding: 2px 6px;
-      border-radius: 3px;
-      border: 1px solid #c5d3cc;
-      background: #fff;
-      color: #263d36;
-    }
-    .wb-tool-btn:hover, .wb-tool-btn.active {
-      background: var(--green);
-      color: #fff;
-      border-color: var(--green);
-    }
-    .wb-card-stage {
-      flex: 1;
-      background: #fbfcfb;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      overflow: hidden;
-      position: relative;
-      padding: 8px;
-    }
-    .wb-card-stage img {
-      max-width: 100%;
-      max-height: 100%;
-      object-fit: contain;
-      transition: transform 0.1s ease, filter 0.15s ease;
-      pointer-events: none;
-    }
-    .wb-image-layer { position: relative; flex-shrink: 0; }
-    .wb-image-layer img { width: 100%; height: 100%; display: block; }
-    .wb-arrow-layer { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
-    .wb-arrow-layer.editing { cursor: crosshair; }
-    .wb-arrow-layer line { stroke: #c34527; stroke-width: 3; vector-effect: non-scaling-stroke; }
-    .wb-arrow-layer .selected-arrow { stroke: #197eaa; }
-    .wb-arrow-layer circle { fill: #fff; stroke: #197eaa; stroke-width: 2; vector-effect: non-scaling-stroke; cursor: move; }
-    .wb-card-foot {
-      padding: 6px 10px;
-      background: #fff;
-      border-top: 1px solid #ebefec;
-      font-size: 11.5px;
-      color: #3d524b;
-      line-height: 1.35;
-      max-height: 54px;
-      overflow-y: auto;
-    }
-    .wb-resize-handle {
-      position: absolute;
-      right: 0;
-      bottom: 0;
-      width: 18px;
-      height: 18px;
-      cursor: nwse-resize;
-      background: linear-gradient(135deg, transparent 50%, #23574b 50%);
-      opacity: 0.7;
     }
 
     /* Mode 2: Side-by-Side Synchronized Grid */
@@ -1524,7 +1378,7 @@
       <div class="dock-empty-hint">💡 拖动任意器物卡片至此，或点击卡片上的「⚖️ +对比」即可自由同台比对</div>
     </div>
     <div style="display:flex; gap:6px; flex-shrink:0;">
-      <button id="openCompareBtn" class="gold-btn" style="padding:5px 12px; font-size:12.5px;">🔬 开启自由拖动比对台</button>
+      <button id="openCompareBtn" class="gold-btn" style="padding:5px 12px; font-size:12.5px;">打开比对工作台</button>
       <button id="clearCompareBtn" style="background:rgba(255,255,255,0.12); color:#e0ece7; border-color:rgba(255,255,255,0.24); font-size:12px;">清空</button>
     </div>
   </div>
@@ -1532,38 +1386,72 @@
   <!-- =================================================================== -->
   <!-- Interactive Multi-Artifact Comparison Workbench (#compareModal)     -->
   <!-- =================================================================== -->
-  <div id="compareModal" class="workbench-modal">
-    <div class="wb-header">
-      <div style="display:flex; align-items:center; gap:14px; flex-wrap:wrap;">
-        <h2 style="font-size:16px; color:#f7faf8;">🔬 考古器物跨卷同台比对工作台</h2>
-        <div class="wb-mode-tabs">
-          <button class="wb-mode-btn active" data-wbmode="canvas">✋ 自由画布拖动比对</button>
-          <button class="wb-mode-btn" data-wbmode="sidebyside">▥ 并排同步对照</button>
-          <button class="wb-mode-btn" data-wbmode="overlay">🌓 线图/彩版叠图比对</button>
+  <div id="compareModal" class="workbench-modal" role="dialog" aria-modal="true" aria-labelledby="wbTitle" tabindex="-1">
+    <header class="wb-header">
+      <div class="wb-heading">
+        <span class="wb-heading-icon" aria-hidden="true">▤</span>
+        <h2 id="wbTitle">考古器物跨卷同台比对</h2>
+      </div>
+      <nav class="wb-mode-tabs" aria-label="比对模式">
+        <button class="wb-mode-btn active" data-wbmode="canvas" aria-pressed="true">笔记画布</button>
+        <button class="wb-mode-btn" data-wbmode="sidebyside" aria-pressed="false">并排对照</button>
+        <button class="wb-mode-btn" data-wbmode="overlay" aria-pressed="false">叠图对照</button>
+      </nav>
+      <div class="wb-header-actions">
+        <div id="wbSyncToolbar" hidden>
+          <label for="wbSyncZoomSlider">同步缩放</label>
+          <input id="wbSyncZoomSlider" type="range" min="60" max="220" value="100">
+          <output id="wbSyncZoomVal">100%</output>
+        </div>
+        <span id="wbSaveStatus" role="status"></span>
+        <button id="closeCompareModalBtn" class="wb-close" aria-label="关闭比对工作台" title="关闭比对工作台 (Esc)">×</button>
+      </div>
+    </header>
+
+    <div id="wbCanvasArea" class="wb-canvas-area show-grid" data-tool="select">
+      <div class="wb-board-background" aria-hidden="true"></div>
+      <div id="wbWorld" class="wb-world"></div>
+      <div id="wbRefLine" class="wb-ref-line" hidden><span>口沿 / 底足参考线</span></div>
+      <div id="wbEmpty" class="wb-empty" hidden>
+        <strong>开始一页比对笔记</strong>
+        <p>从图版展厅或跨卷索引加入器物，也可直接在画布上绘图和记便签。</p>
+        <button id="wbBackToLibrary" class="wb-tool-btn">返回馆藏</button>
+      </div>
+      <div class="wb-toolbar-wrap">
+        <div id="wbCanvasToolbar" class="wb-toolbar" role="group" aria-label="画布工具">
+          <button class="wb-tool-btn active" data-tool="select" aria-pressed="true" title="选择 (V)"><span aria-hidden="true">⌖</span>选择</button>
+          <button class="wb-tool-btn" data-tool="pan" aria-pressed="false" title="平移 (H)，也可按住空格拖动"><span aria-hidden="true">✋</span>平移</button>
+          <span class="wb-tool-divider" aria-hidden="true"></span>
+          <button class="wb-tool-btn" data-tool="arrow" aria-pressed="false" title="箭头 (A)"><span aria-hidden="true">↗</span>箭头</button>
+          <button class="wb-tool-btn" data-tool="pen" aria-pressed="false" title="画笔 (P)"><span aria-hidden="true">✎</span>画笔</button>
+          <button class="wb-tool-btn" data-tool="highlight" aria-pressed="false" title="荧光笔 (M)"><span aria-hidden="true">▰</span>荧光笔</button>
+          <button class="wb-tool-btn" data-tool="note" aria-pressed="false" title="便签 (N)"><span aria-hidden="true">▤</span>便签</button>
+          <button class="wb-tool-btn" data-tool="erase" aria-pressed="false" title="橡皮擦 (E)"><span aria-hidden="true">◇</span>橡皮擦</button>
+          <span class="wb-tool-divider" aria-hidden="true"></span>
+          <button id="wbUndoBtn" class="wb-tool-btn wb-icon-btn" aria-label="撤销" title="撤销 (Ctrl+Z)">↶</button>
+          <button id="wbRedoBtn" class="wb-tool-btn wb-icon-btn" aria-label="重做" title="重做 (Ctrl+Shift+Z)">↷</button>
+          <button id="wbDeleteBtn" class="wb-tool-btn" title="删除所选标注或便签 (Delete)" hidden>删除所选</button>
+        </div>
+        <div id="wbInkOptions" class="wb-toolbar wb-ink-options" aria-label="笔迹设置" hidden>
+          <label>颜色 <input id="wbInkColor" type="color" aria-label="标注颜色"></label>
+          <label>粗细 <select id="wbInkWidth" aria-label="笔迹粗细"><option value="2">细</option><option value="4">中</option><option value="8">粗</option></select></label>
+          <label title="从图片上开始绘制时，标注随图像移动和变换"><input id="wbAttachInk" type="checkbox">随图标注</label>
         </div>
       </div>
-
-      <!-- Canvas Mode Quick Tools -->
-      <div id="wbCanvasToolbar" style="display:flex; align-items:center; gap:8px;">
-        <button id="wbTileBtn" class="wb-tool-btn" style="padding:4px 10px; font-size:12px;">📐 自动整齐排布</button>
-        <button id="wbToggleGridBtn" class="wb-tool-btn active" style="padding:4px 10px; font-size:12px;"># 标尺网格</button>
-        <button id="wbToggleRefLineBtn" class="wb-tool-btn" style="padding:4px 10px; font-size:12px;">📏 口沿/底足水平参考线</button>
+      <div class="wb-view-controls">
+        <div class="wb-toolbar" role="group" aria-label="画布布局">
+          <button id="wbTileBtn" class="wb-tool-btn">自动排布</button>
+          <button id="wbToggleGridBtn" class="wb-tool-btn active" aria-pressed="true">网格</button>
+          <button id="wbToggleRefLineBtn" class="wb-tool-btn" aria-pressed="false">参考线</button>
+        </div>
+        <div class="wb-toolbar" role="group" aria-label="画布缩放">
+          <button id="wbZoomOut" class="wb-tool-btn wb-icon-btn" aria-label="缩小画布">−</button>
+          <output id="wbZoomLevel" aria-label="画布缩放比例" title="Ctrl + 滚轮缩放画布，滚轮平移">100%</output>
+          <button id="wbZoomIn" class="wb-tool-btn wb-icon-btn" aria-label="放大画布">+</button>
+          <button id="wbFitBtn" class="wb-tool-btn">适合窗口</button>
+        </div>
       </div>
-
-      <!-- Side-by-Side Zoom Control -->
-      <div id="wbSyncToolbar" style="display:none; align-items:center; gap:8px; font-size:12.5px;">
-        <span>同步缩放：</span>
-        <input id="wbSyncZoomSlider" type="range" min="60" max="220" value="100" style="width:130px;">
-        <span id="wbSyncZoomVal">100%</span>
-      </div>
-
-      <button id="closeCompareModalBtn" class="modal-close" title="关闭比对工作台">&times;</button>
-    </div>
-
-    <!-- Mode 1: Free 2D Lighttable Canvas -->
-    <div id="wbCanvasArea" class="wb-canvas-area show-grid">
-      <div id="wbRefLine" class="wb-ref-line"></div>
-      <div id="wbFloatingContainer" style="width:100%; height:100%; position:relative;"></div>
+      <aside id="wbImageNote" class="wb-image-note" aria-label="器物信息与图片编辑" hidden></aside>
     </div>
 
     <!-- Mode 2: Side-by-Side Synchronized Grid -->
@@ -1629,6 +1517,7 @@
     </div>
   </div>
 
+  <script src="/static/comparison.js"></script>
   <script>
     const $ = id => document.getElementById(id);
     let docs = [], pages = [], current = 0, bundle = null, selected = null;
@@ -1670,7 +1559,6 @@
         && item.image_url.startsWith('/api/')).slice(0, 100);
     } catch { /* A browser with disabled storage can still use the workbench. */ }
     let wbActiveMode = 'canvas';
-    let wbTopZ = 20;
     let draggedCardPayload = null;
     let draggedDomCard = null;
 
@@ -1749,8 +1637,13 @@
       return node.innerHTML.replaceAll('"', '&quot;').replaceAll("'", '&#39;');
     }
     function saveComparison() {
-      try { localStorage.setItem('archaeohub-comparison-v1', JSON.stringify(compareList)); }
-      catch { notice('比对状态暂时无法保存，请检查浏览器存储空间。'); }
+      try {
+        localStorage.setItem('archaeohub-comparison-v1', JSON.stringify(compareList));
+        return true;
+      } catch {
+        notice('比对状态暂时无法保存，请检查浏览器存储空间。');
+        return false;
+      }
     }
 
     function sourceBadge(type, label) {
@@ -2892,14 +2785,7 @@
         let count = compareList.length;
         compareList.push({
           ...fig,
-          x: 40 + (count % 4) * 310,
-          y: 35 + Math.floor(count / 4) * 280,
-          w: 295,
-          h: 340,
-          scale: 1,
-          flipX: false,
-          invert: false,
-          z: ++wbTopZ
+          ...comparisonBoard.placement(count)
         });
         if (showNotice) {
           notice(`已加入器物比对槽 (${compareList.length}件)：${fig.title || fig.figure_number}`);
@@ -2923,8 +2809,8 @@
       });
     }
 
-    function renderCompareDock() {
-      saveComparison();
+    function renderCompareDock(persist = true) {
+      if (persist) saveComparison();
       $('compareCount').textContent = compareList.length;
       let list = $('compareDockList');
       list.replaceChildren();
@@ -2977,22 +2863,52 @@
       }
     };
 
-    $('openCompareBtn').onclick = () => openCompareModal();
-    $('closeCompareModalBtn').onclick = () => $('compareModal').classList.remove('active');
+    const comparisonBoard = createComparisonBoard({
+      items: () => compareList,
+      saveItems: saveComparison,
+      replaceItems: items => {
+        compareList = items;
+        syncCompareButtons();
+        renderCompareDock(false);
+      },
+      close: closeCompareModal,
+      openSource: item => {
+        closeCompareModal(false);
+        jumpToPage(item.manifest_id, item.canvas_id, item.scan_index, item.xywh, 'figure');
+      }
+    });
+    $('openCompareBtn').onclick = openCompareModal;
+    $('closeCompareModalBtn').onclick = () => closeCompareModal();
+    let compareOpener;
 
     function openCompareModal() {
-      $('compareModal').classList.add('active');
+      const modal = $('compareModal');
+      compareOpener = document.activeElement;
+      modal.classList.add('active');
       renderWorkbench();
+      $('closeCompareModalBtn').focus();
+    }
+
+    function closeCompareModal(restoreFocus = true) {
+      comparisonBoard.deactivate();
+      $('compareModal').classList.remove('active');
+      if (restoreFocus) {
+        const opener = compareOpener?.isConnected ? compareOpener : $('openCompareBtn');
+        opener.focus();
+      }
     }
 
     document.querySelectorAll('.wb-mode-btn').forEach(btn => {
       btn.onclick = () => {
+        comparisonBoard.deactivate();
         wbActiveMode = btn.dataset.wbmode;
-        document.querySelectorAll('.wb-mode-btn').forEach(b => b.classList.toggle('active', b === btn));
-        $('wbCanvasArea').style.display = wbActiveMode === 'canvas' ? 'block' : 'none';
-        $('wbCanvasToolbar').style.display = wbActiveMode === 'canvas' ? 'flex' : 'none';
+        document.querySelectorAll('.wb-mode-btn').forEach(button => {
+          button.classList.toggle('active', button === btn);
+          button.setAttribute('aria-pressed', button === btn);
+        });
+        $('wbCanvasArea').hidden = wbActiveMode !== 'canvas';
         $('wbSideBySideArea').style.display = wbActiveMode === 'sidebyside' ? 'block' : 'none';
-        $('wbSyncToolbar').style.display = wbActiveMode === 'sidebyside' ? 'flex' : 'none';
+        $('wbSyncToolbar').hidden = wbActiveMode !== 'sidebyside';
         $('wbOverlayArea').style.display = wbActiveMode === 'overlay' ? 'flex' : 'none';
         renderWorkbench();
       };
@@ -3000,325 +2916,13 @@
 
     function renderWorkbench() {
       if (wbActiveMode === 'canvas') {
-        renderWorkbenchCanvas();
+        comparisonBoard.render();
       } else if (wbActiveMode === 'sidebyside') {
         renderWorkbenchSideBySide();
       } else if (wbActiveMode === 'overlay') {
         renderWorkbenchOverlay();
       }
     }
-
-    // Mode 1: Free 2D Lighttable Canvas with Pointer Dragging & Resizing
-    function renderWorkbenchCanvas() {
-      let container = $('wbFloatingContainer');
-      container.querySelectorAll('.wb-float-card').forEach(card => card.imageObserver?.disconnect());
-      container.replaceChildren();
-      if (!compareList.length) {
-        container.innerHTML = '<div class="empty" style="color:#b8ccc4; padding-top:120px;">比对工作台暂无器物卡片。请先从展厅或跨卷索引中添加器物卡片。</div>';
-        return;
-      }
-
-      for (let item of compareList) {
-        let fCard = document.createElement('div');
-        fCard.className = 'wb-float-card';
-        fCard.style.left = (item.x ?? 40) + 'px';
-        fCard.style.top = (item.y ?? 40) + 'px';
-        fCard.style.width = (item.w || 295) + 'px';
-        fCard.style.height = (item.h || 340) + 'px';
-        fCard.style.zIndex = item.z || 20;
-
-        let pStr = item.printed_page ? `p.${item.printed_page}` : `#${item.scan_index}`;
-        fCard.innerHTML = `
-          <div class="wb-card-head" title="按住标题栏可在画布上任意自由拖动位置">
-            <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">⠿ [${escapeHtml(item.short_title)}] ${escapeHtml(item.title || item.figure_number)}</span>
-            <button class="dock-thumb-rm wb-rm-btn" title="从比对台移除">&times;</button>
-          </div>
-          <div class="wb-card-tools">
-            <button class="wb-tool-btn z-out" title="缩小">➖</button>
-            <span class="z-label" style="font-size:11px; min-width:36px; text-align:center;">${Math.round((item.scale || 1) * 100)}%</span>
-            <button class="wb-tool-btn z-in" title="放大">➕</button>
-            <button class="wb-tool-btn z-reset" title="1:1 复位">1:1</button>
-            <button class="wb-tool-btn flip-btn ${item.flipX ? 'active' : ''}" title="水平镜像翻转（用于比对器物左右剖面）">🔄 镜像</button>
-            <button class="wb-tool-btn inv-btn ${item.invert ? 'active' : ''}" title="反相增强（用于凸显墨线图细节）">◐ 反相</button>
-            <button class="wb-tool-btn arrow-btn" title="拖动画箭头，拖动圆点调整端点">↗ 箭头</button>
-            <button class="wb-tool-btn arrow-undo">撤销箭头</button>
-            <button class="wb-tool-btn arrow-delete">删除箭头</button>
-            <button class="wb-tool-btn jump-btn" style="margin-left:auto;" title="定位至原书页面">📖 ${pStr}</button>
-          </div>
-          <div class="wb-card-stage" title="滚轮可缩放器物图像">
-            <div class="wb-image-layer"><img src="${item.image_url}" alt="器物比对图"></div>
-          </div>
-          <div class="wb-card-foot">${escapeHtml(item.caption)}</div>
-          <div class="wb-resize-handle" title="拖拽右下角可自由调整卡片大小"></div>
-        `;
-
-        let imgEl = fCard.querySelector('.wb-card-stage img');
-        let imageLayer = fCard.querySelector('.wb-image-layer');
-        let zLabel = fCard.querySelector('.z-label');
-        function applyTransform() {
-          let sx = (item.scale || 1) * (item.flipX ? -1 : 1);
-          let sy = item.scale || 1;
-          imageLayer.style.transform = `scale(${sx}, ${sy})`;
-          imgEl.style.filter = item.invert ? 'invert(1) contrast(1.15)' : 'none';
-          zLabel.textContent = `${Math.round((item.scale || 1) * 100)}%`;
-          saveComparison();
-        }
-        applyTransform();
-
-        fCard.addEventListener('pointerdown', () => {
-          item.z = ++wbTopZ;
-          fCard.style.zIndex = item.z;
-          document.querySelectorAll('.wb-float-card').forEach(c => c.classList.remove('active-card'));
-          fCard.classList.add('active-card');
-        });
-
-        // Header free drag
-        let headEl = fCard.querySelector('.wb-card-head');
-        headEl.addEventListener('pointerdown', e => {
-          if (e.target.closest('button')) return;
-          e.preventDefault();
-          headEl.setPointerCapture(e.pointerId);
-          let startX = e.clientX - (item.x || 0);
-          let startY = e.clientY - (item.y || 0);
-          const onMove = ev => {
-            item.x = Math.max(0, ev.clientX - startX);
-            item.y = Math.max(0, ev.clientY - startY);
-            fCard.style.left = item.x + 'px';
-            fCard.style.top = item.y + 'px';
-          };
-          const onUp = ev => {
-            headEl.releasePointerCapture(ev.pointerId);
-            headEl.removeEventListener('pointermove', onMove);
-            headEl.removeEventListener('pointerup', onUp);
-            saveComparison();
-          };
-          headEl.addEventListener('pointermove', onMove);
-          headEl.addEventListener('pointerup', onUp);
-        });
-
-        // Corner free resize
-        let resizeEl = fCard.querySelector('.wb-resize-handle');
-        resizeEl.addEventListener('pointerdown', e => {
-          e.preventDefault();
-          e.stopPropagation();
-          resizeEl.setPointerCapture(e.pointerId);
-          let startW = item.w || 295;
-          let startH = item.h || 340;
-          let startX = e.clientX;
-          let startY = e.clientY;
-          const onMove = ev => {
-            item.w = Math.max(220, startW + (ev.clientX - startX));
-            item.h = Math.max(230, startH + (ev.clientY - startY));
-            fCard.style.width = item.w + 'px';
-            fCard.style.height = item.h + 'px';
-          };
-          const onUp = ev => {
-            resizeEl.releasePointerCapture(ev.pointerId);
-            resizeEl.removeEventListener('pointermove', onMove);
-            resizeEl.removeEventListener('pointerup', onUp);
-            saveComparison();
-          };
-          resizeEl.addEventListener('pointermove', onMove);
-          resizeEl.addEventListener('pointerup', onUp);
-        });
-
-        // Wheel zoom on stage
-        fCard.querySelector('.wb-card-stage').addEventListener('wheel', e => {
-          e.preventDefault();
-          let delta = e.deltaY < 0 ? 0.12 : -0.12;
-          item.scale = Math.min(3.5, Math.max(0.4, (item.scale || 1) + delta));
-          applyTransform();
-        });
-
-        // Tool buttons
-        fCard.querySelector('.z-in').onclick = () => { item.scale = Math.min(3.5, (item.scale || 1) + 0.2); applyTransform(); };
-        fCard.querySelector('.z-out').onclick = () => { item.scale = Math.max(0.4, (item.scale || 1) - 0.2); applyTransform(); };
-        fCard.querySelector('.z-reset').onclick = () => { item.scale = 1; item.flipX = false; item.invert = false; applyTransform(); };
-        fCard.querySelector('.flip-btn').onclick = e => {
-          item.flipX = !item.flipX;
-          e.currentTarget.classList.toggle('active', item.flipX);
-          applyTransform();
-        };
-        fCard.querySelector('.inv-btn').onclick = e => {
-          item.invert = !item.invert;
-          e.currentTarget.classList.toggle('active', item.invert);
-          applyTransform();
-        };
-        fCard.querySelector('.jump-btn').onclick = () => {
-          $('compareModal').classList.remove('active');
-          jumpToPage(item.manifest_id, item.canvas_id, item.scan_index, item.xywh, 'figure');
-        };
-        fCard.querySelector('.wb-rm-btn').onclick = () => {
-          compareList = compareList.filter(c => c.id !== item.id);
-          syncCompareButtons();
-          renderCompareDock();
-          renderWorkbench();
-        };
-
-        container.appendChild(fCard);
-        attachArrowEditor(fCard, item);
-      }
-    }
-
-    function attachArrowEditor(card, item) {
-      const namespace = 'http://www.w3.org/2000/svg';
-      const layer = card.querySelector('.wb-image-layer');
-      const image = layer.querySelector('img');
-      const stage = card.querySelector('.wb-card-stage');
-      const svg = document.createElementNS(namespace, 'svg');
-      svg.classList.add('wb-arrow-layer');
-      svg.setAttribute('viewBox', '0 0 1000 1000');
-      svg.setAttribute('preserveAspectRatio', 'none');
-      svg.setAttribute('aria-label', '器物箭头标注');
-      layer.append(svg);
-      item.arrows = Array.isArray(item.arrows) ? item.arrows : [];
-      item.arrowUndo = Array.isArray(item.arrowUndo) ? item.arrowUndo : [];
-      let editing = false, selectedArrow = null;
-      const markerId = 'arrow-' + crypto.randomUUID();
-      function element(name, attributes, parent = svg) {
-        const node = document.createElementNS(namespace, name);
-        for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, value);
-        parent.append(node);
-        return node;
-      }
-      function remember() {
-        item.arrowUndo.push(structuredClone(item.arrows));
-        if (item.arrowUndo.length > 20) item.arrowUndo.shift();
-      }
-      function draw() {
-        svg.replaceChildren();
-        svg.style.pointerEvents = editing ? 'auto' : 'none';
-        svg.classList.toggle('editing', editing);
-        card.querySelector('.arrow-btn').classList.toggle('active', editing);
-        card.querySelector('.arrow-undo').disabled = !item.arrowUndo.length;
-        card.querySelector('.arrow-delete').disabled = !item.arrows.length;
-        const definitions = element('defs', {});
-        const marker = element('marker', {id:markerId, viewBox:'0 0 10 10', refX:9, refY:5,
-          markerWidth:8, markerHeight:8, orient:'auto-start-reverse'}, definitions);
-        element('path', {d:'M 0 0 L 10 5 L 0 10 z', fill:'#c34527'}, marker);
-        for (const arrow of item.arrows) {
-          const line = element('line', {x1:arrow.x1 * 1000, y1:arrow.y1 * 1000,
-            x2:arrow.x2 * 1000, y2:arrow.y2 * 1000, 'marker-end':`url(#${markerId})`});
-          line.dataset.arrow = arrow.id;
-          line.classList.toggle('selected-arrow', selectedArrow === arrow.id);
-          if (editing) {
-            for (const endpoint of ['1', '2']) {
-              const handle = element('circle', {cx:arrow['x' + endpoint] * 1000,
-                cy:arrow['y' + endpoint] * 1000, r:12});
-              handle.dataset.arrow = arrow.id; handle.dataset.endpoint = endpoint;
-            }
-          }
-        }
-      }
-      function fitImage() {
-        if (!image.naturalWidth) return;
-        const scale = Math.min((stage.clientWidth - 16) / image.naturalWidth,
-          (stage.clientHeight - 16) / image.naturalHeight);
-        layer.style.width = Math.max(1, image.naturalWidth * scale) + 'px';
-        layer.style.height = Math.max(1, image.naturalHeight * scale) + 'px';
-      }
-      image.addEventListener('load', fitImage);
-      card.imageObserver = new ResizeObserver(fitImage);
-      card.imageObserver.observe(stage);
-      fitImage();
-      card.querySelector('.arrow-btn').onclick = () => { editing = !editing; draw(); };
-      card.querySelector('.arrow-undo').onclick = () => {
-        if (item.arrowUndo.length) item.arrows = item.arrowUndo.pop();
-        selectedArrow = null; draw(); saveComparison();
-      };
-      card.querySelector('.arrow-delete').onclick = () => {
-        if (!item.arrows.length) return;
-        remember();
-        const identifier = selectedArrow || item.arrows[item.arrows.length - 1].id;
-        item.arrows = item.arrows.filter(arrow => arrow.id !== identifier);
-        selectedArrow = null; draw(); saveComparison();
-      };
-      function point(event) {
-        const rect = layer.getBoundingClientRect();
-        let x = (event.clientX - rect.left) / rect.width;
-        if (item.flipX) x = 1 - x;
-        return {x:Math.max(0, Math.min(1, x)), y:Math.max(0, Math.min(1, (event.clientY - rect.top) / rect.height))};
-      }
-      svg.addEventListener('pointerdown', event => {
-        if (!editing || event.button !== 0) return;
-        event.preventDefault(); event.stopPropagation();
-        const endpoint = event.target.dataset.endpoint || '2';
-        let arrow = item.arrows.find(value => value.id === event.target.dataset.arrow);
-        remember();
-        if (!arrow) {
-          const start = point(event);
-          arrow = {id:crypto.randomUUID(), x1:start.x, y1:start.y, x2:start.x, y2:start.y};
-          item.arrows.push(arrow);
-        }
-        selectedArrow = arrow.id;
-        svg.setPointerCapture(event.pointerId);
-        const move = next => {
-          const position = point(next);
-          arrow['x' + endpoint] = position.x; arrow['y' + endpoint] = position.y;
-          draw();
-        };
-        const finish = next => {
-          svg.releasePointerCapture(next.pointerId);
-          svg.removeEventListener('pointermove', move);
-          svg.removeEventListener('pointerup', finish);
-          svg.removeEventListener('pointercancel', finish);
-          item.arrows = item.arrows.filter(value => Math.hypot(value.x2 - value.x1, value.y2 - value.y1) > 0.005);
-          draw(); saveComparison();
-        };
-        svg.addEventListener('pointermove', move);
-        svg.addEventListener('pointerup', finish);
-        svg.addEventListener('pointercancel', finish);
-        draw();
-      });
-      draw();
-    }
-
-    // Auto-tile cards on canvas
-    $('wbTileBtn').onclick = () => {
-      let areaW = $('wbCanvasArea').clientWidth || 1200;
-      let cols = Math.max(1, Math.floor((areaW - 30) / 315));
-      compareList.forEach((item, idx) => {
-        item.x = 24 + (idx % cols) * 312;
-        item.y = 24 + Math.floor(idx / cols) * 355;
-        item.w = 295;
-        item.h = 340;
-      });
-      saveComparison();
-      renderWorkbenchCanvas();
-    };
-
-    $('wbToggleGridBtn').onclick = e => {
-      $('wbCanvasArea').classList.toggle('show-grid');
-      e.currentTarget.classList.toggle('active', $('wbCanvasArea').classList.contains('show-grid'));
-    };
-
-    $('wbToggleRefLineBtn').onclick = e => {
-      let line = $('wbRefLine');
-      let show = line.style.display !== 'block';
-      line.style.display = show ? 'block' : 'none';
-      e.currentTarget.classList.toggle('active', show);
-    };
-
-    // Draggable horizontal reference line
-    (() => {
-      let refLine = $('wbRefLine');
-      refLine.addEventListener('pointerdown', e => {
-        e.preventDefault();
-        refLine.setPointerCapture(e.pointerId);
-        const onMove = ev => {
-          let rect = $('wbCanvasArea').getBoundingClientRect();
-          let top = Math.max(24, Math.min(rect.height - 16, ev.clientY - rect.top));
-          refLine.style.top = top + 'px';
-        };
-        const onUp = ev => {
-          refLine.releasePointerCapture(ev.pointerId);
-          refLine.removeEventListener('pointermove', onMove);
-          refLine.removeEventListener('pointerup', onUp);
-        };
-        refLine.addEventListener('pointermove', onMove);
-        refLine.addEventListener('pointerup', onUp);
-      });
-    })();
 
     // Mode 2: Side-by-Side Synchronized Grid
     function renderWorkbenchSideBySide() {
@@ -3351,7 +2955,7 @@
           </div>
         `;
         col.querySelector('.jump-sync-btn').onclick = () => {
-          $('compareModal').classList.remove('active');
+          closeCompareModal(false);
           jumpToPage(item.manifest_id, item.canvas_id, item.scan_index, item.xywh, 'figure');
         };
         grid.appendChild(col);

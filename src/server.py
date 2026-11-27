@@ -1154,7 +1154,10 @@ def make_server(library: Path, host: str = "127.0.0.1", port: int = 8000, source
                     (Path(__file__).parent / "web/library.html").read_bytes(),
                     mime="text/html; charset=utf-8",
                 )
-            if path in {'/static/review.css', '/static/review.js'}:
+            if path in {
+                '/static/review.css', '/static/review.js',
+                '/static/comparison.css', '/static/comparison.js',
+            }:
                 asset = Path(__file__).parent / 'web' / path.rsplit('/', 1)[1]
                 mime = 'text/css; charset=utf-8' if asset.suffix == '.css' else 'text/javascript; charset=utf-8'
                 return self.send(asset.read_bytes(), mime=mime)
