@@ -42,10 +42,13 @@ _SPECIMEN_EXTRACT_RE = re.compile(
 
 class LibraryHTTPServer(ThreadingHTTPServer):
     agent_runs = None
+    ocr_review_jobs = None
 
     def server_close(self):
         if self.agent_runs is not None:
             self.agent_runs.close()
+        if self.ocr_review_jobs is not None:
+            self.ocr_review_jobs.close()
         super().server_close()
 
 
@@ -1065,6 +1068,11 @@ def make_server(library: Path, host: str = "127.0.0.1", port: int = 8000, source
         raise ValueError("Review service currently supports loopback only")
     library = library.resolve()
     engine = init_db("sqlite:///" + (library / "library.db").as_posix())
+    with engine.connect() as connection:
+        integrity = connection.exec_driver_sql('PRAGMA quick_check(1)').scalar()
+    if integrity != 'ok':
+        engine.dispose()
+        raise ValueError('Library database integrity check failed')
     base_url = f"http://127.0.0.1:{port}/iiif"
     cache_lock = threading.Lock()
     index_cache: dict[str, dict] = {}
@@ -1111,6 +1119,7 @@ def make_server(library: Path, host: str = "127.0.0.1", port: int = 8000, source
 
     from src.agent_service import AgentRuns
     agent_runs = AgentRuns(library / "agent_runs")
+    from src.ocr_review_service import OCRReviewJobs
 
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *args):
@@ -1145,10 +1154,34 @@ def make_server(library: Path, host: str = "127.0.0.1", port: int = 8000, source
                     (Path(__file__).parent / "web/library.html").read_bytes(),
                     mime="text/html; charset=utf-8",
                 )
+            if path in {'/static/review.css', '/static/review.js'}:
+                asset = Path(__file__).parent / 'web' / path.rsplit('/', 1)[1]
+                mime = 'text/css; charset=utf-8' if asset.suffix == '.css' else 'text/javascript; charset=utf-8'
+                return self.send(asset.read_bytes(), mime=mime)
             if path == "/health":
-                return self.send({"status": "ok", "database": engine.dialect.name})
+                return self.send({"status": "ok", "database": engine.dialect.name, 'startup_integrity': 'ok'})
             if path == "/api/agent_run":
                 return self.send(agent_runs.get(query.get("id", [""])[0]))
+            if path == "/api/ocr_review":
+                identifier = query.get('id', [''])[0]
+                if not identifier and 'target_id' in query:
+                    return self.send(ocr_review_jobs.list_jobs(query.get('target_type', [None])[0], query['target_id'][0]))
+                return self.send(ocr_review_jobs.get(identifier) if identifier else ocr_review_jobs.configuration())
+            if path == '/api/artifact_grounding':
+                from src.artifact_grounding import grounding_configuration
+                from src.settings import load_settings
+                return self.send(grounding_configuration(load_settings()))
+            if path == '/api/review_workbench':
+                from src.review_workbench import review_detail, review_queue
+                with get_session(engine) as session:
+                    if query.get('id', [''])[0]:
+                        return self.send(review_detail(session, query['id'][0]))
+                    return self.send(review_queue(
+                        session, manifest=query.get('manifest', ['all'])[0],
+                        status=query.get('status', ['pending'])[0], origin=query.get('origin', ['all'])[0],
+                        scope=query.get('scope', ['ocr'])[0], q=query.get('q', [''])[0],
+                        offset=int(query.get('offset', ['0'])[0]), limit=int(query.get('limit', ['40'])[0]),
+                    ))
             if path == "/api/table_jobs":
                 from src.table_jobs import list_table_jobs
                 return self.send(list_table_jobs(library,query.get('manifest',[None])[0]))
@@ -1780,7 +1813,7 @@ def make_server(library: Path, host: str = "127.0.0.1", port: int = 8000, source
 
         def do_POST(self):
             post_path=urlparse(self.path).path
-            if post_path not in {"/api/review", "/api/graphic_review", "/api/table_semantic_review", "/api/artifact_identity", "/api/artifact_regions", "/api/agent_check"}:
+            if post_path not in {"/api/review", "/api/graphic_review", "/api/table_semantic_review", "/api/artifact_identity", "/api/artifact_regions", "/api/agent_check", "/api/ocr_review", '/api/artifact_grounding', '/api/review_workbench/create', '/api/review_workbench/resolve'}:
                 return self.send({"error": "Not found"}, 404)
             origin = self.headers.get("Origin")
             if origin and origin != base_url.removesuffix("/iiif"):
@@ -1794,6 +1827,36 @@ def make_server(library: Path, host: str = "127.0.0.1", port: int = 8000, source
                 body = json.loads(self.rfile.read(length))
                 if not isinstance(body, dict):
                     raise ValueError("JSON object required")
+                if post_path == '/api/ocr_review':
+                    result = ocr_review_jobs.start(
+                        body.get('target_type'), body.get('target_id'), body.get('expected_revision'))
+                    return self.send(result, status=202 if result['status'] in {'queued', 'running'} else 200)
+                if post_path == '/api/artifact_grounding':
+                    from src.artifact_grounding import ground_artifacts
+                    from src.settings import load_settings
+                    roots = [library] + ([source_library] if source_library else [])
+                    result = ground_artifacts(engine, library, roots, load_settings(), **body)
+                    return self.send(result)
+                if post_path == '/api/review_workbench/create':
+                    from src.review_workbench import create_manual_task
+                    with get_session(engine) as session:
+                        result = create_manual_task(session, body.get('target_type'), body.get('target_id'))
+                    return self.send(result)
+                if post_path == '/api/review_workbench/resolve':
+                    from src.review_workbench import resolve_workbench
+                    with get_session(engine) as session:
+                        result = resolve_workbench(session, **body)
+                        task = session.get(ReviewTask, body['task_id'])
+                        manifest = session.get(Manifest, task.manifest_id)
+                        export_id, export_slug = manifest.id, manifest.work.slug
+                    from src.pipeline import _export
+                    try:
+                        with get_session(engine) as session:
+                            _export(session, export_id, library / export_slug, base_url)
+                    except Exception as error:
+                        result['export_errors'] = [{'manifest_id':export_id, 'error_type':type(error).__name__}]
+                    invalidate_index()
+                    return self.send(result)
                 if post_path=='/api/table_semantic_review':
                     from src.graphics.service import object_detail
                     from src.graphics.refinement import review_table_semantics_all
@@ -1865,7 +1928,9 @@ def make_server(library: Path, host: str = "127.0.0.1", port: int = 8000, source
                 self.send({"error": "Review failed"}, 500)
 
     server = LibraryHTTPServer((host, port), Handler)
+    ocr_review_jobs = OCRReviewJobs(engine, library, [library] + ([source_library] if source_library else []))
     base_url = f"http://127.0.0.1:{server.server_address[1]}/iiif"
     server.engine = engine
     server.agent_runs = agent_runs
+    server.ocr_review_jobs = ocr_review_jobs
     return server

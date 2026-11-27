@@ -5,10 +5,64 @@ from collections import defaultdict
 from sqlalchemy import select
 
 from src.alto.parser import AltoIngestor
-from src.artifact_attributes import LABELS, collect_units, measurement_assertions, normalize_code, value_key
+from src.artifact_attributes import LABELS, collect_units, measurement_assertions, normalize_code, source_piece, value_key
 from src.artifact_identity import identity_state, work_namespace
-from src.db.models import Artifact, Manifest, Work
+from src.db.models import AltoBlock, Artifact, Canvas, Manifest, Work
 from src.graphics.service import object_detail
+from src.source_types import source_type
+
+UNIT_PATTERN = re.compile(r'(?<![A-Za-z0-9])(?:T|TG|H|Y|F)\d+(?![A-Za-z0-9])', re.I)
+
+
+def body_context_index(session, namespace):
+    indexes = session.info.setdefault('table_body_context_indexes', {})
+    if namespace in indexes:
+        return indexes[namespace]
+    reports = [report.id for report in session.scalars(select(Manifest))
+               if work_namespace(report.work) == namespace]
+    index = defaultdict(list)
+    regions = {}
+    from src.graphics.context import covered, published_regions
+    rows = session.execute(select(AltoBlock, Canvas).join(Canvas, AltoBlock.canvas_id == Canvas.id).where(
+        Canvas.manifest_id.in_(reports), AltoBlock.block_type.in_(['paragraph', 'text', 'body']),
+    ).order_by(Canvas.manifest_id, Canvas.scan_index, AltoBlock.reading_order))
+    for block, page in rows:
+        text = block.resolve_display_text() or ''
+        matches = list(UNIT_PATTERN.finditer(text))
+        if not matches or source_type(block.block_type, text=text) != 'body':
+            continue
+        if not re.search(r'[。！？]', text) and not (len(text) > 30 and re.search(r'标本|出土|位于|发掘', text)):
+            continue
+        if page.id not in regions:
+            regions[page.id] = published_regions(session, page.id)
+        if covered([block.x, block.y, block.w, block.h], regions[page.id]):
+            continue
+        seen = set()
+        for match in matches:
+            unit = match[0].upper()
+            if unit in seen:
+                continue
+            seen.add(unit)
+            start, end = max(0, match.start() - 70), min(len(text), match.end() + 130)
+            index[unit].append(source_piece(block, page, start, end, role='excavation_unit_context'))
+    indexes[namespace] = index
+    return index
+
+
+def align_unit_contexts(session, detail, namespace):
+    table_units = defaultdict(list)
+    for cell in detail['cells']:
+        if cell.get('repeated_header') or cell.get('joined_into'):
+            continue
+        for unit in {match[0].upper() for match in UNIT_PATTERN.finditer(cell['text'])}:
+            table_units[unit].append({'cell_id': cell['id'], 'quote': cell['text'], 'anchors': cell['anchors']})
+    if not table_units:
+        return []
+    index = body_context_index(session, namespace)
+    return [{'unit': unit, 'table_sources': sources, 'body_evidence': index[unit][:20],
+             'body_evidence_count': len(index[unit]), 'match_level': 'excavation_unit',
+             'status': 'context_found' if index[unit] else 'unmatched'}
+            for unit, sources in sorted(table_units.items())]
 
 
 def cell_measurements(cell):
@@ -81,8 +135,11 @@ def align_table(session, object_id, *, limit=200, offset=0):
             "cells": [{key:cell[key] for key in ("id", "text", "column", "header_path", "anchors")} for cell in row["cells"]],
             "table_measurements": assertions, "comparisons": comparisons,
             "conflicts": sum(item["status"] == "conflict" for item in comparisons)})
+    contexts = align_unit_contexts(session, detail, namespace) if offset == 0 else []
     return {"object_id": object_id, "published": detail["published"], "table_revision": detail["revision"],
             "total_rows": len(grouped), "identifier_rows": len(rows), "processed_rows": len(output),
             "remaining_rows": max(0, len(rows) - offset - limit), "offset":offset,"rows": output,
             "conflicts": sum(row["conflicts"] for row in output),
-            "ambiguous_rows": sum(row["status"] == "ambiguous" for row in output)}
+            "ambiguous_rows": sum(row["status"] == "ambiguous" for row in output),
+            'context_units': contexts, 'context_matched_units': sum(bool(item['body_evidence_count']) for item in contexts),
+            'context_reference_count': sum(item['body_evidence_count'] for item in contexts)}

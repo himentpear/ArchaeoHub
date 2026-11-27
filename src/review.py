@@ -35,6 +35,12 @@ def resolve_review(session, task_id: str, *, actor: str, note: str, status: str,
         line=session.get(AltoLine,line_id)
         if line is None or line.canvas_id!=canvas.id:
             raise ValueError("Correction line must belong to the review page")
+        if task.risk_type == 'ocr_model_review':
+            if task.target_type != 'alto_line' or task.target_id != line.id:
+                raise ValueError('Apply OCR review corrections to their source line; use graphic review for cells')
+            source = task.candidates_snapshot[0] if task.candidates_snapshot else {}
+            if source.get('source_text') != line.content_text:
+                raise ValueError('OCR review source text changed; refresh the review proposal')
         before.update(line_id=line.id,text=line.content_text)
         protected=AltoIngestor.extract_protected_spans(line.content_text)
         changed=[s["text"] for s in protected if s["text"] not in text]

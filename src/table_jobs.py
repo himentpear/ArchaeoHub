@@ -93,7 +93,7 @@ def export_deployed_tables(engine, library, run_ids, job_id):
     inventory=[];checks=[]
     with get_session(engine) as session:
         objects=session.scalars(select(GraphicObject).where(GraphicObject.run_id.in_(run_ids),
-            GraphicObject.category=='table',GraphicObject.status!='superseded').order_by(GraphicObject.id))
+            GraphicObject.category=='table',GraphicObject.status.not_in(['superseded','rejected'])).order_by(GraphicObject.id))
         for obj in objects:
             detail=object_detail(session,obj.id)
             directory=Path(library)/'exports'/'tables'/obj.run_id/obj.id

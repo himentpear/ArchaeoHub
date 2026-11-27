@@ -101,3 +101,11 @@ def test_local_server_adapts_standard_schema_and_tool_history():
         payload.update(model="local", messages=messages)
         asyncio.run(OpenAICompatibility(application, "local")(scope, receive, send))
         assert observed[0]["status"] == 400
+    observed.clear()
+    payload['messages'] = [{'role':'user', 'content':[{'type':'text','text':'逐字核对'}, {'type':'text','text':'正文'}]}]
+    asyncio.run(OpenAICompatibility(application, 'local')(scope, receive, send))
+    assert observed[0][1]['messages'][0]['content'] == '逐字核对\n正文'
+    observed.clear()
+    payload['messages'][0]['content'] = [{'type':'image_url','image_url':{'url':'data:image/png;base64,AA=='}}]
+    asyncio.run(OpenAICompatibility(application, 'local')(scope, receive, send))
+    assert observed[0]['status'] == 400

@@ -1,0 +1,9 @@
+# Separate CPU runtime for the local visual grounding service.
+# Install torch and torchvision from https://download.pytorch.org/whl/cpu.
+torch==2.6.0
+torchvision==0.21.0
+transformers==4.57.3
+fastapi==0.121.3
+uvicorn==0.38.0
+Pillow>=10.4,<14
+jsonschema>=4.23,<5

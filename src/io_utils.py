@@ -1,8 +1,20 @@
 """Atomic artifacts with bounded retries for transient Windows sharing locks."""
 import os
+import json
 import tempfile
 import time
 from pathlib import Path
+
+
+def read_json(path: Path):
+    """Read an atomic JSON artifact across transient Windows replacement locks."""
+    for attempt in range(12):
+        try:
+            return json.loads(path.read_text(encoding='utf8'))
+        except PermissionError:
+            if attempt == 11:
+                raise
+            time.sleep(min(0.05 * (attempt + 1), 0.5))
 
 
 def atomic_write(path: Path, data: bytes) -> None:

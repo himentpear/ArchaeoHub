@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>考古文献 · 跨卷索引与数字阅览系统</title>
+  <link rel="stylesheet" href="/static/review.css">
   <style>
     :root {
       font: 14px/1.55 "Microsoft YaHei", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -1261,6 +1262,7 @@
       <button class="nav-tab active" data-view="index">🧭 跨卷总索引</button>
       <button class="nav-tab" data-view="gallery">🖼️ 考古图版展厅</button>
       <button class="nav-tab" data-view="reader">📖 文献逐页阅览</button>
+      <button class="nav-tab" data-view="review">复审工作台</button>
       <button id="tableJobsBtn">表格任务</button>
     </div>
   </header>
@@ -1512,6 +1514,8 @@
   <!-- =================================================================== -->
   <!-- Floating Bottom Comparison Dock (#compareDock)                      -->
   <!-- =================================================================== -->
+  <main id="view-review" class="view-container" aria-label="统一复审工作台"></main>
+
   <div id="compareDock" class="compare-dock">
     <div class="dock-title">
       <span>⚖️ 器物比对工作槽 (<span id="compareCount">0</span>)</span>
@@ -1631,6 +1635,31 @@
     let allToc = [], topUnits = [], galleryNav = null;
     let activeIndexVol = 'all', activeUnit = '', activeFacet = 'artifacts';
     let galleryPage = 1, galleryLimit = 48, galleryTotal = 0, galleryActiveGroup = '';
+    let reviewWorkbench = null, reviewWorkbenchPromise = null;
+
+    async function getReviewWorkbench() {
+      if (!reviewWorkbenchPromise) {
+        reviewWorkbenchPromise = import('/static/review.js').then(module => {
+          reviewWorkbench = module.createReviewWorkbench({
+            root: $('view-review'), request, documents: () => docs,
+            openReader: async (manifestId, canvasId, scanIndex, reviewer = {}) => {
+              await jumpToPage(manifestId, canvasId, scanIndex);
+              if ([...$('task').options].some(option => option.value === reviewer.taskId)) {
+                $('task').value = reviewer.taskId;
+                if (reviewer.openEditor) $('task').closest('details').open = true;
+              }
+              if (reviewer.actor) $('actor').value = reviewer.actor;
+              if (reviewer.note) $('note').value = reviewer.note;
+            },
+            openGraphic: (id, reviewer) => openGraphic(id, reviewer),
+            openAttribute: (id, reviewer) => openArtifactAttributes(null, reviewer, id),
+            openGrounding: (canvasId, result) => openRegionEditor({canvas_id:canvasId, category:'line_drawing', grounding_result:result}),
+          });
+          return reviewWorkbench;
+        }).catch(error => { reviewWorkbenchPromise = null; throw error; });
+      }
+      return reviewWorkbenchPromise;
+    }
 
     // Comparison state
     let compareList = [];
@@ -1649,6 +1678,9 @@
       let r = await fetch(url, options);
       let d = await r.json();
       if (!r.ok) throw Error(d.error || '请求失败');
+      if (options?.method === 'POST' && ['/api/review','/api/graphic_review','/api/artifact_identity'].includes(url)) {
+        document.dispatchEvent(new CustomEvent('library-review-updated'));
+      }
       return d;
     };
     function notice(text) { $('notice').textContent = text; }
@@ -1730,6 +1762,17 @@
     }
 
     function switchMainView(viewName) {
+      document.body.dataset.mainView = viewName;
+      if (viewName === 'review') {
+        getReviewWorkbench().then(workbench => {
+          if (document.body.dataset.mainView === 'review') return workbench.activate().then(() => $('view-review').querySelector('.rw-load-error')?.remove());
+        }).catch(error => {
+          notice(error.message);
+          let message = $('view-review').querySelector('.rw-load-error');
+          if (!message) { message = document.createElement('p'); message.className = 'rw-warning rw-load-error'; message.setAttribute('role', 'alert'); $('view-review').prepend(message); }
+          message.textContent = '复审界面加载失败，请刷新后重试。' + error.message;
+        });
+      } else if (reviewWorkbench) reviewWorkbench.deactivate();
       document.querySelectorAll('.nav-tab').forEach(t => {
         t.classList.toggle('active', t.dataset.view === viewName);
       });
@@ -1773,6 +1816,7 @@
         loadGalleryNav(),
         docs.length ? loadDocument(0) : Promise.resolve()
       ]);
+      if (location.hash === '#review') switchMainView('review');
     }
 
     // =========================================================
@@ -3557,6 +3601,8 @@
       const note = field('裁切依据', document.createElement('input')); note.maxLength = 255;
       const controls = document.createElement('div'); controls.style.cssText = 'display:flex;gap:10px;margin:8px 0'; dialog.append(controls);
       const feedback = document.createElement('p'); dialog.append(feedback);
+      const candidates = field('AI定位候选', document.createElement('select'));
+      candidates.append(new Option('选择候选裁框', ''));
       const stage = document.createElement('div'); stage.style.cssText = 'position:relative;width:100%;line-height:0;touch-action:none';
       const image = document.createElement('img'); image.src = data.canvas.image_url; image.alt = '器物裁切原页'; image.style.cssText = 'display:block;width:100%;height:auto';
       const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -3573,6 +3619,41 @@
         for (const [index, key] of ['x', 'y', 'width', 'height'].entries()) rectangle.setAttribute(key, values[index]);
       }
       coordinates.oninput = draw;
+      let groundingResult = null;
+      const candidateLayer = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+      svg.insertBefore(candidateLayer, rectangle);
+      function showGrounding(result) {
+        groundingResult = result;
+        candidates.replaceChildren(new Option('选择候选裁框', ''));
+        candidateLayer.replaceChildren();
+        (result.candidates || []).forEach((candidate, index) => {
+          candidates.append(new Option(`候选 ${index + 1} · 检测得分 ${Math.round(candidate.score * 100)}%`, String(index)));
+          const box = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+          for (const [part, name] of ['x','y','width','height'].entries()) box.setAttribute(name, candidate.xywh[part]);
+          box.setAttribute('fill', 'none'); box.setAttribute('stroke', '#286d8b');
+          box.setAttribute('stroke-width', '2'); box.setAttribute('vector-effect', 'non-scaling-stroke');
+          candidateLayer.append(box);
+        });
+        feedback.textContent = result.candidates.length ? `已定位 ${result.candidates.length} 个候选，请选择裁框并核对器号。`
+          : '本次未定位到器物，可在原页拖框。';
+      }
+      candidates.onchange = () => {
+        const candidate = groundingResult?.candidates?.[Number(candidates.value)];
+        if (candidates.value === '' || !candidate) return;
+        existing.value = ''; coordinates.value = candidate.xywh.join(','); draw();
+        note.value = '对照原页核对视觉模型候选裁框与器号';
+      };
+      const detect = document.createElement('button'); detect.textContent = 'AI定位器物';
+      detect.onclick = async () => {
+        detect.disabled = true; feedback.textContent = '正在定位器物';
+        try {
+          const scope = typeof fig.xywh === 'string' ? fig.xywh.split(',').map(Number) : null;
+          const result = await request('/api/artifact_grounding', {method:'POST', headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({canvas_id:fig.canvas_id, expected_image_hash:data.canvas.image_hash, xywh:scope})});
+          if (dialog.isConnected) showGrounding(result);
+        } catch (error) { feedback.textContent = error.message; }
+        finally { detect.disabled = false; }
+      };
       existing.onchange = () => {
         const region = data.regions.find(value => value.id === existing.value);
         if (!region) return;
@@ -3621,7 +3702,8 @@
       const retract = document.createElement('button'); retract.textContent = '撤回当前切片';
       retract.onclick = () => { if (existing.value) return save('rejected'); feedback.textContent = '请先选择已保存的切片。'; };
       const close = document.createElement('button'); close.textContent = '关闭'; close.onclick = () => { dialog.close(); dialog.remove(); };
-      controls.append(saveButton, retract, close);
+      controls.append(detect, saveButton, retract, close);
+      if (fig.grounding_result?.image_hash === data.canvas.image_hash) showGrounding(fig.grounding_result);
       document.body.append(dialog); dialog.showModal();
     }
 
@@ -3834,7 +3916,7 @@
       document.body.append(dialog); dialog.showModal();
     }
 
-    async function openGraphic(id) {
+    async function openGraphic(id, reviewer = {}) {
       let detail = await request('/api/graphics?id=' + encodeURIComponent(id));
       let old = document.getElementById('graphicDialog'); if (old) old.remove();
       let dialog = document.createElement('dialog'); dialog.id = 'graphicDialog';
@@ -3870,6 +3952,24 @@
         const summary = document.createElement('p');
         summary.textContent = `检测到 ${result.identifier_rows} 行器号，已核查 ${result.processed_rows} 行，尺寸差异 ${result.conflicts} 项，歧义关联 ${result.ambiguous_rows} 行。`;
         stage.append(summary);
+        for (const context of result.context_units || []) {
+          const section = document.createElement('details'); section.style.cssText = 'border-top:1px solid #dde6e1;padding:12px 0';
+          const title = document.createElement('summary'); title.style.cursor = 'pointer';
+          title.textContent = context.unit + ' · 探方或遗迹单位正文证据 · ' + context.body_evidence_count + ' 处';
+          section.append(title);
+          const scope = document.createElement('p'); scope.textContent = '按原文中的单位编号关联，器物、层位和数值对应关系待逐项核对。'; section.append(scope);
+          if (!context.body_evidence_count) {
+            const empty = document.createElement('p'); empty.textContent = '正文中尚未找到相同单位编号。'; section.append(empty);
+          }
+          for (const evidence of context.body_evidence) {
+            const quote = document.createElement('p'); quote.textContent = evidence.quote; quote.style.whiteSpace = 'pre-wrap'; section.append(quote);
+            button('查看正文原文 · 物理页 ' + evidence.scan_index, async () => {
+              dialog.close(); dialog.remove();
+              await jumpToPage(evidence.manifest_id, evidence.canvas_id, evidence.scan_index, evidence.xywh, 'text');
+            }, section);
+          }
+          stage.append(section);
+        }
         if (!result.identifier_rows) {
           const empty = document.createElement('p'); empty.textContent = '本表未识别到可明确绑定的器号，可继续查看结构化表格和单元格原图。'; stage.append(empty);
         }
@@ -3964,6 +4064,7 @@
       function input(label,multiline=false){let l=document.createElement('label');l.textContent=label+' ';let field=document.createElement(multiline?'textarea':'input');
         if(multiline)field.style.cssText='width:100%;min-height:60px;vertical-align:top';l.append(field);review.append(l);return field;}
       let actor=input('校对人'),note=input('原图依据'),edit=input('选中单元格的新值',true);
+      actor.value = reviewer.actor || ''; note.value = reviewer.note || '';
       let actions=document.createElement('div');actions.style.cssText='display:flex;gap:6px;flex-wrap:wrap;margin:10px 0';review.append(actions);
       async function apply(action,extra={}) {
         await request('/api/graphic_review',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({

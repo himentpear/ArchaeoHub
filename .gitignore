@@ -22,6 +22,7 @@ motd.legal-displayed
 ms-playwright-go/
 
 # Data and temporary output
+/assignments/raglab/
 data/raw/*
 !data/raw/.gitkeep
 *.db

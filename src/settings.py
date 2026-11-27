@@ -30,4 +30,13 @@ def load_settings(path: Path | None = None) -> dict:
                 "OCR_BASE_URL", "OCR_MODEL", "OCR_API_KEY", "OCR_TIMEOUT", "OCR_MAX_TOKENS", "OCR_MAX_PIXELS"]:
         if key in os.environ:
             values[key] = os.environ[key]
+    for key in ["OCR_REVIEW_BASE_URL", "OCR_REVIEW_MODEL", "OCR_REVIEW_API_KEY", "OCR_REVIEW_RESPONSE_FORMAT",
+                "OCR_REVIEW_INPUT_MODE", "OCR_REVIEW_TIMEOUT", "OCR_REVIEW_ATTEMPTS", "OCR_REVIEW_BATCH_SIZE",
+                "OCR_REVIEW_BATCH_CHARS", "OCR_REVIEW_MAX_TOKENS", "OCR_REVIEW_MODEL_REVISION"]:
+        if key in os.environ:
+            values[key] = os.environ[key]
+    for key in ['GROUNDING_BASE_URL', 'GROUNDING_MODEL', 'GROUNDING_API_KEY', 'GROUNDING_TIMEOUT',
+                'GROUNDING_MODEL_REVISION']:
+        if key in os.environ:
+            values[key] = os.environ[key]
     return values

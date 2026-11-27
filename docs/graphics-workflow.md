@@ -44,7 +44,18 @@ data/processed/models/graphics-runtime/Scripts/python.exe scripts/bootstrap_grap
 
 各表的 JSON、CSV、HTML、Excel 与正文核对结果位于 `exports/tables/批次ID/图表ID/`。自动规则核对检查结构问题、表头范围、单位、未读出格及明确器号的正文关联，带来源的疑点写入审校任务。
 
+正文核对还提供探方与遗迹单位的上下文证据。匹配使用完整单位编号及报告体系，过滤图表覆盖区域与短图注。结果中的 `context_units` 保留表格来源单元格与正文引用，可从“与正文核对”按单位展开并定位原页。`context_matched_units`按每张表分别计数，`processed_rows`继续记录器号行核对覆盖。
+
 语义复核使用 `LOCAL_LLM_*` 配置的 OpenAI 兼容端点。工作进程检查所有触发复核条件的表格，覆盖对应表头、脚注、数量字段与疑点单元格，按80格分批传输。每项建议通过原文引用和 JSON Schema 校验，并绑定表格修订版本。结果保存在 `table-semantic-results/`，处理状态写入任务页面。
+
+本机恢复入口按 OCR、语言模型、阅览器、持续入库和语义复核的顺序检查与恢复服务。已有服务通过探活或进程检查复用，启动进程使用隐藏窗口。模型探活使用 `/v1/models`。状态和日志保存在 `data/processed/services/`。
+
+```powershell
+.venv/Scripts/python.exe -u scripts/start_table_services.py
+.venv/Scripts/python.exe scripts/verify_table_deployment.py
+```
+
+验证脚本覆盖当前任务清单中的全部表格，逐项检查 HTTP 和磁盘导出的 JSON、CSV、HTML、Excel、正文核对分页、来源单元格、原始 PDF 与表格页图像哈希、裁片哈希、数据库完整性和语义建议引用。结果写入 `data/processed/services/table-deployment-verification.json`。全量完成依据同时包含 `status=passed`、`processing_complete=true` 和 `semantic_complete=true`。候选结构及字符疑点继续保存在审校队列。
 
 批次回滚可执行以下命令。
 
@@ -96,7 +107,7 @@ OCR API 另提供 `task="spotting"`，返回原生文字定位的行级坐标。
 
 解析支持编号、十进制数、范围、尺寸和名称数量列表。空白、破折号与图形符号分别保存。地层编号中的圈码保留在编号中，数量列中的圈码另给待核查的数量解释。多级表头的单位归属、单元格缺失或重叠、面积超过布方尺寸乘积等情况写入问题列表。可疑的面积与深度表头混入情况，会按已匹配的物理单元格重新调用 PaddleOCR-VL，并保存整表候选和裁片候选。
 
-额外文本 LLM 建议保留为按需语义复核。确定性表头和几何规则负责常规恢复，PaddleOCR-VL 负责图像转录。文本 LLM 可辅助判断复杂表头角色、单位归属、数量圈码和脚注意义。接口采用受约束 JSON，要求引用真实 `cell_id` 和对应原文，建议交由审校操作应用。每次最多选取 80 个来源单元格，优先选表头和有问题的单元格，并补充前部数据行，响应报告实际抽样范围。默认全量重处理使用 OCR 和规则流程，语义复核由阅览器按钮单独触发。
+额外文本 LLM 用于语义复核。确定性表头和几何规则负责常规恢复，PaddleOCR-VL 负责图像转录。文本 LLM 可辅助判断复杂表头角色、单位归属、数量圈码和脚注意义。接口采用受约束 JSON，要求引用真实 `cell_id` 和对应原文，建议交由审校操作应用。持续部署的语义工作进程覆盖全部触发条件对应的单元格，每批最多 80 格，返回覆盖范围和修订版本。阅览器按钮也可触发同一全量复核流程。
 
 全量覆盖本机当前存在的已登记 PDF，可执行下面的命令。
 
@@ -108,9 +119,11 @@ OCR API 另提供 `task="spotting"`，返回原生文字定位的行级坐标。
 
 数据库新增 `graphic_runs/graphic_objects/graphic_fragments/graphic_cells`，不替换来源文字。未发布候选可以在暂存阅览器审校；默认正文 RAG 只排除已发布图表区域。新文献在入库前已把检测到的图表文字划入表格上下文。旧文献的已确认脚注不被删除。
 
-API 复核默认关闭，启用需传 `--allow-api-review`，配置文件仍放在用户配置目录之外部 `.env`。模型固定 `deepseek-flash`，最多 20 次请求且遵循总 token 预算，仅发送已识别单元格文字。输出必须引用已有原文；不发送整本报告，不假定视觉输入能力。`--skip-vl` 用于单独测量主流程，正式困难样本复核可省略此参数。
+额外的云端结构复核通过 `--allow-api-review` 配置，端点凭据和调用额度由外部设置管理。自动语义复核使用上述 `LOCAL_LLM_*` 流程，待审建议记录原文引用。
 
 ## 独立质量评估
+
+独立标注指标用于测量检测精确率、召回率、结构和字符准确率。
 
 ```powershell
 .venv/Scripts/python.exe scripts/sample_graphics.py --run-dir data/processed/library/c92f5f329d8be223-40cf08553706 --output data/processed/benchmarks/graphics-60-annotations.json
@@ -157,4 +170,4 @@ API 复核默认关闭，启用需传 `--allow-api-review`，配置文件仍放�
 
 793页整册增量图表阶段的时间情景见 `reports/graphics_book_time_scenarios.json`：假设40页表格约67—82分钟，80页约86—100分钟，160页约124—136分钟。表格页数是假设，尚未测得整册分布；估算混合了不同版本的基线耗时，应预留余量，不包含原始 OCR、独立标注和 VL/API 复核。默认最多12个局部 VLM 复核，每个上限120秒，额外时间最多约24分钟。
 
-60 页独立标注、真实扫描拼接验收和生产发布尚未完成，`reports/graphics_acceptance_status.json` 中精确率、召回率与 TEDS 均为未测量，发布被门槛阻止。运行耗时与峰值内存由每次暂存输出的版本化缓存目录中 `runtime.json` 记录（`graphics-job.json` 给出缓存路径），旧运行裁片不会被新配置覆盖。整册估时必须按实际图表类别比例加权，不能简单外推附表密集样本。
+早期60页独立评估记录位于 `reports/graphics_acceptance_status.json`，其中精确率、召回率和 TEDS 为待测量状态。当前正式部署采用全量来源与数据完整性检查，并保留候选和审校状态。运行耗时及峰值内存由版本化缓存中的 `runtime.json` 记录，`graphics-job.json` 提供缓存路径。整册耗时受图表类别、文字量和推理配置影响。

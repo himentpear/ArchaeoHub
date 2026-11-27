@@ -1,5 +1,4 @@
 import json
-from pathlib import Path
 import threading
 
 import httpx
@@ -11,9 +10,6 @@ from src.pipeline import run_document
 from src.server import make_server
 from src.db.models import Canvas,AltoLine,ReviewTask,Revision,RagChunk
 from src.db.session import init_db,get_session
-
-PDF=Path(__file__).resolve().parents[1]/"docs/考古报告/1第一卷-已复.pdf"
-
 
 def test_verbatim_grounding_rejects_fabrication_and_ambiguity():
     value={"entities":[{"type":"PERIOD","text":"宋代","start":0,"end":2}]}
@@ -42,8 +38,8 @@ def test_cloud_budget_includes_retries_and_cache(monkeypatch,tmp_path):
     assert "test-only-fake-key" not in (tmp_path/"usage.json").read_text()
 
 
-def test_http_images_search_and_review_consistency(tmp_path):
-    result=run_document(PDF,tmp_path,settings_path=tmp_path/"no-model.env",max_pages=5)
+def test_http_images_search_and_review_consistency(tmp_path, source_pdf):
+    result=run_document(source_pdf,tmp_path,settings_path=tmp_path/"no-model.env",max_pages=5)
     mid=result["stats"]["manifest_id"]
     engine=init_db("sqlite:///"+(tmp_path/"library.db").as_posix())
     with get_session(engine) as session:

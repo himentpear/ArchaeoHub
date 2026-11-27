@@ -65,7 +65,98 @@ LOCAL_LLM_TIMEOUT=150
 MAX_LOCAL_BLOCKS_PER_DOCUMENT=30
 ```
 
-第三方兼容服务需填写其实际地址及模型名。填好凭据后，将 `ALLOW_CLOUD_FALLBACK` 设为 `true`。配置中允许的环境变量可覆盖文件值。代码、运行元数据和用量报告不保存密钥。
+语言模型富化阶段的第三方兼容服务需填写其实际地址及模型名。填好凭据后，将 `ALLOW_CLOUD_FALLBACK` 设为 `true`。配置中允许的环境变量可覆盖文件值。代码、运行元数据和用量报告不保存密钥。
+
+## OCR结果复审 API
+
+复审通过 `src/ocr_review.py` 和 `src/ocr_review_service.py` 接入文献库。来源适配器读取正文行或表格物理单元格，记录当前文字、原始OCR、原图哈希、位置及修订版本，再调用配置的 OpenAI 兼容模型服务。
+
+```mermaid
+flowchart LR
+    A[PaddleOCR-VL识别结果] --> B[正文行与表格来源适配]
+    B --> C[OpenAI兼容API复审]
+    C --> D[JSON Schema与来源覆盖校验]
+    D --> E[逐行或逐格审校任务]
+    E --> F[现有审校接口与修订记录]
+```
+
+模型端提供 `POST /v1/chat/completions`。复审模型使用以下独立配置，地址和模型名填写实际服务值。API key 写入上述外部 `.env` 或进程环境。
+
+```dotenv
+OCR_REVIEW_BASE_URL=http://127.0.0.1:18081/v1
+OCR_REVIEW_MODEL=Qwen3-4B-Q4_K_M.gguf
+OCR_REVIEW_API_KEY=
+OCR_REVIEW_INPUT_MODE=text
+OCR_REVIEW_RESPONSE_FORMAT=json_schema
+OCR_REVIEW_TIMEOUT=600
+OCR_REVIEW_ATTEMPTS=2
+OCR_REVIEW_BATCH_SIZE=6
+OCR_REVIEW_BATCH_CHARS=1000
+OCR_REVIEW_MAX_TOKENS=1800
+OCR_REVIEW_MODEL_REVISION=
+```
+
+`vision` 模式发送对应原图裁片及坐标变换，适用于支持图像输入的复审模型。`text` 模式执行文字一致性检查，结果记录 `vision_used=false`。结构化响应格式支持 `json_schema`、`json_object` 和 `llama_json`，服务端对三种模式均执行JSON Schema和原文引用校验。更新复审服务后可填写 `OCR_REVIEW_MODEL_REVISION` 标识模型版本。
+
+文献库继续提供本地接口，当前部署端口为18000。
+
+| 接口 | 用途 |
+| --- | --- |
+| `GET /api/ocr_review` | 查询复审配置状态和支持的来源类型 |
+| `POST /api/ocr_review` | 提交后台复审，返回任务ID和排队状态 |
+| `GET /api/ocr_review?id=JOB_ID` | 查询进度、建议、来源和审校任务ID |
+
+正文页的提交格式如下。页面ID及修订号可从 `GET /api/pages?manifest=MANIFEST_ID` 获取。
+
+```json
+{
+  "target_type": "canvas",
+  "target_id": "页面ID",
+  "expected_revision": 1
+}
+```
+
+复审表格时将 `target_type` 设为 `graphic_object`，`target_id` 使用表格ID，`expected_revision` 使用 `GET /api/graphics?id=TABLE_ID` 返回的 `revision`。
+
+任务按完整来源分批处理，长文字按偏移切段，并核对模型返回的 `checked_sources` 是否覆盖全部请求。建议包含 `source_id`、`source_kind`、`quote`、`replacement`、`proposed_text`、字符范围、原图位置、问题类型及模型置信值。器号和受保护数值的变更标记为 `protected_change`。原文引用或覆盖范围校验失败时，任务记录失败及原因。
+
+建议以 `applied=false` 写入结果文件，并按正文行或表格单元格生成 `ocr_model_review` 审校任务。`result.review_tasks` 提供来源ID和对应任务ID。正文更正使用既有 `POST /api/review`，带入任务ID、来源 `line_id`、当前页面版本、审校人和依据。表格更正使用 `POST /api/graphic_review` 的 `correct_cell` 操作，带入表格版本、来源 `cell_id`、审校人和依据。更正沿用原有Revision、索引更新及导出逻辑。
+
+进度、来源快照及有效批次缓存保存在文献库 `ocr-review/`、`ocr-review/sources/` 和 `ocr-review/batch-cache/`。相同来源与配置复用任务ID，失败后重新提交会复用已完成的批次。来源文字、图像或修订变化时，查询结果标记为 `stale`。提交复审任务时读取配置文件，模型切换通过配置完成。
+
+## 统一复审工作台
+
+打开 [复审工作台](http://127.0.0.1:18000/#review)，或点击阅览室顶部的同名入口。默认队列展示OCR与表格事项，可按报告、来源和状态筛选，其他类型可从“复审类型”切换查看。左侧选择任务，中间核对原页与结构表，右侧查看建议、填写更正和审校结论。
+
+- “新增人工复审”按报告与PDF物理页选择正文或表格。重复打开同一来源会复用待审的人工任务。
+- 表格可切换“原页”和“结构表”，点击结构表单元格选择更正位置。“定位”高亮对应原页区域，定位粒度在图下显示。
+- “发起AI复审”使用独立的OpenAI兼容复审配置，展示后台进度和失败重试。完成后点击“查看AI建议”，建议会进入同一个待审队列。历史表格语义建议显示模型与本次覆盖的单元格数量。
+- “载入建议”将带替换文字的建议填入人工更正栏。对照原图后填写审校人与依据，再点击“保存并通过”或“拒绝建议”。系统检测和人工事项可使用“排除此项”。
+- “打开原页阅览”携带任务、审校人与依据。专用审校入口支持脚注关联、器物属性和表格结构等操作，返回工作台时刷新关联来源。
+
+保存更正与关闭任务在同一数据库事务中执行，并记录修订历史。来源和待审依据发生变化时，提交会要求刷新。切换时提示处理未保存草稿。若导出同步失败，界面显示“审校已保存，导出同步待处理”。
+
+“AI接入配置”提供外部配置文件位置和模板。填写前述 `OCR_REVIEW_BASE_URL`、`OCR_REVIEW_MODEL` 等参数后，点击“检查配置”。2026年11月20日本机已接通Qwen3-4B的文字模式复审，真实来源任务完成4批、23段覆盖校验，生成13项待审建议。受控解码约束每项建议的来源编号和逐字引用，服务端继续检查重复来源、替换文字及来源修订。人工保存流程通过隔离测试库验证。
+
+接口包括 `GET /api/review_workbench`、`GET /api/review_workbench?id=TASK_ID`、`POST /api/review_workbench/create` 和 `POST /api/review_workbench/resolve`。队列参数支持 `manifest`、`scope`、`status`、`origin`、`q`、`offset` 和 `limit`。
+
+## 本地器物视觉定位
+
+Grounding DINO tiny运行于独立CPU环境，通过 `http://127.0.0.1:18083/v1/chat/completions` 提供OpenAI格式的图像定位接口。模型固定到官方仓库revision，下载后记录权重SHA-256。
+
+```powershell
+data/processed/models/graphics-runtime/Scripts/python.exe -m venv data/processed/models/grounding-runtime
+data/processed/models/grounding-runtime/Scripts/python.exe -m pip install torch==2.6.0 torchvision==0.21.0 --index-url https://download.pytorch.org/whl/cpu
+data/processed/models/grounding-runtime/Scripts/python.exe -m pip install -r requirements-grounding.txt
+data/processed/models/grounding-runtime/Scripts/python.exe scripts/download_grounding_model.py
+data/processed/models/grounding-runtime/Scripts/python.exe scripts/serve_grounding.py --port 18083
+```
+
+外部配置使用 `GROUNDING_BASE_URL=http://127.0.0.1:18083/v1`、`GROUNDING_MODEL=grounding-dino-tiny` 和 `GROUNDING_TIMEOUT=240`，需要认证的服务可配置 `GROUNDING_API_KEY`。`GROUNDING_MODEL_REVISION`记录部署权重版本。`scripts/start_table_services.py`同时恢复该服务。
+
+打开图像的“单器物精确切分”，点击“AI定位器物”，选择候选后核对裁框和器号，再保存切片。检测得分由定位模型提供。定位结果保留原图哈希、范围、模型和缓存标识，按当前来源复用。候选进入复审工作台的“图件裁片／AI建议”，通过“核对器物裁框”打开同一编辑器。应用接口为 `GET/POST /api/artifact_grounding`。
+
+2026年11月20日的真实图版调用耗时5.78秒，产生7个待审裁框。定位召回率、器号对应关系和OCR字符准确率仍需独立人工标注评测。
 
 ## 单份文献
 
@@ -161,7 +252,7 @@ MAX_LOCAL_BLOCKS_PER_DOCUMENT=30
 
 在检索主图的大图窗口中点击“单器物精确切分”，在原页上拖框，选择器号和视图后保存。已有裁片可调整坐标或撤回，保存采用版本与原图哈希检查。确认的精确切片优先展示于检索主图，器物导出记录包含 `image_regions`。
 
-结构化表格详情中的“与正文核对”按明确器号绑定行，使用有出处的正文尺寸与表格同名尺寸比较。单位换算复用属性工作流，编号歧义和缺少单位时保留待核查状态。接口为 `GET /api/table_alignment?id=<图表ID>`。
+结构化表格详情中的“与正文核对”按明确器号绑定行，使用有出处的正文尺寸与表格同名尺寸比较。单位换算复用属性工作流，编号歧义和缺少单位时保留待核查状态。探方与遗迹统计表还按完整单位编号关联同一报告体系内的正文，证据保留逐字引用、页码、字符偏移和原图位置。展开单位后可跳转原文，器物、层位与数值对应关系交由审校确认。接口为 `GET /api/table_alignment?id=<图表ID>`。
 
 ## Agent试验
 
@@ -177,7 +268,7 @@ data/processed/models/agent-runtime/Scripts/python.exe scripts/check_artifact_ag
 
 Agent任务绑定当前器物档案及报告体系，同号消歧后的记录各自检索。运行期间原文或编号版本变化会提示重跑。条目为待审候选，实机试跑仍出现来源配对与差异类型误报，需核验原文。
 
-自动视觉 Grounding、轮廓分割及 OCR 换模准确率仍需后续模型与独立标注评测。本轮部署与实机验收见 [2026-11-15 部署记录](../reports/phased_deployment_2026-11-15.md)。
+本地视觉Grounding已接入器物切片编辑器和复审工作台。轮廓分割、定位召回率及OCR换模准确率仍需后续模型与独立标注评测。表格部署记录见 [2026-11-15 部署记录](../reports/phased_deployment_2026-11-15.md)。
 
 ## 备份恢复
 
@@ -186,6 +277,8 @@ Agent任务绑定当前器物档案及报告体系，同号消歧后的记录各
 ```
 
 脚本通过 SQLite backup API 生成一致快照并验证完整性，拒绝覆盖已有备份。数据库、运行目录中的原页/图版和外部配置应分别备份；密钥按用户自己的凭据备份方式保存。恢复时先停服务，将备份复制到新的库目录，并恢复对应运行文件，再以 `--library` 指向该目录启动验证。
+
+2026年11月20日部署时发现旧WAL日志与主库不匹配。已保存原数据库、WAL及SHM副本，校验完整主库后隔离旧日志，恢复35,240项原有任务和10,975条修订记录。恢复证据位于 `data/processed/services/db-recovery-20261120/`，部署后的数据库备份为 `data/processed/library/backups/final-deployment-20261120.db`。阅览服务启动时执行SQLite快速完整性检查。
 
 ## 当前边界
 

@@ -234,6 +234,19 @@ def test_running_table_batch_deploys_with_progress_and_rollback(staged):
     finally:engine.dispose()
 
 
+def test_rejected_tables_do_not_interrupt_deployment_exports(staged):
+    from src.table_jobs import export_deployed_tables
+
+    engine, _, stage, _, run_id, _ = staged
+    with get_session(engine) as session:
+        table = session.scalar(select(GraphicObject).where(GraphicObject.run_id == run_id))
+        table.status = 'rejected'
+
+    assert export_deployed_tables(engine, stage, [run_id], 'test-job') == []
+    inventory = json.loads((stage / 'table-jobs/test-job-inventory.json').read_text(encoding='utf8'))
+    assert inventory == []
+
+
 def test_graphics_entrypoint_registers_deployment_and_retries_worker(staged,tmp_path,monkeypatch):
     from types import SimpleNamespace
     from src.graphics.pipeline import run_graphics

@@ -38,6 +38,12 @@ class OpenAICompatibility:
         for message in messages:
             if message.get("role") == "assistant" and message.get("tool_calls") and message.get("content") is None:
                 message["content"] = ""
+            content = message.get('content')
+            if isinstance(content, list):
+                if any(not isinstance(part, dict) or part.get('type') != 'text'
+                       or not isinstance(part.get('text'), str) for part in content):
+                    return await self.error(send, 400, 'Unsupported content part for the served text model')
+                message['content'] = '\n'.join(part['text'] for part in content)
         format = payload.get("response_format")
         if isinstance(format, dict) and format.get("type") == "json_schema":
             specification = format.get("json_schema", {})
