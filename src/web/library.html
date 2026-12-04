@@ -6,6 +6,7 @@
   <title>考古文献 · 跨卷索引与数字阅览系统</title>
   <link rel="stylesheet" href="/static/review.css">
   <link rel="stylesheet" href="/static/comparison.css">
+  <link rel="stylesheet" href="/static/artifact-crop.css">
   <style>
     :root {
       font: 14px/1.55 "Microsoft YaHei", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -1497,7 +1498,7 @@
         <div id="modalFigureTitle" class="modal-title">图版详情</div>
         <button id="modalCloseBtn" class="modal-close">&times;</button>
       </div>
-      <div class="modal-img-area">
+      <div id="modalFigurePreview" class="modal-img-area">
         <img id="modalImg" alt="器物大图">
       </div>
       <div class="modal-body">
@@ -1513,6 +1514,7 @@
           <span class="muted">提示：若该图版含多件器物，可点击下方单件器物切片切换预览</span>
         </div>
         <div id="modalSubFigs" class="modal-subfigs" style="display:none;"></div>
+        <div id="modalCropWorkspace" hidden></div>
       </div>
     </div>
   </div>
@@ -1542,7 +1544,7 @@
             },
             openGraphic: (id, reviewer) => openGraphic(id, reviewer),
             openAttribute: (id, reviewer) => openArtifactAttributes(null, reviewer, id),
-            openGrounding: (canvasId, result) => openRegionEditor({canvas_id:canvasId, category:'line_drawing', grounding_result:result}),
+            openGrounding: (canvasId, result) => openFigureModal({canvas_id:canvasId, grounding_result:result}),
           });
           return reviewWorkbench;
         }).catch(error => { reviewWorkbenchPromise = null; throw error; });
@@ -2194,7 +2196,8 @@
               caption: tOcc.snippet,
               category: tOcc.role === 'drawing' ? 'line_drawing' : 'sub_plate',
               xywh: tOcc.image_xywh || tOcc.xywh,
-              image_url: tOcc.thumb_url
+              image_url: tOcc.thumb_url,
+              parent_figure_id: tOcc.caption_link?.figure_id
             };
             figObj.artifact_records = art.attribute_records || [];
             let tBox = document.createElement('div');
@@ -2781,7 +2784,8 @@
     function addToCompare(fig, showNotice = true) {
       let id = fig.id || `${fig.manifest_id}:${fig.canvas_id}:${fig.xywh || fig.figure_number}`;
       fig.id = id;
-      if (!compareList.some(c => c.id === id)) {
+      const existing = compareList.find(c => c.id === id);
+      if (!existing) {
         let count = compareList.length;
         compareList.push({
           ...fig,
@@ -2790,7 +2794,7 @@
         if (showNotice) {
           notice(`已加入器物比对槽 (${compareList.length}件)：${fig.title || fig.figure_number}`);
         }
-      }
+      } else if (fig.figure_scale) existing.figure_scale = fig.figure_scale;
       syncCompareButtons();
       renderCompareDock();
     }
@@ -3167,148 +3171,6 @@
           evidence.scan_index, evidence.xywh, evidence.kind === 'image' ? 'figure' : 'text'); };
         row.append(jump); dialog.append(row);
       }
-    }
-
-    async function openRegionEditor(fig) {
-      const data = await request('/api/artifact_regions?canvas=' + encodeURIComponent(fig.canvas_id));
-      $('artifactRegionDialog')?.remove();
-      const dialog = document.createElement('dialog'); dialog.id = 'artifactRegionDialog';
-      dialog.style.cssText = 'width:1000px;max-width:94vw;max-height:92vh;overflow:auto;padding:20px';
-      const title = document.createElement('h3'); title.textContent = '单器物精确切分'; dialog.append(title);
-      const instructions = document.createElement('p');
-      instructions.textContent = '在原页上拖框，选择对应器号后保存。可为同件器物保存多个视图。'; dialog.append(instructions);
-      function field(label, control) {
-        control.setAttribute('aria-label', label);
-        const row = document.createElement('label'); row.style.cssText = 'display:inline-flex;gap:8px;margin:8px 14px 8px 0;align-items:center';
-        row.append(document.createTextNode(label), control); dialog.append(row); return control;
-      }
-      const artifacts = field('器物', document.createElement('select'));
-      const records = [...data.artifacts, ...(fig.artifact_records || [])];
-      const seen = new Set();
-      for (const record of records) {
-        if (seen.has(record.id)) continue;
-        seen.add(record.id);
-        artifacts.append(new Option((record.artifact_no || record.original_artifact_no) + ' ' + (record.short_title || ''), record.id));
-      }
-      const currentArtifact = (fig.artifact_records || []).find(record => data.artifacts.some(item => item.id === record.id));
-      if (currentArtifact) artifacts.value = currentArtifact.id;
-      const existing = field('切片', document.createElement('select'));
-      existing.append(new Option('新切片', ''));
-      for (const region of data.regions) existing.append(new Option((region.view_label || '器物切片')
-        + (region.status === 'rejected' ? '（已撤回）' : ''), region.id));
-      const view = field('视图', document.createElement('input')); view.placeholder = '如口沿、正视、底视'; view.maxLength = 128;
-      const media = field('图像类型', document.createElement('select'));
-      media.append(new Option('线图', 'line_drawing'), new Option('照片', 'photo'));
-      media.value = fig.category === 'line_drawing' ? 'line_drawing' : 'photo';
-      const coordinates = field('x、y、宽、高', document.createElement('input')); coordinates.style.width = '220px';
-      const actor = field('审校人', document.createElement('input')); actor.value = $('actor').value; actor.maxLength = 128;
-      const note = field('裁切依据', document.createElement('input')); note.maxLength = 255;
-      const controls = document.createElement('div'); controls.style.cssText = 'display:flex;gap:10px;margin:8px 0'; dialog.append(controls);
-      const feedback = document.createElement('p'); dialog.append(feedback);
-      const candidates = field('AI定位候选', document.createElement('select'));
-      candidates.append(new Option('选择候选裁框', ''));
-      const stage = document.createElement('div'); stage.style.cssText = 'position:relative;width:100%;line-height:0;touch-action:none';
-      const image = document.createElement('img'); image.src = data.canvas.image_url; image.alt = '器物裁切原页'; image.style.cssText = 'display:block;width:100%;height:auto';
-      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-      svg.setAttribute('viewBox', `0 0 ${data.canvas.width} ${data.canvas.height}`);
-      svg.setAttribute('aria-label', '单器物裁框');
-      svg.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;cursor:crosshair;touch-action:none';
-      const rectangle = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
-      rectangle.setAttribute('fill', '#efb83d44'); rectangle.setAttribute('stroke', '#c34527');
-      rectangle.setAttribute('stroke-width', '3'); rectangle.setAttribute('vector-effect', 'non-scaling-stroke');
-      svg.append(rectangle); stage.append(image, svg); dialog.append(stage);
-      function draw() {
-        const values = coordinates.value.split(',').map(Number);
-        if (values.length !== 4 || values.some(value => !Number.isFinite(value))) return;
-        for (const [index, key] of ['x', 'y', 'width', 'height'].entries()) rectangle.setAttribute(key, values[index]);
-      }
-      coordinates.oninput = draw;
-      let groundingResult = null;
-      const candidateLayer = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-      svg.insertBefore(candidateLayer, rectangle);
-      function showGrounding(result) {
-        groundingResult = result;
-        candidates.replaceChildren(new Option('选择候选裁框', ''));
-        candidateLayer.replaceChildren();
-        (result.candidates || []).forEach((candidate, index) => {
-          candidates.append(new Option(`候选 ${index + 1} · 检测得分 ${Math.round(candidate.score * 100)}%`, String(index)));
-          const box = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
-          for (const [part, name] of ['x','y','width','height'].entries()) box.setAttribute(name, candidate.xywh[part]);
-          box.setAttribute('fill', 'none'); box.setAttribute('stroke', '#286d8b');
-          box.setAttribute('stroke-width', '2'); box.setAttribute('vector-effect', 'non-scaling-stroke');
-          candidateLayer.append(box);
-        });
-        feedback.textContent = result.candidates.length ? `已定位 ${result.candidates.length} 个候选，请选择裁框并核对器号。`
-          : '本次未定位到器物，可在原页拖框。';
-      }
-      candidates.onchange = () => {
-        const candidate = groundingResult?.candidates?.[Number(candidates.value)];
-        if (candidates.value === '' || !candidate) return;
-        existing.value = ''; coordinates.value = candidate.xywh.join(','); draw();
-        note.value = '对照原页核对视觉模型候选裁框与器号';
-      };
-      const detect = document.createElement('button'); detect.textContent = 'AI定位器物';
-      detect.onclick = async () => {
-        detect.disabled = true; feedback.textContent = '正在定位器物';
-        try {
-          const scope = typeof fig.xywh === 'string' ? fig.xywh.split(',').map(Number) : null;
-          const result = await request('/api/artifact_grounding', {method:'POST', headers:{'Content-Type':'application/json'},
-            body:JSON.stringify({canvas_id:fig.canvas_id, expected_image_hash:data.canvas.image_hash, xywh:scope})});
-          if (dialog.isConnected) showGrounding(result);
-        } catch (error) { feedback.textContent = error.message; }
-        finally { detect.disabled = false; }
-      };
-      existing.onchange = () => {
-        const region = data.regions.find(value => value.id === existing.value);
-        if (!region) return;
-        artifacts.value = region.artifact_id; view.value = region.view_label; media.value = region.media_type;
-        coordinates.value = region.xywh.join(','); draw();
-      };
-      function point(event) {
-        const rect = image.getBoundingClientRect();
-        return {x:Math.round(Math.max(0, Math.min(data.canvas.width, (event.clientX - rect.left) / rect.width * data.canvas.width))),
-          y:Math.round(Math.max(0, Math.min(data.canvas.height, (event.clientY - rect.top) / rect.height * data.canvas.height)))};
-      }
-      svg.addEventListener('pointerdown', event => {
-        if (event.button !== 0) return;
-        event.preventDefault(); svg.setPointerCapture(event.pointerId);
-        const start = point(event);
-        const move = next => {
-          const end = point(next);
-          coordinates.value = [Math.min(start.x,end.x), Math.min(start.y,end.y), Math.abs(end.x-start.x), Math.abs(end.y-start.y)].join(',');
-          draw();
-        };
-        const finish = next => {
-          move(next); svg.releasePointerCapture(next.pointerId);
-          svg.removeEventListener('pointermove', move); svg.removeEventListener('pointerup', finish);
-          svg.removeEventListener('pointercancel', finish);
-        };
-        svg.addEventListener('pointermove', move); svg.addEventListener('pointerup', finish);
-        svg.addEventListener('pointercancel', finish);
-      });
-      async function save(status) {
-        const region = data.regions.find(value => value.id === existing.value);
-        controls.querySelectorAll('button').forEach(button => button.disabled = true);
-        try {
-          const result = await request('/api/artifact_regions', {method:'POST', headers:{'Content-Type':'application/json'},
-            body:JSON.stringify({artifact_id:artifacts.value, canvas_id:fig.canvas_id,
-              xywh:coordinates.value.split(',').map(Number), view_label:view.value, media_type:media.value,
-              actor:actor.value, note:note.value, expected_image_hash:data.canvas.image_hash,
-              region_id:region?.id || null, expected_revision:region?.revision || 0, status})});
-          dialog.close(); dialog.remove(); $('figureModal').classList.remove('active');
-          await triggerActiveSearchOrIndex();
-          notice(result.export_errors.length ? '切片已保存，部分导出文件写入失败，请重试保存以同步导出。'
-            : status === 'rejected' ? '器物切片已撤回。' : '器物切片已保存，可从检索主图查看并加入比对。');
-        } catch (error) { feedback.textContent = error.message; }
-        finally { controls.querySelectorAll('button').forEach(button => button.disabled = false); }
-      }
-      const saveButton = document.createElement('button'); saveButton.textContent = '保存切片'; saveButton.onclick = () => save('approved');
-      const retract = document.createElement('button'); retract.textContent = '撤回当前切片';
-      retract.onclick = () => { if (existing.value) return save('rejected'); feedback.textContent = '请先选择已保存的切片。'; };
-      const close = document.createElement('button'); close.textContent = '关闭'; close.onclick = () => { dialog.close(); dialog.remove(); };
-      controls.append(detect, saveButton, retract, close);
-      if (fig.grounding_result?.image_hash === data.canvas.image_hash) showGrounding(fig.grounding_result);
-      document.body.append(dialog); dialog.showModal();
     }
 
     async function openArtifactIdentity(artifactId, reviewer = {}) {
@@ -3887,6 +3749,43 @@
     // Lightbox Modal with Sub-figure Switcher & Compare Button
     // =========================================================
     let currentModalFig = null;
+    function showFigureCrop(fig) {
+      const container = $('modalCropWorkspace');
+      const preview = $('modalFigurePreview');
+      const button = $('modalCropBtn');
+      container.replaceChildren();
+      button.hidden = !fig.canvas_id;
+      if (!fig.canvas_id) {
+        preview.hidden = false;
+        container.hidden = true;
+        return;
+      }
+      button.textContent = '查看大图';
+      preview.hidden = true;
+      container.hidden = false;
+      const workspace = document.createElement('div');
+      workspace.textContent = '正在载入图版裁切…';
+      container.append(workspace);
+      import('/static/artifact-crop.js').then(module => module.mountArtifactCrop(workspace, fig, {
+        request,
+        reviewer: $('actor').value,
+        onSave: () => triggerActiveSearchOrIndex().catch(error => notice(error.message)),
+        onCompare: addToCompare,
+        onOpenCompare: openCompareModal,
+        onOpenArtifact: openArtifactAttributes,
+      })).catch(error => {
+        if (!workspace.isConnected) return;
+        workspace.textContent = '裁切工作区载入失败：' + error.message;
+        preview.hidden = !fig.image_url;
+      });
+    }
+
+    function closeFigureModal() {
+      $('figureModal').classList.remove('active');
+      $('modalCropWorkspace').replaceChildren();
+      currentModalFig = null;
+    }
+
     function openFigureModal(fig, workTitle) {
       currentModalFig = { ...fig, short_title: workTitle || fig.short_title || '' };
       $('modalFigureTitle').textContent = fig.title || fig.figure_number || '图版详情';
@@ -3894,7 +3793,8 @@
       let pageStr = fig.printed_page ? `印刷页码：第 ${fig.printed_page} 页` : `物理页：${fig.scan_index}`;
       $('modalFigureMeta').textContent = `${workTitle || fig.short_title || ''} | ${pageStr} | BBox: ${fig.xywh || ''}`;
       $('modalFigureCaption').textContent = fig.caption || '';
-      $('modalImg').src = fig.image_url;
+      if (fig.image_url) $('modalImg').src = fig.image_url;
+      else $('modalImg').removeAttribute('src');
 
       let subContainer = $('modalSubFigs');
       subContainer.replaceChildren();
@@ -3903,15 +3803,17 @@
         for (let sf of fig.sub_figures) {
           let sfBox = document.createElement('div');
           sfBox.className = 'modal-subfig-item';
-          sfBox.innerHTML = `
-            <img src="${sf.image_url}" loading="lazy" alt="${sf.figure_number}">
-            <div style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${sf.caption}">${sf.caption}</div>
-          `;
+          const thumbnail = document.createElement('img');
+          thumbnail.src = sf.image_url; thumbnail.loading = 'lazy'; thumbnail.alt = sf.figure_number;
+          const caption = document.createElement('div');
+          caption.textContent = caption.title = sf.caption || '';
+          sfBox.append(thumbnail, caption);
           sfBox.onclick = () => {
             currentModalFig = { ...sf, short_title: workTitle || fig.short_title || '' };
             $('modalImg').src = sf.image_url;
             $('modalFigureNumber').textContent = sf.title || sf.figure_number;
             $('modalFigureCaption').textContent = sf.caption;
+            showFigureCrop(currentModalFig);
           };
           subContainer.appendChild(sfBox);
         }
@@ -3920,20 +3822,22 @@
       }
 
       $('figureModal').classList.add('active');
+      showFigureCrop(currentModalFig);
     }
 
-    $('modalCloseBtn').onclick = () => $('figureModal').classList.remove('active');
+    $('modalCloseBtn').onclick = closeFigureModal;
     $('figureModal').onclick = e => {
-      if (e.target === $('figureModal')) $('figureModal').classList.remove('active');
+      if (e.target === $('figureModal')) closeFigureModal();
     };
     $('modalJumpBtn').onclick = () => {
       if (!currentModalFig) return;
-      $('figureModal').classList.remove('active');
+      const fig = currentModalFig;
+      closeFigureModal();
       jumpToPage(
-        currentModalFig.manifest_id,
-        currentModalFig.canvas_id,
-        currentModalFig.scan_index,
-        currentModalFig.xywh,
+        fig.manifest_id,
+        fig.canvas_id,
+        fig.scan_index,
+        fig.xywh,
         'figure'
       );
     };
@@ -3942,7 +3846,11 @@
       addToCompare(currentModalFig, true);
     };
     $('modalCropBtn').onclick = () => {
-      if (currentModalFig) openRegionEditor(currentModalFig).catch(error => notice(error.message));
+      if (!currentModalFig) return;
+      const workspace = $('modalCropWorkspace');
+      workspace.hidden = !workspace.hidden;
+      $('modalFigurePreview').hidden = !workspace.hidden;
+      $('modalCropBtn').textContent = workspace.hidden ? '返回裁切' : '查看大图';
     };
 
     // Review Action

@@ -303,7 +303,8 @@ export function createReviewWorkbench({root, request, documents, openReader, ope
       const sourceId = item.source_id || item.cell_id || item.cell_ids?.[0];
       const unit = detail.units.find(value => value.id === sourceId);
       const card = node('article', 'rw-proposal');
-      if (Array.isArray(item.xywh)) card.append(node('p', 'rw-meta', `候选 ${index + 1} · 检测得分 ${Math.round(item.score * 100)}%`));
+      if (Array.isArray(item.xywh)) card.append(node('p', 'rw-meta', item.source === 'printed_number'
+        ? `${item.number} 号线稿 · 编号补检` : `候选 ${index + 1} · 检测得分 ${Math.round(item.score * 100)}%`));
       card.append(node('p', '', item.reason || item.message || SUGGESTION_LABELS[item.suggestion || item.kind]
         || item.suggestion || item.kind || item.code || '来源待核对'));
       if (item.quote !== undefined) card.append(node('p', 'rw-proposal-quote', item.quote || '空白来源'));

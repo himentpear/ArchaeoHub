@@ -7,7 +7,7 @@ from sqlalchemy import select, update
 
 from src.db.models import Artifact, Canvas, Manifest, Revision
 from src.ingest.page_pipeline import file_hash
-from src.region_models import ArtifactImageRegion
+from src.region_models import ArtifactImageRegion, ArtifactRegionCaption
 
 
 def image_path(canvas, roots):
@@ -22,7 +22,8 @@ def region_state(region):
             "xywh": region.xywh, "view_label": region.view_label, "media_type": region.media_type,
             "status": region.status, "revision": region.revision_no, "image_hash": region.image_hash,
             "source_width": region.source_width, "source_height": region.source_height,
-            "image_url": "/api/artifact_region_image?id=" + region.id}
+            "image_url": "/api/artifact_region_image?id=" + region.id,
+            "caption_link": region.caption.evidence if region.caption else None}
 
 
 def region_current(region, canvas, roots):
@@ -43,7 +44,8 @@ def list_regions(session, *, artifact_id=None, canvas_id=None):
 
 
 def save_region(session, roots, *, artifact_id, canvas_id, xywh, view_label, media_type,
-                actor, note, expected_image_hash, expected_revision=0, region_id=None, status="approved"):
+                actor, note, expected_image_hash, expected_revision=0, region_id=None, status="approved",
+                caption_figure_id=None, caption_number=None):
     if not isinstance(actor, str) or not actor.strip() or len(actor) > 128:
         raise ValueError("填写审校人，长度上限为128字")
     if not isinstance(note, str) or not note.strip() or len(note) > 255:
@@ -70,6 +72,16 @@ def save_region(session, roots, *, artifact_id, canvas_id, xywh, view_label, med
         raise ValueError("原页图像已更新，请重新打开后裁切")
     if type(expected_revision) is not int or expected_revision < 0:
         raise ValueError("Invalid crop revision")
+    caption = None
+    if caption_number is not None:
+        from src.artifact_crop_context import caption_entries, crop_figure
+        figure = crop_figure(session, canvas_id, caption_figure_id)
+        if caption_number:
+            caption = next((entry for entry in caption_entries(session, figure)
+                            if entry['number'] == caption_number), None)
+            if caption is None:
+                raise ValueError('图注条目已变化，请重新选择')
+            caption = {**caption, 'figure_id': figure.id, 'figure_number': figure.figure_number}
     before = {}
     values = {"xywh": xywh, "view_label": view_label.strip(), "media_type": media_type,
               "status": status, "image_hash": source_hash, "source_width": canvas.width,
@@ -93,6 +105,13 @@ def save_region(session, roots, *, artifact_id, canvas_id, xywh, view_label, med
         region = ArtifactImageRegion(artifact_id=artifact_id, canvas_id=canvas_id, **values)
         session.add(region)
         session.flush()
+    if caption_number is not None:
+        if caption is None:
+            region.caption = None
+        elif region.caption is None:
+            region.caption = ArtifactRegionCaption(evidence=caption)
+        else:
+            region.caption.evidence = caption
     after = region_state(region)
     session.add(Revision(entity_type="artifact_image_region", entity_id=region.id,
                          revision_no=region.revision_no, actor=actor.strip(), reason=note.strip(),

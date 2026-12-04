@@ -220,6 +220,23 @@ function createComparisonBoard({items, saveItems, replaceItems, close, openSourc
     entry.image.style.filter = `brightness(${item.brightness ?? 100}%) contrast(${item.contrast ?? 100}%) invert(${item.invert ? 1 : 0})`;
     entry.handle.style.right = (item.flipX ? left : right) + '%';
     entry.handle.style.bottom = (item.flipY ? top : bottom) + '%';
+    const scale = item.figure_scale;
+    const sourceWidth = String(item.xywh || '').split(',').map(Number)[2];
+    const mm = Number(scale?.millimeters);
+    const pixels = Number(scale?.pixel_length);
+    const unitsPerPixel = mm / pixels;
+    const maxLength = .84 * sourceWidth * unitsPerPixel;
+    if (Number.isFinite(maxLength) && maxLength > 0 && mm > 0 && pixels > 0 && Number.isFinite(sourceWidth)) {
+      const limit = Math.min(maxLength, mm);
+      const magnitude = 10 ** Math.floor(Math.log10(limit));
+      const length = [5, 2, 1].map(factor => factor * magnitude).find(value => value <= limit * 1.0000001);
+      const width = w * length / (sourceWidth * unitsPerPixel);
+      entry.ruler.hidden = !Number.isFinite(width) || width < 6;
+      if (!entry.ruler.hidden) {
+        entry.ruler.style.setProperty('--ruler-width', width + 'px');
+        entry.ruler.textContent = length >= 10 ? (length / 10) + ' 厘米' : Number(length.toPrecision(3)) + ' 毫米';
+      }
+    } else entry.ruler.hidden = true;
     drawInk(item);
   }
 
@@ -302,9 +319,13 @@ function createComparisonBoard({items, saveItems, replaceItems, close, openSourc
     handle.className = 'wb-resize';
     handle.title = '拖动等比调整图片尺寸';
     handle.hidden = true;
+    const ruler = document.createElement('div');
+    ruler.className = 'wb-calibrated-ruler';
+    ruler.title = '依据这张图上的原始比例尺';
+    ruler.hidden = true;
     media.append(image, ink);
-    node.append(media, handle);
-    images.set(item, {node, media, image, ink, handle});
+    node.append(media, handle, ruler);
+    images.set(item, {node, media, image, ink, handle, ruler});
     node.item = item;
     world.append(node);
     image.addEventListener('load', () => { if (images.get(item)?.node === node) updateImage(item); });

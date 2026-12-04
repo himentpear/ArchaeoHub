@@ -142,6 +142,12 @@
 }
 .wb-media[data-missing] img { display: none; }
 .wb-media[data-missing]::before { content: '图片暂时无法加载'; }
+.wb-calibrated-ruler { position: absolute; top: calc(100% + 5px); left: 50%; transform: translateX(-50%);
+  color: #243f31; background: #fcfcf3; padding: 3px 5px; font-size: 11px; text-align: center;
+  line-height: 1.15; pointer-events: none; white-space: nowrap; border-radius: 3px; }
+.wb-calibrated-ruler[hidden] { display: none; }
+.wb-calibrated-ruler::before { content: ""; display: block; width: var(--ruler-width); height: 5px;
+  box-sizing: border-box; margin: 0 auto 3px; border: 1.5px solid currentColor; border-top: 0; }
 .wb-ink { overflow: visible; pointer-events: none; }
 .wb-board-ink { z-index: 10000; }
 .wb-ink-visible { pointer-events: none; }

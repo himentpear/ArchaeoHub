@@ -84,7 +84,7 @@ def make_app(directory, *, threads=4):
             inputs = processor(images=image, text=prompt, return_tensors='pt')
             outputs = model(**inputs)
             result = processor.post_process_grounded_object_detection(
-                outputs, inputs.input_ids, threshold=threshold, text_threshold=.2,
+                outputs, inputs.input_ids, threshold=threshold, text_threshold=min(.2, threshold),
                 target_sizes=[(image.height, image.width)],
             )[0]
         boxes, scores = result['boxes'], result['scores']
@@ -92,12 +92,15 @@ def make_app(directory, *, threads=4):
         selected = nms(boxes, scores, .45).tolist()[:50]
         regions = []
         for index in selected:
+            label = str(labels[index]).strip()
+            if not label:
+                continue
             box = boxes[index].tolist()
             normalized = [max(0, min(1000, round(value / size * 1000)))
                           for value, size in zip(box, [image.width, image.height, image.width, image.height])]
             if normalized[2] <= normalized[0] or normalized[3] <= normalized[1]:
                 continue
-            regions.append({'label': str(labels[index]), 'bbox': normalized, 'score': round(scores[index].item(), 4)})
+            regions.append({'label': label, 'bbox': normalized, 'score': round(scores[index].item(), 4)})
         value = {'regions': regions}
         response_format = payload.get('response_format', {})
         schema = response_format.get('json_schema', {}).get('schema') or response_format.get('schema')

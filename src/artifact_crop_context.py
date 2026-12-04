@@ -1,0 +1,297 @@
+"""Identify media and resolve printed specimen numbers against their figure caption."""
+
+import re
+import threading
+import unicodedata
+from functools import lru_cache
+
+from PIL import Image
+from sqlalchemy import select
+
+from src.db.models import AltoLine, Canvas, PlateFigure
+from src.ingest.page_pipeline import file_hash
+
+
+NUMBER = re.compile(r'(?<!\S)([1-9]\d{0,2}(?:\s*[~～—–、,，-]\s*[1-9]\d{0,2})*)\s*[.．、)）]\s*(?!\d)')
+PLATE_NUMBER = re.compile(r'^([1-9]\d{0,2})\s+[\u3400-\u9fff]')
+OCR_LOCK = threading.Lock()
+
+
+def crop_figure(session, canvas_id, figure_id=None):
+    if figure_id:
+        figure = session.get(PlateFigure, figure_id)
+        if figure is None or figure.canvas_id != canvas_id:
+            raise LookupError('图版不在当前页')
+        return figure
+    figures = list(session.scalars(select(PlateFigure).where(PlateFigure.canvas_id == canvas_id).limit(2)))
+    return figures[0] if len(figures) == 1 else None
+
+
+def numbered_entries(text, line_id=None):
+    matches = list(NUMBER.finditer(text))
+    entries = []
+    for index, match in enumerate(matches):
+        end = matches[index + 1].start() if index + 1 < len(matches) else len(text)
+        description = text[match.end():end].strip(' \t；;')
+        if not description:
+            continue
+        numbers = [int(value) for value in re.findall(r'\d+', match[1])]
+        if len(numbers) == 2 and re.search(r'[~～—–-]', match[1]) and 0 < numbers[1] - numbers[0] <= 50:
+            numbers = range(numbers[0], numbers[1] + 1)
+        for number in numbers:
+            entries.append({'number': str(number), 'text': description, 'line_id': line_id})
+    return entries
+
+
+def panel_scope(session, figure):
+    scope = [figure.crop_x, figure.crop_y, figure.crop_w, figure.crop_h]
+    if (figure.figure_number or '').startswith('图版') and figure.crop_h <= 80:
+        figures = session.scalars(select(PlateFigure.id).where(PlateFigure.canvas_id == figure.canvas_id).limit(2)).all()
+        if len(figures) == 1:
+            return [0, 0, figure.canvas.width, figure.canvas.height]
+    return scope
+
+
+def panel_lines(session, figure):
+    x, y, width, height = panel_scope(session, figure)
+    return list(session.scalars(select(AltoLine).where(
+        AltoLine.canvas_id == figure.canvas_id, AltoLine.y >= y,
+        AltoLine.y < y + height, AltoLine.x >= x - 8, AltoLine.x < x + width,
+    ).order_by(AltoLine.y, AltoLine.x)))
+
+
+def caption_entries(session, figure):
+    if figure is None:
+        return []
+    bottom = figure.crop_y + figure.crop_h
+    lines = list(session.scalars(select(AltoLine).where(
+        AltoLine.canvas_id == figure.canvas_id, AltoLine.y >= bottom - 10,
+        AltoLine.y <= bottom + max(110, round(figure.canvas.height * .12)),
+    ).order_by(AltoLine.y, AltoLine.x)))
+    entries = numbered_entries(figure.caption_text or '')
+    if (figure.figure_number or '').startswith('图版'):
+        for line in panel_lines(session, figure):
+            text = line.content_text.strip()
+            if len(text) > 120:
+                continue
+            if NUMBER.match(text):
+                entries.extend(numbered_entries(text, line.id))
+            elif (match := PLATE_NUMBER.match(text)):
+                entries.append({'number': match[1], 'text': text[len(match[1]):].strip(), 'line_id': line.id})
+    last_bottom = bottom
+    for line in lines:
+        text = line.content_text.strip()
+        same_caption = figure.caption_block_id is not None and line.block_id == figure.caption_block_id
+        if text.startswith('图') and not same_caption:
+            figure_number = (figure.figure_number or '').strip()
+            if not figure_number or not text.startswith(figure_number) or text[len(figure_number):len(figure_number) + 1].isdigit():
+                break
+            last_bottom = line.y + line.h
+            continue
+        if line.y - last_bottom > max(24, line.h * 1.2) and not same_caption:
+            break
+        parsed = numbered_entries(text, line.id) if NUMBER.match(text) else []
+        if not parsed:
+            if same_caption:
+                last_bottom = line.y + line.h
+                continue
+            break
+        entries.extend(parsed)
+        last_bottom = line.y + line.h
+    by_number = {}
+    for entry in entries:
+        by_number.setdefault(entry['number'], {})[entry['text']] = entry
+    return [next(iter(group.values())) for _, group in sorted(by_number.items(), key=lambda item: int(item[0]))
+            if len(group) == 1]
+
+
+def media_evidence(image, category=None):
+    image = image.convert('RGB')
+    image.thumbnail((320, 320))
+    pixels = image.get_flattened_data()
+    if not pixels:
+        return {'type': None, 'method': 'uncertain'}
+    ink = sum(max(pixel) < 220 for pixel in pixels) / len(pixels)
+    middle = sum(42 < max(pixel) < 205 for pixel in pixels) / len(pixels)
+    color = sum(max(pixel) - min(pixel) > 26 and min(pixel) < 220 for pixel in pixels) / len(pixels)
+    if ink > .08 and color > .055:
+        return {'type': 'photo', 'method': 'color'}
+    if .008 <= ink < .28 and color < .02 and (category != 'photo' or middle < .4 * ink):
+        return {'type': 'line_drawing', 'method': 'sparse_neutral_strokes'}
+    if category == 'line_drawing' and ink >= .008 and color < .025:
+        return {'type': 'line_drawing', 'method': 'catalog'}
+    if color < .025 and ink > .50 and middle > .28 and category == 'photo':
+        return {'type': 'photo', 'method': 'grayscale_and_catalog'}
+    return {'type': None, 'method': 'uncertain'}
+
+
+@lru_cache(maxsize=1)
+def number_reader():
+    from rapidocr import RapidOCR
+    return RapidOCR(params={
+        'Global.max_side_len': 1600, 'Global.text_score': .65, 'Det.thresh': .18, 'Det.box_thresh': .35,
+        'EngineConfig.onnxruntime.intra_op_num_threads': 2, 'EngineConfig.onnxruntime.inter_op_num_threads': 1,
+    })
+
+
+def tile_offsets(length, window):
+    count = max(1, (length - window + int(window * .72) - 1) // int(window * .72) + 1)
+    return [round(index * max(0, length - window) / max(1, count - 1)) for index in range(count)]
+
+
+@lru_cache(maxsize=32)
+def ocr_numbers(path, digest, size, scope, allowed):
+    import numpy as np
+    x, y, w, h = scope
+    with Image.open(path) as source:
+        source_x = source.width / size[0]
+        source_y = source.height / size[1]
+        panel = source.convert('RGB').crop(
+            (round(x * source_x), round(y * source_y), round((x + w) * source_x), round((y + h) * source_y)))
+    # Work near print resolution, then enlarge overlapping windows so small labels remain legible.
+    panel.thumbnail((1800, 2200))
+    scale_x, scale_y = w / panel.width, h / panel.height
+    found = []
+    with OCR_LOCK:
+        reader = number_reader()
+        for top in tile_offsets(panel.height, 470):
+            for left in tile_offsets(panel.width, 500):
+                tile = panel.crop((left, top, min(left + 500, panel.width), min(top + 470, panel.height)))
+                result = reader(np.asarray(tile.resize((tile.width * 2, tile.height * 2))), use_cls=False)
+                if result.txts is None:
+                    continue
+                for points, text, score in zip(result.boxes, result.txts, result.scores):
+                    number = unicodedata.normalize('NFKC', text).strip()
+                    if number not in allowed or score < .88:
+                        continue
+                    px, py = points.min(axis=0) / 2
+                    rx, by = points.max(axis=0) / 2
+                    if not 3 <= by - py <= 36 or rx - px > 50:
+                        continue
+                    center = [round(x + (left + (px + rx) / 2) * scale_x),
+                              round(y + (top + (py + by) / 2) * scale_y)]
+                    if not any(mark['number'] == number and abs(mark['point'][0] - center[0]) < 8
+                               and abs(mark['point'][1] - center[1]) < 8 for mark in found):
+                        found.append({'number': number, 'point': center, 'method': 'ocr'})
+    return found
+
+
+@lru_cache(maxsize=32)
+def recover_numbers(path, digest, size, scope, missing):
+    import numpy as np
+    from src.numbered_crops import line_components
+
+    with Image.open(path) as source:
+        image = source.convert('RGB').resize(size)
+    _, boxes = line_components(image, scope)
+    left, top, panel_width, panel_height = scope
+    possible = {}
+    with OCR_LOCK:
+        reader = number_reader()
+        for x, y, width, height in sorted(boxes, key=lambda box: box[2] * box[3], reverse=True)[:36]:
+            center, baseline = round(x + width / 2), y + height
+            half = max(16, min(24, round(width * .22)))
+            x0, y0 = max(left, center - half), max(top, baseline - 9)
+            x1 = min(left + panel_width, center + half)
+            y1 = min(image.height, top + panel_height + 8, baseline + 33)
+            if x1 - x0 < 12 or y1 - y0 < 14:
+                continue
+            patch = image.crop((x0, y0, x1, y1))
+            result = reader(np.asarray(patch.resize((patch.width * 3, patch.height * 3))), use_cls=False)
+            for points, raw, score in zip(result.boxes if result.boxes is not None else (), result.txts or (), result.scores or ()):
+                number = unicodedata.normalize('NFKC', raw).strip()
+                if number not in missing or score < .96:
+                    continue
+                px, py = points.min(axis=0) / 3
+                rx, by = points.max(axis=0) / 3
+                center_x, center_y = round(x0 + (px + rx) / 2), round(y0 + (py + by) / 2)
+                if (6 <= by - py <= 25 and 2 <= rx - px <= 11 * len(number) + 10
+                        and abs(center_x - center) <= half - 3 and baseline - 5 <= center_y <= baseline + 30):
+                    point = [center_x, center_y]
+                    found = possible.setdefault(number, [])
+                    if all(abs(center_x - prior[0]) > 7 or abs(center_y - prior[1]) > 7 for prior in found):
+                        found.append(point)
+    return [{'number': number, 'point': points[0], 'method': 'ocr_targeted'}
+            for number, points in possible.items() if len(points) == 1]
+
+
+def match_number(box, anchors):
+    x, y, w, h = box
+    candidates = []
+    for mark in anchors:
+        px, py = mark['point']
+        gap = py - (y + h)
+        offset = abs(px - (x + w / 2))
+        if -min(h * .24, 30) <= gap <= max(20, min(h * .65, 62)) and offset <= w * .48 + 5:
+            score = abs(gap) / max(14, h * .55) + .6 * offset / max(12, w / 2)
+            candidates.append((score, mark['number']))
+    candidates.sort()
+    if not candidates:
+        return None
+    best_score, number = candidates[0]
+    if any(other != number and score - best_score < .30 for score, other in candidates[1:]):
+        return None
+    return number
+
+
+def crop_context(session, roots, *, canvas_id, expected_image_hash, figure_id=None, xywh=None,
+                 read_numbers=False, read_scale=False):
+    from src.artifact_grounding import frame_edges, validate_scope
+    from src.artifact_regions import image_path
+
+    canvas = session.get(Canvas, canvas_id)
+    if canvas is None:
+        raise LookupError('未找到原页')
+    source = image_path(canvas, roots)
+    if file_hash(source) != expected_image_hash:
+        raise ValueError('原页图像已更新，请重新打开后裁切')
+    figure = crop_figure(session, canvas_id, figure_id)
+    entries = caption_entries(session, figure)
+    result = {'figure_id': figure.id if figure else None, 'entries': entries, 'anchors': []}
+    if xywh is not None:
+        box = validate_scope(xywh, canvas.width, canvas.height)
+        with Image.open(source) as image:
+            relative = [round(value * ratio) for value, ratio in zip(frame_edges(box),
+                        [image.width / canvas.width, image.height / canvas.height] * 2)]
+            category = None
+            if figure is not None:
+                category = 'photo' if (figure.figure_number or '').startswith('图版') else figure.figure_category
+            result['media'] = media_evidence(image.crop(relative), category)
+    if read_numbers and figure is not None and entries:
+        scope = validate_scope(panel_scope(session, figure), canvas.width, canvas.height)
+        allowed = tuple(item['number'] for item in entries)
+        anchors = []
+        for line in panel_lines(session, figure):
+            text = unicodedata.normalize('NFKC', line.content_text).strip()
+            if text in allowed and line.w <= max(38, line.h * 3):
+                point = [round(line.x + line.w / 2), round(line.y + line.h / 2)]
+                anchors.append({'number': text, 'point': point, 'method': 'text_layer'})
+            elif (figure.figure_number or '').startswith('图版') and (mark := NUMBER.match(text) or PLATE_NUMBER.match(text)):
+                if mark[1] in allowed and len(text) <= 120:
+                    point = [round(line.x + line.h / 2), round(line.y + line.h / 2)]
+                    anchors.append({'number': mark[1], 'point': point, 'method': 'caption_line'})
+        remaining = tuple(number for number in allowed if number not in {mark['number'] for mark in anchors})
+        try:
+            if remaining:
+                x, y, w, h = scope
+                left, top = max(0, x - 8), max(0, y - 8)
+                padded = (left, top, min(canvas.width, x + w + 8) - left, min(canvas.height, y + h + 12) - top)
+                anchors.extend(ocr_numbers(source, expected_image_hash, (canvas.width, canvas.height), padded, remaining))
+                missing = tuple(number for number in remaining if number not in {mark['number'] for mark in anchors})
+                if missing and not (figure.figure_number or '').startswith('图版'):
+                    anchors.extend(recover_numbers(source, expected_image_hash, (canvas.width, canvas.height), tuple(scope), missing))
+        except (ImportError, OSError, RuntimeError, ValueError):
+            result['number_warning'] = '图中编号暂时无法识别，可按图注手动指定。'
+        result['anchors'] = anchors
+    if xywh is not None and read_numbers:
+        result['suggested_number'] = match_number(xywh, result['anchors'])
+    if read_scale:
+        result['figure_scale'] = None
+        if figure is not None:
+            from src.figure_scale import read_figure_scale
+            scope = validate_scope(panel_scope(session, figure), canvas.width, canvas.height)
+            try:
+                result['figure_scale'] = read_figure_scale(source, expected_image_hash, (canvas.width, canvas.height), tuple(scope))
+            except (ImportError, OSError, RuntimeError, ValueError):
+                result['scale_warning'] = '暂时无法识别比例尺'
+    return result

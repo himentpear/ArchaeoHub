@@ -970,6 +970,7 @@ def _build_index_cache(engine, toc_source: str = "auto", region_roots=None) -> d
                 continue
             meta = manifest_meta[canvas.manifest_id]
             xywh = ",".join(map(str, region.xywh))
+            caption = region.caption.evidence if region.caption else None
             entry["occurrences"].append({
                 "artifact_id": region.artifact_id, "manifest_id": canvas.manifest_id,
                 "work_title": meta["title"], "short_title": meta["short_title"],
@@ -977,9 +978,9 @@ def _build_index_cache(engine, toc_source: str = "auto", region_roots=None) -> d
                 "role": "drawing" if region.media_type == "line_drawing" else "plate",
                 "source_type": "image", "source_label": SOURCE_LABELS["image"],
                 "media_type": region.media_type, "figure_number": region.view_label or "已校订切片",
-                "snippet": region.view_label, "xywh": xywh, "image_xywh": xywh,
+                "snippet": caption["text"] if caption else region.view_label, "xywh": xywh, "image_xywh": xywh,
                 "thumb_url": "/api/artifact_region_image?id=" + region.id,
-                "is_precise_crop": True, "region_id": region.id,
+                "is_precise_crop": True, "region_id": region.id, "caption_link": caption,
             })
 
         cross_artifacts = []
@@ -1157,6 +1158,7 @@ def make_server(library: Path, host: str = "127.0.0.1", port: int = 8000, source
             if path in {
                 '/static/review.css', '/static/review.js',
                 '/static/comparison.css', '/static/comparison.js',
+                '/static/artifact-crop.css', '/static/artifact-crop.js',
             }:
                 asset = Path(__file__).parent / 'web' / path.rsplit('/', 1)[1]
                 mime = 'text/css; charset=utf-8' if asset.suffix == '.css' else 'text/javascript; charset=utf-8'
@@ -1220,10 +1222,11 @@ def make_server(library: Path, host: str = "127.0.0.1", port: int = 8000, source
                             "image_url": f"/iiif/image/{canvas.manifest_id}/{canvas.scan_index}/full/max/0/default.jpg"}
                         from src.ingest.page_pipeline import file_hash
                         data["canvas"]["image_hash"] = file_hash(image_path(canvas, roots))
+                        on_page = select(ArtifactOccurrence.artifact_id).where(ArtifactOccurrence.canvas_id == canvas_id)
+                        existing = [region["artifact_id"] for region in data["regions"]]
                         data["artifacts"] = [{"id": a.id, **identity_state(a)} for a in session.scalars(
-                            select(Artifact).join(ArtifactOccurrence, ArtifactOccurrence.artifact_id == Artifact.id)
-                            .where(ArtifactOccurrence.canvas_id == canvas_id)
-                        ).unique()]
+                            select(Artifact).where(or_(Artifact.id.in_(on_page), Artifact.id.in_(existing)))
+                        )]
                     return self.send(data)
             if path == "/api/toc_structure":
                 from src.toc_structure import toc_view
@@ -1816,7 +1819,7 @@ def make_server(library: Path, host: str = "127.0.0.1", port: int = 8000, source
 
         def do_POST(self):
             post_path=urlparse(self.path).path
-            if post_path not in {"/api/review", "/api/graphic_review", "/api/table_semantic_review", "/api/artifact_identity", "/api/artifact_regions", "/api/agent_check", "/api/ocr_review", '/api/artifact_grounding', '/api/review_workbench/create', '/api/review_workbench/resolve'}:
+            if post_path not in {"/api/review", "/api/graphic_review", "/api/table_semantic_review", "/api/artifact_identity", "/api/artifact_regions", "/api/artifact_crop_context", "/api/agent_check", "/api/ocr_review", '/api/artifact_grounding', '/api/review_workbench/create', '/api/review_workbench/resolve'}:
                 return self.send({"error": "Not found"}, 404)
             origin = self.headers.get("Origin")
             if origin and origin != base_url.removesuffix("/iiif"):
@@ -1834,6 +1837,11 @@ def make_server(library: Path, host: str = "127.0.0.1", port: int = 8000, source
                     result = ocr_review_jobs.start(
                         body.get('target_type'), body.get('target_id'), body.get('expected_revision'))
                     return self.send(result, status=202 if result['status'] in {'queued', 'running'} else 200)
+                if post_path == '/api/artifact_crop_context':
+                    from src.artifact_crop_context import crop_context
+                    roots = [library] + ([source_library] if source_library else [])
+                    with get_session(engine) as session:
+                        return self.send(crop_context(session, roots, **body))
                 if post_path == '/api/artifact_grounding':
                     from src.artifact_grounding import ground_artifacts
                     from src.settings import load_settings
