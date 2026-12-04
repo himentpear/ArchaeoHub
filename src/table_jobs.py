@@ -1,7 +1,6 @@
 """Deploy completed table pages with durable progress and source validation."""
 import hashlib
 import json
-import math
 from pathlib import Path
 import time
 
@@ -10,6 +9,7 @@ from PIL import Image
 
 from src.db.session import get_session, init_db
 from src.db.models import ReviewTask
+from src.graphics.geometry import cell_source_polygon
 from src.graphics.models import GraphicObject, GraphicRun
 from src.graphics.pipeline import import_pages, source_guard
 from src.graphics.service import object_detail, render_csv, render_html, render_xlsx
@@ -59,9 +59,7 @@ def validate_completed_page(path, request):
             if any(type(cell[key]) is not int or cell[key]<1 for key in ('row_span','column_span')):
                 raise ValueError('Invalid cell span')
             if cell['row']<0 or cell['column']<0:raise ValueError('Invalid cell position')
-            for x,y in cell['polygon_source']:
-                if not math.isfinite(x) or not math.isfinite(y) or not -1<=x<=width+1 or not -1<=y<=height+1:
-                    raise ValueError('Cell anchor outside source image')
+            cell_source_polygon(cell, region, (width, height))
     return data
 
 

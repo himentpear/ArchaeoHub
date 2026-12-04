@@ -7,7 +7,7 @@ import httpx
 import pytest
 from sqlalchemy import select
 
-from src.db.models import AltoBlock, AltoLine, Artifact, ArtifactOccurrence, Canvas, Manifest, Work
+from src.db.models import AltoBlock, AltoLine, Artifact, ArtifactOccurrence, Canvas, Manifest, PlateFigure, Work
 from src.db.session import get_session, init_db
 from src.server import make_server
 from src.source_types import source_type
@@ -77,6 +77,20 @@ def test_labels_follow_blocks_on_same_body_page(library):
     assert {o["source_type"] for o in artifacts[0]["occurrences"]} == {"body", "caption", "table", "unknown"}
 
 
+def test_color_plate_uses_photo_area_when_its_stored_crop_is_the_header(library):
+    client, identifiers, _, engine = library
+    manifest_id = identifiers[0]["manifest"]
+    with get_session(engine) as session:
+        canvas = session.scalar(select(Canvas).where(Canvas.manifest_id == manifest_id))
+        session.add(PlateFigure(manifest_id=manifest_id, canvas_id=canvas.id, figure_number="彩版九",
+                                caption_text="彩版九", crop_x=990, crop_y=60, crop_w=86, crop_h=32))
+
+    figures = client.get("/api/figures", params={"manifest": manifest_id, "type": "plate"}).raise_for_status().json()
+    plate = figures["items"][0]
+    assert plate["category"] == "plate" and plate["figure_number"] == "彩版九"
+    assert plate["xywh"] == "120,144,960,1328"
+
+
 def test_identity_edits_are_versioned_searchable_and_exported(library):
     client, identifiers, root, engine = library
     identifier = identifiers[0]["artifact"]
@@ -131,6 +145,22 @@ def test_identity_validation_and_origin_check(library):
     data["note"] = ""
     assert client.post("/api/artifact_identity", json=data).status_code == 409
     assert client.get("/api/artifact_identity", params={"id": "missing"}).status_code == 404
+
+
+def test_exact_specimen_lookup_ignores_ocr_spacing(library):
+    client, identifiers, _, engine = library
+    with get_session(engine) as session:
+        session.get(Artifact, identifiers[0]["artifact"]).artifact_no = "BY13T1 ① ∶ 3"
+        session.get(Artifact, identifiers[1]["artifact"]).artifact_no = "BY13T1①：3"
+
+    for query in ("BY13T1①:3", "BY13T1 ① ： 3"):
+        result = client.get("/api/cross_index", params={"q": query, "exact_code": "1"}).json()
+        assert result["total_artifacts"] == 1
+        artifact = result["artifacts"][0]
+        assert artifact["code"] == "BY13T1①∶3"
+        assert {record["original_artifact_no"] for record in artifact["attribute_records"]} == {
+            "BY13T1 ① ∶ 3", "BY13T1①：3",
+        }
 
 
 def test_library_audit_reports_missing_originals_for_every_document(library):

@@ -236,8 +236,8 @@ def build_table(detail):
             source_pages.update(anchor.get('scan_index') for anchor in cell.get('anchors', []) if anchor.get('scan_index') is not None)
             text = cell_text(cell)
             parsed=parsed_value(text,column)
-            if not text.strip() and cell.get('value_kind')=='unreadable':
-                parsed={'type':'unreadable','value':None,'symbols':cell.get('symbols',[])}
+            if not text.strip() and cell.get('value_kind') in {'unreadable','unlocated'}:
+                parsed={'type':cell['value_kind'],'value':None,'symbols':cell.get('symbols',[])}
             values[column['key']] = {'text': text, 'raw_text': cell.get('raw_text', text),
                                       'parsed': parsed, 'cell_id': cell['id'],
                                       'source_cell_ids': cell.get('source_cells', [cell['id']]),

@@ -28,6 +28,7 @@ from src.db.models import (
 )
 from src.db.session import get_session, init_db
 from src.iiif.generator import IiifBuilder
+from src.artifact_attributes import normalize_code
 from src.artifact_identity import identity_state
 from src.source_types import SOURCE_LABELS, source_type
 
@@ -43,12 +44,15 @@ _SPECIMEN_EXTRACT_RE = re.compile(
 class LibraryHTTPServer(ThreadingHTTPServer):
     agent_runs = None
     ocr_review_jobs = None
+    document_review = None
 
     def server_close(self):
         if self.agent_runs is not None:
             self.agent_runs.close()
         if self.ocr_review_jobs is not None:
             self.ocr_review_jobs.close()
+        if self.document_review is not None:
+            self.document_review.close()
         super().server_close()
 
 
@@ -425,8 +429,8 @@ def _build_index_cache(engine, toc_source: str = "auto", region_roots=None) -> d
 
             fig_num = (pf.figure_number or "").strip()
             raw_cap = (pf.caption_text or "").strip()
-            is_plate = fig_num.startswith("图版") or (
-                pf.crop_h is not None and pf.crop_h <= 80 and "图版" in raw_cap
+            is_plate = fig_num.startswith(("图版", "彩版")) or (
+                pf.crop_h is not None and pf.crop_h <= 80 and ("图版" in raw_cap or raw_cap.startswith("彩版"))
             )
 
             sub_figs = []
@@ -473,7 +477,7 @@ def _build_index_cache(engine, toc_source: str = "auto", region_roots=None) -> d
                     sub_figures_flat.append(sf_entry)
 
                     for code_match in _SPECIMEN_EXTRACT_RE.findall(sf["caption"]):
-                        norm_c = _norm_text(code_match).upper()
+                        norm_c = normalize_code(code_match)
                         specimen_fig_map[(m_info["namespace"],norm_c)].append(
                             {
                                 "manifest_id": pf.manifest_id,
@@ -509,7 +513,7 @@ def _build_index_cache(engine, toc_source: str = "auto", region_roots=None) -> d
                 xywh = f"{pf.crop_x},{pf.crop_y},{pf.crop_w},{pf.crop_h}"
 
                 for code_match in _SPECIMEN_EXTRACT_RE.findall(full_caption):
-                    norm_c = _norm_text(code_match).upper()
+                    norm_c = normalize_code(code_match)
                     specimen_fig_map[(m_info["namespace"],norm_c)].append(
                         {
                             "manifest_id": pf.manifest_id,
@@ -848,8 +852,8 @@ def _build_index_cache(engine, toc_source: str = "auto", region_roots=None) -> d
 
             identity = attribute_records[artifact_id]
             art_no = identity["artifact_no"]
-            norm_code = _norm_text(art_no).upper()
-            disp_code = _COLON_RE.sub("∶", (art_no or "").strip())
+            norm_code = normalize_code(art_no)
+            disp_code = _COLON_RE.sub("∶", re.sub(r"\s+", "", art_no))
             unit = (exc_unit or "").strip()
             if not unit and "∶" in disp_code:
                 unit = disp_code.split("∶")[0]
@@ -873,7 +877,7 @@ def _build_index_cache(engine, toc_source: str = "auto", region_roots=None) -> d
                 }
                 artifacts_by_code[scope_key] = entry
             entries_by_artifact[artifact_id] = entry
-            source_key = (m_info["namespace"], _norm_text(raw_no).upper())
+            source_key = (m_info["namespace"], normalize_code(raw_no))
             if all(candidate is not entry for candidate in entries_by_source_code[source_key]):
                 entries_by_source_code[source_key].append(entry)
             if not any(record["id"] == artifact_id for record in entry["attribute_records"]):
@@ -912,7 +916,7 @@ def _build_index_cache(engine, toc_source: str = "auto", region_roots=None) -> d
 
         for entry in artifacts_by_code.values():
             source_keys = {
-                (entry["source_namespace"], _norm_text(record["original_artifact_no"]).upper())
+                (entry["source_namespace"], normalize_code(record["original_artifact_no"]))
                 for record in entry["attribute_records"]
             }
             fig_occs = []
@@ -1121,6 +1125,7 @@ def make_server(library: Path, host: str = "127.0.0.1", port: int = 8000, source
     from src.agent_service import AgentRuns
     agent_runs = AgentRuns(library / "agent_runs")
     from src.ocr_review_service import OCRReviewJobs
+    from src.document_review_service import DocumentReviewService
 
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *args):
@@ -1133,6 +1138,8 @@ def make_server(library: Path, host: str = "127.0.0.1", port: int = 8000, source
             self.send_header("Content-Type", mime)
             self.send_header("Content-Length", str(len(data)))
             self.send_header("X-Content-Type-Options", "nosniff")
+            if self.path.startswith(("/api/review_provider", "/api/document_review")):
+                self.send_header("Cache-Control", "no-store")
             self.end_headers()
             self.wfile.write(data)
 
@@ -1172,6 +1179,12 @@ def make_server(library: Path, host: str = "127.0.0.1", port: int = 8000, source
                 if not identifier and 'target_id' in query:
                     return self.send(ocr_review_jobs.list_jobs(query.get('target_type', [None])[0], query['target_id'][0]))
                 return self.send(ocr_review_jobs.get(identifier) if identifier else ocr_review_jobs.configuration())
+            if path == "/api/review_provider":
+                return self.send(document_review.configuration())
+            if path == "/api/document_review":
+                if "manifest_id" in query:
+                    return self.send(document_review.recent(query["manifest_id"][0]))
+                return self.send(document_review.get(query.get("id", [""])[0]))
             if path == '/api/artifact_grounding':
                 from src.artifact_grounding import grounding_configuration
                 from src.settings import load_settings
@@ -1464,6 +1477,7 @@ def make_server(library: Path, host: str = "127.0.0.1", port: int = 8000, source
 
                     matched_artifacts = []
                     exact_code = query.get("exact_code", ["0"])[0] in {"1", "true"}
+                    requested_code = normalize_code(q_str) if exact_code else None
                     namespace = query.get("namespace", [""])[0]
                     artifact_id = query.get("artifact", [""])[0]
                     vol_art_counts = Counter()
@@ -1472,13 +1486,13 @@ def make_server(library: Path, host: str = "127.0.0.1", port: int = 8000, source
                             continue
                         if artifact_id and not any(record["id"] == artifact_id for record in art["attribute_records"]):
                             continue
-                        if exact_code and _norm_text(art["code"]) != _norm_text(q_str):
+                        if exact_code and art["norm_code"] != requested_code:
                             continue
                         if cross_only and art["volume_count"] < 2:
                             continue
                         if unit_filter and art["unit"] != unit_filter:
                             continue
-                        if tokens and not _matches(art["_norm"], tokens):
+                        if not exact_code and tokens and not _matches(art["_norm"], tokens):
                             continue
                         for m_id in art["manifest_ids"]:
                             vol_art_counts[m_id] += 1
@@ -1565,6 +1579,7 @@ def make_server(library: Path, host: str = "127.0.0.1", port: int = 8000, source
                         .join(Manifest, Canvas.manifest_id == Manifest.id)
                         .join(Work, Manifest.work_id == Work.id)
                         .outerjoin(AltoBlock, AltoLine.block_id == AltoBlock.id)
+                        .where(Canvas.page_domain != "source_note")
                     )
                     for tok in tokens:
                         stmt = stmt.where(norm_col.contains(tok))
@@ -1616,6 +1631,9 @@ def make_server(library: Path, host: str = "127.0.0.1", port: int = 8000, source
                         if (not mid or mid == "all" or t["manifest_id"] == mid)
                         and _matches(t["_norm"], tokens)
                     ][:40]
+                    from src.graphics.grouping import LABEL, table_label_key
+                    figure_query = LABEL.fullmatch(term)
+                    figure_key = table_label_key(term) if figure_query and "表" not in figure_query[2] else None
                     fig_hits = [
                         {
                             k: v
@@ -1624,7 +1642,8 @@ def make_server(library: Path, host: str = "127.0.0.1", port: int = 8000, source
                         }
                         for f in idx["figures"]
                         if (not mid or mid == "all" or f["manifest_id"] == mid)
-                        and _matches(f["_norm"], tokens)
+                        and (_matches(f["_norm"], tokens)
+                             or (figure_key and table_label_key(f["figure_number"]) == figure_key))
                     ][:30]
                     art_hits = [
                         {k: v for k, v in a.items() if not k.startswith("_")}
@@ -1819,7 +1838,8 @@ def make_server(library: Path, host: str = "127.0.0.1", port: int = 8000, source
 
         def do_POST(self):
             post_path=urlparse(self.path).path
-            if post_path not in {"/api/review", "/api/graphic_review", "/api/table_semantic_review", "/api/artifact_identity", "/api/artifact_regions", "/api/artifact_crop_context", "/api/agent_check", "/api/ocr_review", '/api/artifact_grounding', '/api/review_workbench/create', '/api/review_workbench/resolve'}:
+            if post_path not in {"/api/review", "/api/graphic_review", "/api/table_semantic_review", "/api/artifact_identity", "/api/artifact_regions", "/api/artifact_crop_context", "/api/agent_check", "/api/ocr_review", '/api/artifact_grounding', '/api/review_workbench/create', '/api/review_workbench/resolve',
+                                 "/api/review_provider", "/api/review_provider/test", "/api/document_review"}:
                 return self.send({"error": "Not found"}, 404)
             origin = self.headers.get("Origin")
             if origin and origin != base_url.removesuffix("/iiif"):
@@ -1833,6 +1853,12 @@ def make_server(library: Path, host: str = "127.0.0.1", port: int = 8000, source
                 body = json.loads(self.rfile.read(length))
                 if not isinstance(body, dict):
                     raise ValueError("JSON object required")
+                if post_path == "/api/review_provider":
+                    return self.send(document_review.save(body))
+                if post_path == "/api/review_provider/test":
+                    return self.send(document_review.test(completion=body.get("completion") is True))
+                if post_path == "/api/document_review":
+                    return self.send(document_review.start(body.get("manifest_id"), body.get("allow_provider")), 202)
                 if post_path == '/api/ocr_review':
                     result = ocr_review_jobs.start(
                         body.get('target_type'), body.get('target_id'), body.get('expected_revision'))
@@ -1940,8 +1966,10 @@ def make_server(library: Path, host: str = "127.0.0.1", port: int = 8000, source
 
     server = LibraryHTTPServer((host, port), Handler)
     ocr_review_jobs = OCRReviewJobs(engine, library, [library] + ([source_library] if source_library else []))
+    document_review = DocumentReviewService(engine, library)
     base_url = f"http://127.0.0.1:{server.server_address[1]}/iiif"
     server.engine = engine
     server.agent_runs = agent_runs
     server.ocr_review_jobs = ocr_review_jobs
+    server.document_review = document_review
     return server

@@ -24,6 +24,8 @@
 
 **[项目概览](#overview)** · **[核心能力](#features)** · **[处理流程](#workflow)** · **[快速开始](#quickstart)** · **[开发状态](#status)** · **[技术文档](#docs)**
 
+**[岱海考古 3 校正案例](docs/case-studies/daihai/README.md)** · [在线展示](https://himentpear.github.io/ArchaeoHub/case-studies/daihai/)
+
 </div>
 
 ---

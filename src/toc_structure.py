@@ -326,6 +326,7 @@ class LocalTocModel:
                  max_tokens=1400, settings=None):
         settings = settings or {}
         self.max_tokens = max_tokens
+        self.raw_responses = Path(run_dir) / "toc_model_raw"
         self.endpoint = OpenAIEndpoint(
             settings.get("LOCAL_TOC_BASE_URL") or settings.get("LOCAL_LLM_BASE_URL") or "http://127.0.0.1:18081/v1",
             settings.get("LOCAL_TOC_MODEL") or settings.get("LOCAL_LLM_MODEL") or (Path(model_path).name if model_path else "local-model"),
@@ -335,7 +336,13 @@ class LocalTocModel:
         )
 
     def infer(self, request_id, prompt, schema):
-        return self.endpoint.infer(request_id, prompt, schema, max_tokens=self.max_tokens)
+        raw_path = self.raw_responses / f"{request_id}-{time.time_ns()}.json"
+        response = self.endpoint.complete(
+            [{"role": "user", "content": prompt}], schema=schema, max_tokens=self.max_tokens,
+            on_response=lambda data: atomic_json(raw_path, data),
+        )
+        return {"request_id": request_id, "result": json.loads(response["choices"][0]["message"]["content"]),
+                "usage": response.get("usage", {}), "raw_response": raw_path.name}
 
     def close(self):
         self.endpoint.close()

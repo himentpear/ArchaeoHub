@@ -45,6 +45,34 @@ def test_grid_cells_symbols_and_two_tables():
     assert len(regions)==2
 
 
+def test_page_border_grid_does_not_duplicate_a_neurally_located_table():
+    neural=[{"bbox":[173,305,1329,1694],"label":"table","score":.98,"method":"neural_layout"}]
+    grids=[{"bbox":box,"label":"table","score":.65,"method":"grid_supplement"}
+           for box in ([0,0,1489,2118],[174,310,1328,1696])]
+    regions=combine_regions(neural,grids)
+    assert len(regions)==1
+    assert regions[0]["bbox"]==[173,305,1329,1696]
+
+
+def test_recognized_table_caption_overrides_a_body_reference():
+    from src.graphics.grouping import caption_for, table_label_key
+    heading={"text":"表—— 器类统计总表","bbox":[520,274,976,306],"layout_label":"figure_title"}
+    prose={"text":"统计结果见表一○、表一一。","bbox":[173,1700,1337,1920],"layout_label":"text"}
+    region=[174,310,1328,1696]
+    assert caption_for(region,[prose],2118,category="table")["label"]==""
+    assert caption_for(region,[heading,prose],2118,category="table")["label"]=="表一一"
+    assert table_label_key("彩版一○")==table_label_key("彩版一〇")==table_label_key("彩版10")
+
+
+def test_ink_ignores_edge_rules_and_preserves_a_central_mark():
+    blank=np.full((95,243),255,np.uint8)
+    cv2.line(blank,(0,74),(242,77),0,2)
+    cv2.line(blank,(228,0),(230,94),0,2)
+    assert classify_ink(blank)==("blank",[])
+    cv2.line(blank,(108,47),(138,47),0,2)
+    assert classify_ink(blank)[0]=="unreadable"
+
+
 def test_broken_sheared_rules_keep_column_indices():
     image=grid(width=700,height=900,rows=30,cols=8)
     # Short gaps in each vertical rule defeat a long-component filter.
@@ -501,3 +529,31 @@ def test_independent_annotation_source_only_cas_and_bounds(staged):
             assert annotation.with_suffix('.json.bak').is_file()
     finally:server.shutdown();thread.join();server.server_close();server.engine.dispose()
     assert source_guard(production/'library.db',mid)==guard
+
+
+
+def test_deskewed_cell_anchor_is_clipped_to_verified_source_bounds():
+    from src.graphics.geometry import box_polygon, cell_source_polygon, transform_points
+
+    transform = [[1, 0.02, 0], [0, 1, 0], [0, 0, 1]]
+    region = {"deskew_degrees": 1.15, "crop_size": [100, 100], "crop_to_source": transform}
+    bbox = [40, 70, 100, 100]
+    raw = transform_points(box_polygon(bbox), transform)
+    cell = {"bbox": bbox, "polygon_source": raw}
+
+    clipped = cell_source_polygon(cell, region, (100, 100))
+    assert clipped == [[41.4, 70.0], [100, 70.0], [100, 100.0], [42.0, 100.0]]
+    assert cell["polygon_source"][2] == [102.0, 100.0]
+
+    unrelated = {"bbox": bbox, "polygon_source": box_polygon([40, 70, 103, 100])}
+    with pytest.raises(ValueError, match="outside source image"):
+        cell_source_polygon(unrelated, region, (100, 100))
+
+
+
+def test_graphic_number_key_handles_mixed_ocr_digits():
+    from src.graphics.grouping import table_label_key
+
+    assert table_label_key("图版四0") == table_label_key("图版40")
+    assert table_label_key("续表一二0．3") == "表120.3"
+    assert table_label_key("表1十2") == "表1十2"

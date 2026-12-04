@@ -36,7 +36,7 @@ def load_settings(path: Path | None = None) -> dict:
         if key in os.environ:
             values[key] = os.environ[key]
     for key in ['GROUNDING_BASE_URL', 'GROUNDING_MODEL', 'GROUNDING_API_KEY', 'GROUNDING_TIMEOUT',
-                'GROUNDING_MODEL_REVISION', 'GROUNDING_PROFILE']:
+'GROUNDING_MODEL_REVISION', 'GROUNDING_PROFILE', 'LOCAL_BOUNDARY_MODE']: 
         if key in os.environ:
             values[key] = os.environ[key]
     return values

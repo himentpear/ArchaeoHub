@@ -306,7 +306,7 @@ def cell_content(models,image,cells,crop_dir,recognized_result=None):
             raise ValueError('Invalid table cell geometry')
         crop=image[y0:y1,x0:x1]
         path=crop_dir/f'cell-{index:05d}.png';cv2.imencode('.png',crop)[1].tofile(path)
-        kind,symbols=classify_ink(crop)
+        kind,symbols=('unlocated',[]) if level=='table' else classify_ink(crop)
         cell.update(value_kind='text' if cell['text'].strip() else kind,symbols=symbols,
                     confidence=0.,confidence_available=False,crop_path=str(path.resolve()),line_results=[],
                     method=OCR_MODEL,ocr_engine=OCR_MODEL,geometry_level=level,requires_review=True,
@@ -384,7 +384,7 @@ def process_page(models,request,out_dir):
         x0=max(0,x0);y0=max(0,y0);x1=min(image.shape[1],x1);y1=min(image.shape[0],y1)
         if x1<=x0 or y1<=y0:continue
         crop,unrotated_to_source,render_info=region_pixels(request,image,[x0,y0,x1,y1],region['category'])
-        caption=caption_for([x0,y0,x1,y1],request.get('lines',[]),image.shape[0])
+        caption=caption_for([x0,y0,x1,y1],request.get('lines',[]),image.shape[0],category=region['category'])
         directory=out_dir/f"{request['page']:05d}-{index:02d}";directory.mkdir(exist_ok=True)
         caption_evidence={}
         if region['category']=='table' and caption.get('caption_bbox'):
@@ -393,7 +393,7 @@ def process_page(models,request,out_dir):
             cx1=min(image.shape[1],int(cx1)+4);cy1=min(image.shape[0],int(cy1)+4)
             candidate=models.recognize(rotated(image[cy0:cy1,cx0:cx1],(-page_angle)%360),task='text',output_dir=directory/'caption-ocr')
             text='\n'.join(block['text'] for block in candidate['blocks'])
-            revised=caption_for([x0,y0,x1,y1],[{'text':text,'bbox':caption['caption_bbox']}],image.shape[0])
+            revised=caption_for([x0,y0,x1,y1],[{'text':text,'bbox':caption['caption_bbox'],'layout_label':'table_title'}],image.shape[0],category='table')
             caption_evidence={'previous':caption,'text':text,'ocr_result':str(directory/'caption-ocr/result.json'),
                               'source_bbox':[cx0,cy0,cx1,cy1],'requires_review':not bool(revised['label'])}
             if revised['label']:caption=revised

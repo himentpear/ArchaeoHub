@@ -347,7 +347,8 @@ class IiifBuilder:
         stmt = (
             select(AltoLine, Canvas)
             .join(Canvas, AltoLine.canvas_id == Canvas.id)
-            .where(Canvas.manifest_id == manifest_id, AltoLine.content_text.contains(query))
+            .where(Canvas.manifest_id == manifest_id, Canvas.page_domain != "source_note",
+                   AltoLine.content_text.contains(query))
             .order_by(Canvas.sequence_index, AltoLine.line_index)
         )
         rows = self.session.execute(stmt).all()
@@ -392,7 +393,9 @@ class IiifBuilder:
         stmt = select(PlateFigure)
         if manifest_id:
             stmt = stmt.where(PlateFigure.manifest_id == manifest_id)
-        if keyword:
+        from src.graphics.grouping import LABEL, table_label_key
+        exact_label = table_label_key(keyword) if keyword and LABEL.fullmatch(keyword) else None
+        if keyword and not exact_label:
             stmt = stmt.where(PlateFigure.caption_text.contains(keyword))
         if excavation_unit:
             stmt = stmt.where(PlateFigure.excavation_unit == excavation_unit)
@@ -402,6 +405,9 @@ class IiifBuilder:
         figures = list(self.session.scalars(stmt))
         results: list[dict[str, Any]] = []
         for fig in figures:
+            if exact_label and table_label_key(fig.figure_number) != exact_label:
+                if keyword.replace("○", "〇") not in fig.caption_text.replace("○", "〇"):
+                    continue
             if artifact_code and artifact_code not in (fig.artifact_codes or []):
                 continue
 

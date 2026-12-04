@@ -69,6 +69,7 @@ DOMAIN_ORDER = {
     "insert": 3,  # Can interleave inside body
     "appendix": 4,
     "plate": 5,
+    "source_note": 6,
 }
 
 
@@ -148,11 +149,11 @@ def _chinese_to_int(s: str) -> Optional[int]:
         return None
     if s.isdigit():
         return int(s)
-    # Pure digit sequence like "一〇八"
-    if all(ch in CHINESE_DIGITS for ch in s):
+    # Digit sequences can mix printed numerals and OCR Arabic digits.
+    if all(ch in CHINESE_DIGITS or ch in "0123456789" for ch in s):
         val = 0
         for ch in s:
-            val = val * 10 + CHINESE_DIGITS[ch]
+            val = val * 10 + (int(ch) if ch in "0123456789" else CHINESE_DIGITS[ch])
         return val if val > 0 else None
 
     total = 0
@@ -208,11 +209,13 @@ def parse_printed_page_label(
 
     # 1. Plate patterns: 图版八, 彩版叁, 图版 12, 图版 2.1.1
     m_plate = re.match(
-        r"^(彩版|图版)\s*([一二三四五六七八九十百零〇壹贰叁肆伍陆柒捌玖拾0-9]+(?:\.[0-9]+)*)$",
+        r"^(彩版|图版)\s*([一二三四五六七八九十百零〇壹贰叁肆伍陆柒捌玖拾○0-9]+(?:\.[0-9]+)*)$",
         cleaned,
     )
     if m_plate:
-        prefix, num_str = m_plate.group(1), m_plate.group(2)
+        prefix, num_str = m_plate.group(1), m_plate.group(2).replace("○", "〇")
+        if any(ch in CHINESE_DIGITS for ch in num_str):
+            num_str = num_str.replace("0", "〇")
         ord_val = _chinese_to_int(num_str.split(".")[-1]) if "." in num_str else _chinese_to_int(num_str)
         return ParsedPageLabel(
             page_domain="plate",
@@ -282,6 +285,20 @@ class PageSequenceAligner:
         """Run Viterbi sequence alignment over physical scan observations."""
         if not observations:
             return [], []
+
+        # Sampled pages across an unobserved interval are not adjacent scans.
+        # Align contiguous runs so observed labels do not turn into inferred ones.
+        starts = [0] + [
+            index for index, (before, after) in enumerate(zip(observations, observations[1:]), start=1)
+            if after.scan_index > before.scan_index + 1
+        ]
+        if len(starts) > 1:
+            results, anomalies = [], []
+            for start, stop in zip(starts, starts[1:] + [len(observations)]):
+                aligned, issues = self.align_sequence(observations[start:stop])
+                results.extend(aligned)
+                anomalies.extend(issues)
+            return results, anomalies
 
         n_pages = len(observations)
 
@@ -465,6 +482,9 @@ class PageSequenceAligner:
 
         def add_cand(p: ParsedPageLabel) -> None:
             cands[(p.page_domain, p.page_ordinal, p.original_page_label)] = p
+
+        if obs.layout_hint == "source_note":
+            return [ParsedPageLabel("source_note", None, "扫描来源说明")]
 
         # 1. From OCR page number
         parsed_ocr = parse_printed_page_label(

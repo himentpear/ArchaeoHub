@@ -19,9 +19,10 @@ RISK_LABELS = {
     'local_model_toc_review': 'AI目录复审', 'figure_crop_candidate': '器物裁片',
     'figure_crop_unresolved': '裁片定位',
     'artifact_grounding_candidate': 'AI器物定位',
+    'local_document_review': '本地 LLM 文献复核',
 }
 AI_RISKS = {'ocr_model_review', 'table_semantic_review', 'local_model_toc_review', 'artifact_attribute_model_failure',
-            'artifact_grounding_candidate'}
+            'artifact_grounding_candidate', 'local_document_review'}
 SCOPES = {'all', 'ocr', 'attributes', 'footnotes', 'mapping', 'figures', 'toc'}
 
 
@@ -162,7 +163,8 @@ def review_detail(session, identifier):
                 'id': line.id, 'kind': 'line', 'canvas_id': page.id,
                 'bbox': [line.x, line.y, line.x + line.w, line.y + line.h],
                 'raw': line.raw_ocr, 'text': line.content_text,
-                'label': line.content_text[:65] or '空白文字行', 'geometry_level': 'line',
+                'label': line.content_text[:65] or '空白文字行',
+                'geometry_level': (line.block.provenance_meta or {}).get('geometry_level', 'line'),
             })
         editable = task.target_type in {'alto_line', 'ocr', 'line', 'table', 'canvas', 'text'} or task.risk_type == 'manual_ocr_review'
         result['editor_kind'] = 'line' if editable else None
@@ -189,6 +191,13 @@ def review_detail(session, identifier):
                 path = Path(page.image_storage_path or '')
                 result['source_available'] = (path.is_file() and file_hash(path) == candidate.get('image_hash')
                                               and [page.width, page.height] == [candidate.get('width'), candidate.get('height')])
+            if task.target_type == 'local_document_review' and page:
+                from pathlib import Path
+                from src.ingest.page_pipeline import file_hash
+                path = Path(page.image_storage_path or '')
+                source = candidate.get('source', {})
+                result['source_available'] = (page.revision_no == source.get('page_revision') and path.is_file()
+                                              and file_hash(path) == source.get('image_sha256'))
     result['history'] = [{
         'id': item.id, 'revision': item.revision_no, 'actor': item.actor, 'note': item.reason,
         'created_at': timestamp(item.created_at), 'before': item.before_state, 'after': item.after_state,
@@ -245,6 +254,8 @@ def resolve_workbench(session, *, task_id, token, actor, note, status, expected_
     if claimed.rowcount != 1 or task_token(task) != token:
         raise ValueError('复审任务已有更新，请刷新后重试')
     detail = review_detail(session, task_id)
+    if task.target_type == 'local_document_review' and status == 'approved' and not detail['source_available']:
+        raise ValueError('本地复核的原页或证据版本已更新，请重新运行')
     source = next((unit for unit in detail['units'] if unit['id'] == source_id), None)
     graphic_result = None
     if text is not None:
@@ -258,7 +269,7 @@ def resolve_workbench(session, *, task_id, token, actor, note, status, expected_
                 session, detail['object_id'], expected_revision=expected_object_revision,
                 actor=actor, note=note, action='correct_cell', cell_id=source_id, text=text,
             )
-    if task.canvas_id:
+    if task.canvas_id and task.target_type != 'local_document_review':
         result = resolve_review(
             session, task_id, actor=actor, note=note, status=status, expected_revision=expected_revision,
             line_id=source_id if source and source['kind'] == 'line' else None,
