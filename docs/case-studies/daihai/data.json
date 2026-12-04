@@ -1,0 +1,8437 @@
+{
+  "release": "2026-12-04",
+  "report": "岱海考古 3 · 仰韶文化遗址发掘报告集",
+  "source_sha256": "8afc68b30fe8c07160accca0ddc1cb24b14f024b33f31b34124a3aed209e928d",
+  "summary": {
+    "pages": 343,
+    "tables": 34,
+    "records": 379,
+    "figure_index_entries": 265,
+    "plate_groups": {
+      "彩版": 16,
+      "图版": 54
+    }
+  },
+  "checks": {
+    "pages": {
+      "total": 343,
+      "plate": 70,
+      "toc_recovered": [
+        6,
+        8
+      ],
+      "source_note": 343
+    },
+    "chapters": [
+      [
+        "第一章 概述",
+        9
+      ],
+      [
+        "第二章 王墓山坡下遗址",
+        19
+      ],
+      [
+        "第三章 王墓山坡中遗址",
+        158
+      ],
+      [
+        "第四章 红台坡下遗址",
+        174
+      ],
+      [
+        "第五章 红台坡上遗址",
+        180
+      ],
+      [
+        "第六章 东滩遗址",
+        211
+      ],
+      [
+        "第七章 狐子山遗址",
+        238
+      ],
+      [
+        "第八章 问题讨论",
+        244
+      ]
+    ],
+    "recovered_figures": [
+      {
+        "page": 99,
+        "label": "图七四"
+      },
+      {
+        "page": 182,
+        "label": "图一三七"
+      },
+      {
+        "page": 225,
+        "label": "图一八九"
+      },
+      {
+        "page": 282,
+        "label": "彩版一〇"
+      }
+    ],
+    "regression_tables": {
+      "79": {
+        "label": "表七",
+        "total": 16,
+        "total_row": [
+          "合计",
+          "1",
+          "6",
+          "1",
+          "8",
+          "16",
+          "100"
+        ]
+      },
+      "132": {
+        "label": "表一一",
+        "total": 297,
+        "total_row": [
+          "合计",
+          "12",
+          "132",
+          "3",
+          "28",
+          "122",
+          "297",
+          "100"
+        ]
+      }
+    },
+    "blank_cell_coordinates": [
+      [
+        2,
+        1
+      ],
+      [
+        2,
+        3
+      ],
+      [
+        3,
+        1
+      ],
+      [
+        3,
+        4
+      ],
+      [
+        4,
+        1
+      ],
+      [
+        4,
+        3
+      ],
+      [
+        5,
+        1
+      ],
+      [
+        5,
+        2
+      ],
+      [
+        5,
+        3
+      ],
+      [
+        6,
+        1
+      ],
+      [
+        6,
+        3
+      ],
+      [
+        6,
+        4
+      ],
+      [
+        7,
+        1
+      ],
+      [
+        7,
+        3
+      ],
+      [
+        7,
+        4
+      ],
+      [
+        8,
+        3
+      ]
+    ],
+    "longquan_holdout": {
+      "61": {
+        "图三": "below"
+      },
+      "167": {
+        "图一〇六": "below"
+      },
+      "413": {
+        "彩版二": "page_header"
+      },
+      "421": {
+        "彩版一〇": "page_header"
+      }
+    },
+    "database_integrity": "ok",
+    "unreadable_cell_tables": 9,
+    "character_accuracy": "not measured"
+  },
+  "pages": [
+    {
+      "scan": 1,
+      "printed": "封面",
+      "role": "cover"
+    },
+    {
+      "scan": 2,
+      "printed": "扉页-1",
+      "role": "front_matter"
+    },
+    {
+      "scan": 3,
+      "printed": "3",
+      "role": "body"
+    },
+    {
+      "scan": 4,
+      "printed": "4",
+      "role": "body"
+    },
+    {
+      "scan": 5,
+      "printed": "I",
+      "role": "toc"
+    },
+    {
+      "scan": 6,
+      "printed": "II",
+      "role": "toc"
+    },
+    {
+      "scan": 7,
+      "printed": "III",
+      "role": "toc"
+    },
+    {
+      "scan": 8,
+      "printed": "IV",
+      "role": "toc"
+    },
+    {
+      "scan": 9,
+      "printed": "1",
+      "role": "body"
+    },
+    {
+      "scan": 10,
+      "printed": "2",
+      "role": "body"
+    },
+    {
+      "scan": 11,
+      "printed": "3",
+      "role": "body"
+    },
+    {
+      "scan": 12,
+      "printed": "4",
+      "role": "body"
+    },
+    {
+      "scan": 13,
+      "printed": "5",
+      "role": "body"
+    },
+    {
+      "scan": 14,
+      "printed": "6",
+      "role": "body"
+    },
+    {
+      "scan": 15,
+      "printed": "7",
+      "role": "body"
+    },
+    {
+      "scan": 16,
+      "printed": "8",
+      "role": "body"
+    },
+    {
+      "scan": 17,
+      "printed": "9",
+      "role": "body"
+    },
+    {
+      "scan": 18,
+      "printed": "10",
+      "role": "body"
+    },
+    {
+      "scan": 19,
+      "printed": "11",
+      "role": "body"
+    },
+    {
+      "scan": 20,
+      "printed": "12",
+      "role": "body"
+    },
+    {
+      "scan": 21,
+      "printed": "13",
+      "role": "body"
+    },
+    {
+      "scan": 22,
+      "printed": "14",
+      "role": "body"
+    },
+    {
+      "scan": 23,
+      "printed": "15",
+      "role": "body"
+    },
+    {
+      "scan": 24,
+      "printed": "16",
+      "role": "body"
+    },
+    {
+      "scan": 25,
+      "printed": "17",
+      "role": "body"
+    },
+    {
+      "scan": 26,
+      "printed": "18",
+      "role": "body"
+    },
+    {
+      "scan": 27,
+      "printed": "19",
+      "role": "body"
+    },
+    {
+      "scan": 28,
+      "printed": "20",
+      "role": "body"
+    },
+    {
+      "scan": 29,
+      "printed": "21",
+      "role": "body"
+    },
+    {
+      "scan": 30,
+      "printed": "22",
+      "role": "body"
+    },
+    {
+      "scan": 31,
+      "printed": "23",
+      "role": "body"
+    },
+    {
+      "scan": 32,
+      "printed": "24",
+      "role": "body"
+    },
+    {
+      "scan": 33,
+      "printed": "25",
+      "role": "body"
+    },
+    {
+      "scan": 34,
+      "printed": "26",
+      "role": "body"
+    },
+    {
+      "scan": 35,
+      "printed": "27",
+      "role": "body"
+    },
+    {
+      "scan": 36,
+      "printed": "28",
+      "role": "body"
+    },
+    {
+      "scan": 37,
+      "printed": "29",
+      "role": "body"
+    },
+    {
+      "scan": 38,
+      "printed": "30",
+      "role": "body"
+    },
+    {
+      "scan": 39,
+      "printed": "31",
+      "role": "body"
+    },
+    {
+      "scan": 40,
+      "printed": "32",
+      "role": "body"
+    },
+    {
+      "scan": 41,
+      "printed": "33",
+      "role": "body"
+    },
+    {
+      "scan": 42,
+      "printed": "34",
+      "role": "body"
+    },
+    {
+      "scan": 43,
+      "printed": "35",
+      "role": "body"
+    },
+    {
+      "scan": 44,
+      "printed": "36",
+      "role": "body"
+    },
+    {
+      "scan": 45,
+      "printed": "37",
+      "role": "body"
+    },
+    {
+      "scan": 46,
+      "printed": "38",
+      "role": "body"
+    },
+    {
+      "scan": 47,
+      "printed": "39",
+      "role": "body"
+    },
+    {
+      "scan": 48,
+      "printed": "40",
+      "role": "body"
+    },
+    {
+      "scan": 49,
+      "printed": "41",
+      "role": "body"
+    },
+    {
+      "scan": 50,
+      "printed": "42",
+      "role": "body"
+    },
+    {
+      "scan": 51,
+      "printed": "43",
+      "role": "body"
+    },
+    {
+      "scan": 52,
+      "printed": "44",
+      "role": "body"
+    },
+    {
+      "scan": 53,
+      "printed": "45",
+      "role": "body"
+    },
+    {
+      "scan": 54,
+      "printed": "46",
+      "role": "body"
+    },
+    {
+      "scan": 55,
+      "printed": "47",
+      "role": "body"
+    },
+    {
+      "scan": 56,
+      "printed": "48",
+      "role": "body"
+    },
+    {
+      "scan": 57,
+      "printed": "49",
+      "role": "body"
+    },
+    {
+      "scan": 58,
+      "printed": "50",
+      "role": "body"
+    },
+    {
+      "scan": 59,
+      "printed": "51",
+      "role": "body"
+    },
+    {
+      "scan": 60,
+      "printed": "52",
+      "role": "body"
+    },
+    {
+      "scan": 61,
+      "printed": "53",
+      "role": "body"
+    },
+    {
+      "scan": 62,
+      "printed": "54",
+      "role": "body"
+    },
+    {
+      "scan": 63,
+      "printed": "55",
+      "role": "body"
+    },
+    {
+      "scan": 64,
+      "printed": "56",
+      "role": "body"
+    },
+    {
+      "scan": 65,
+      "printed": "57",
+      "role": "body"
+    },
+    {
+      "scan": 66,
+      "printed": "58",
+      "role": "body"
+    },
+    {
+      "scan": 67,
+      "printed": "59",
+      "role": "body"
+    },
+    {
+      "scan": 68,
+      "printed": "60",
+      "role": "body"
+    },
+    {
+      "scan": 69,
+      "printed": "61",
+      "role": "body"
+    },
+    {
+      "scan": 70,
+      "printed": "62",
+      "role": "body"
+    },
+    {
+      "scan": 71,
+      "printed": "63",
+      "role": "body"
+    },
+    {
+      "scan": 72,
+      "printed": "64",
+      "role": "body"
+    },
+    {
+      "scan": 73,
+      "printed": "65",
+      "role": "body"
+    },
+    {
+      "scan": 74,
+      "printed": "66",
+      "role": "body"
+    },
+    {
+      "scan": 75,
+      "printed": "67",
+      "role": "body"
+    },
+    {
+      "scan": 76,
+      "printed": "68",
+      "role": "body"
+    },
+    {
+      "scan": 77,
+      "printed": "69",
+      "role": "body"
+    },
+    {
+      "scan": 78,
+      "printed": "70",
+      "role": "body"
+    },
+    {
+      "scan": 79,
+      "printed": "71",
+      "role": "body"
+    },
+    {
+      "scan": 80,
+      "printed": "72",
+      "role": "body"
+    },
+    {
+      "scan": 81,
+      "printed": "73",
+      "role": "body"
+    },
+    {
+      "scan": 82,
+      "printed": "74",
+      "role": "body"
+    },
+    {
+      "scan": 83,
+      "printed": "75",
+      "role": "body"
+    },
+    {
+      "scan": 84,
+      "printed": "76",
+      "role": "body"
+    },
+    {
+      "scan": 85,
+      "printed": "77",
+      "role": "body"
+    },
+    {
+      "scan": 86,
+      "printed": "78",
+      "role": "body"
+    },
+    {
+      "scan": 87,
+      "printed": "79",
+      "role": "body"
+    },
+    {
+      "scan": 88,
+      "printed": "80",
+      "role": "body"
+    },
+    {
+      "scan": 89,
+      "printed": "81",
+      "role": "body"
+    },
+    {
+      "scan": 90,
+      "printed": "82",
+      "role": "body"
+    },
+    {
+      "scan": 91,
+      "printed": "83",
+      "role": "body"
+    },
+    {
+      "scan": 92,
+      "printed": "84",
+      "role": "body"
+    },
+    {
+      "scan": 93,
+      "printed": "85",
+      "role": "body"
+    },
+    {
+      "scan": 94,
+      "printed": "86",
+      "role": "body"
+    },
+    {
+      "scan": 95,
+      "printed": "87",
+      "role": "body"
+    },
+    {
+      "scan": 96,
+      "printed": "88",
+      "role": "body"
+    },
+    {
+      "scan": 97,
+      "printed": "89",
+      "role": "body"
+    },
+    {
+      "scan": 98,
+      "printed": "90",
+      "role": "body"
+    },
+    {
+      "scan": 99,
+      "printed": "91",
+      "role": "body"
+    },
+    {
+      "scan": 100,
+      "printed": "92",
+      "role": "body"
+    },
+    {
+      "scan": 101,
+      "printed": "93",
+      "role": "body"
+    },
+    {
+      "scan": 102,
+      "printed": "94",
+      "role": "body"
+    },
+    {
+      "scan": 103,
+      "printed": "95",
+      "role": "body"
+    },
+    {
+      "scan": 104,
+      "printed": "96",
+      "role": "body"
+    },
+    {
+      "scan": 105,
+      "printed": "97",
+      "role": "body"
+    },
+    {
+      "scan": 106,
+      "printed": "98",
+      "role": "body"
+    },
+    {
+      "scan": 107,
+      "printed": "99",
+      "role": "body"
+    },
+    {
+      "scan": 108,
+      "printed": "100",
+      "role": "body"
+    },
+    {
+      "scan": 109,
+      "printed": "101",
+      "role": "body"
+    },
+    {
+      "scan": 110,
+      "printed": "102",
+      "role": "body"
+    },
+    {
+      "scan": 111,
+      "printed": "103",
+      "role": "body"
+    },
+    {
+      "scan": 112,
+      "printed": "104",
+      "role": "body"
+    },
+    {
+      "scan": 113,
+      "printed": "105",
+      "role": "body"
+    },
+    {
+      "scan": 114,
+      "printed": "106",
+      "role": "body"
+    },
+    {
+      "scan": 115,
+      "printed": "107",
+      "role": "body"
+    },
+    {
+      "scan": 116,
+      "printed": "108",
+      "role": "body"
+    },
+    {
+      "scan": 117,
+      "printed": "109",
+      "role": "body"
+    },
+    {
+      "scan": 118,
+      "printed": "110",
+      "role": "body"
+    },
+    {
+      "scan": 119,
+      "printed": "111",
+      "role": "body"
+    },
+    {
+      "scan": 120,
+      "printed": "112",
+      "role": "body"
+    },
+    {
+      "scan": 121,
+      "printed": "113",
+      "role": "body"
+    },
+    {
+      "scan": 122,
+      "printed": "114",
+      "role": "body"
+    },
+    {
+      "scan": 123,
+      "printed": "115",
+      "role": "body"
+    },
+    {
+      "scan": 124,
+      "printed": "116",
+      "role": "body"
+    },
+    {
+      "scan": 125,
+      "printed": "117",
+      "role": "body"
+    },
+    {
+      "scan": 126,
+      "printed": "118",
+      "role": "body"
+    },
+    {
+      "scan": 127,
+      "printed": "119",
+      "role": "body"
+    },
+    {
+      "scan": 128,
+      "printed": "120",
+      "role": "body"
+    },
+    {
+      "scan": 129,
+      "printed": "121",
+      "role": "body"
+    },
+    {
+      "scan": 130,
+      "printed": "122",
+      "role": "body"
+    },
+    {
+      "scan": 131,
+      "printed": "123",
+      "role": "body"
+    },
+    {
+      "scan": 132,
+      "printed": "124",
+      "role": "body"
+    },
+    {
+      "scan": 133,
+      "printed": "125",
+      "role": "body"
+    },
+    {
+      "scan": 134,
+      "printed": "126",
+      "role": "body"
+    },
+    {
+      "scan": 135,
+      "printed": "127",
+      "role": "body"
+    },
+    {
+      "scan": 136,
+      "printed": "128",
+      "role": "body"
+    },
+    {
+      "scan": 137,
+      "printed": "129",
+      "role": "body"
+    },
+    {
+      "scan": 138,
+      "printed": "130",
+      "role": "body"
+    },
+    {
+      "scan": 139,
+      "printed": "131",
+      "role": "body"
+    },
+    {
+      "scan": 140,
+      "printed": "132",
+      "role": "body"
+    },
+    {
+      "scan": 141,
+      "printed": "133",
+      "role": "body"
+    },
+    {
+      "scan": 142,
+      "printed": "134",
+      "role": "body"
+    },
+    {
+      "scan": 143,
+      "printed": "135",
+      "role": "body"
+    },
+    {
+      "scan": 144,
+      "printed": "136",
+      "role": "body"
+    },
+    {
+      "scan": 145,
+      "printed": "137",
+      "role": "body"
+    },
+    {
+      "scan": 146,
+      "printed": "138",
+      "role": "body"
+    },
+    {
+      "scan": 147,
+      "printed": "139",
+      "role": "body"
+    },
+    {
+      "scan": 148,
+      "printed": "140",
+      "role": "body"
+    },
+    {
+      "scan": 149,
+      "printed": "141",
+      "role": "body"
+    },
+    {
+      "scan": 150,
+      "printed": "142",
+      "role": "body"
+    },
+    {
+      "scan": 151,
+      "printed": "143",
+      "role": "body"
+    },
+    {
+      "scan": 152,
+      "printed": "144",
+      "role": "body"
+    },
+    {
+      "scan": 153,
+      "printed": "145",
+      "role": "body"
+    },
+    {
+      "scan": 154,
+      "printed": "146",
+      "role": "body"
+    },
+    {
+      "scan": 155,
+      "printed": "147",
+      "role": "body"
+    },
+    {
+      "scan": 156,
+      "printed": "148",
+      "role": "body"
+    },
+    {
+      "scan": 157,
+      "printed": "149",
+      "role": "body"
+    },
+    {
+      "scan": 158,
+      "printed": "150",
+      "role": "body"
+    },
+    {
+      "scan": 159,
+      "printed": "151",
+      "role": "body"
+    },
+    {
+      "scan": 160,
+      "printed": "152",
+      "role": "body"
+    },
+    {
+      "scan": 161,
+      "printed": "153",
+      "role": "body"
+    },
+    {
+      "scan": 162,
+      "printed": "154",
+      "role": "body"
+    },
+    {
+      "scan": 163,
+      "printed": "155",
+      "role": "body"
+    },
+    {
+      "scan": 164,
+      "printed": "156",
+      "role": "body"
+    },
+    {
+      "scan": 165,
+      "printed": "157",
+      "role": "body"
+    },
+    {
+      "scan": 166,
+      "printed": "158",
+      "role": "body"
+    },
+    {
+      "scan": 167,
+      "printed": "159",
+      "role": "body"
+    },
+    {
+      "scan": 168,
+      "printed": "160",
+      "role": "body"
+    },
+    {
+      "scan": 169,
+      "printed": "161",
+      "role": "body"
+    },
+    {
+      "scan": 170,
+      "printed": "162",
+      "role": "body"
+    },
+    {
+      "scan": 171,
+      "printed": "163",
+      "role": "body"
+    },
+    {
+      "scan": 172,
+      "printed": "164",
+      "role": "body"
+    },
+    {
+      "scan": 173,
+      "printed": "165",
+      "role": "body"
+    },
+    {
+      "scan": 174,
+      "printed": "166",
+      "role": "body"
+    },
+    {
+      "scan": 175,
+      "printed": "167",
+      "role": "body"
+    },
+    {
+      "scan": 176,
+      "printed": "168",
+      "role": "body"
+    },
+    {
+      "scan": 177,
+      "printed": "169",
+      "role": "body"
+    },
+    {
+      "scan": 178,
+      "printed": "170",
+      "role": "body"
+    },
+    {
+      "scan": 179,
+      "printed": "171",
+      "role": "body"
+    },
+    {
+      "scan": 180,
+      "printed": "172",
+      "role": "body"
+    },
+    {
+      "scan": 181,
+      "printed": "173",
+      "role": "body"
+    },
+    {
+      "scan": 182,
+      "printed": "174",
+      "role": "body"
+    },
+    {
+      "scan": 183,
+      "printed": "175",
+      "role": "body"
+    },
+    {
+      "scan": 184,
+      "printed": "176",
+      "role": "body"
+    },
+    {
+      "scan": 185,
+      "printed": "177",
+      "role": "body"
+    },
+    {
+      "scan": 186,
+      "printed": "178",
+      "role": "body"
+    },
+    {
+      "scan": 187,
+      "printed": "179",
+      "role": "body"
+    },
+    {
+      "scan": 188,
+      "printed": "180",
+      "role": "body"
+    },
+    {
+      "scan": 189,
+      "printed": "181",
+      "role": "body"
+    },
+    {
+      "scan": 190,
+      "printed": "182",
+      "role": "body"
+    },
+    {
+      "scan": 191,
+      "printed": "183",
+      "role": "body"
+    },
+    {
+      "scan": 192,
+      "printed": "184",
+      "role": "body"
+    },
+    {
+      "scan": 193,
+      "printed": "185",
+      "role": "body"
+    },
+    {
+      "scan": 194,
+      "printed": "186",
+      "role": "body"
+    },
+    {
+      "scan": 195,
+      "printed": "187",
+      "role": "body"
+    },
+    {
+      "scan": 196,
+      "printed": "188",
+      "role": "body"
+    },
+    {
+      "scan": 197,
+      "printed": "189",
+      "role": "body"
+    },
+    {
+      "scan": 198,
+      "printed": "190",
+      "role": "body"
+    },
+    {
+      "scan": 199,
+      "printed": "191",
+      "role": "body"
+    },
+    {
+      "scan": 200,
+      "printed": "192",
+      "role": "body"
+    },
+    {
+      "scan": 201,
+      "printed": "193",
+      "role": "body"
+    },
+    {
+      "scan": 202,
+      "printed": "194",
+      "role": "body"
+    },
+    {
+      "scan": 203,
+      "printed": "195",
+      "role": "body"
+    },
+    {
+      "scan": 204,
+      "printed": "196",
+      "role": "body"
+    },
+    {
+      "scan": 205,
+      "printed": "197",
+      "role": "body"
+    },
+    {
+      "scan": 206,
+      "printed": "198",
+      "role": "body"
+    },
+    {
+      "scan": 207,
+      "printed": "199",
+      "role": "body"
+    },
+    {
+      "scan": 208,
+      "printed": "200",
+      "role": "body"
+    },
+    {
+      "scan": 209,
+      "printed": "201",
+      "role": "body"
+    },
+    {
+      "scan": 210,
+      "printed": "202",
+      "role": "body"
+    },
+    {
+      "scan": 211,
+      "printed": "203",
+      "role": "body"
+    },
+    {
+      "scan": 212,
+      "printed": "204",
+      "role": "body"
+    },
+    {
+      "scan": 213,
+      "printed": "205",
+      "role": "body"
+    },
+    {
+      "scan": 214,
+      "printed": "206",
+      "role": "body"
+    },
+    {
+      "scan": 215,
+      "printed": "207",
+      "role": "body"
+    },
+    {
+      "scan": 216,
+      "printed": "208",
+      "role": "body"
+    },
+    {
+      "scan": 217,
+      "printed": "209",
+      "role": "body"
+    },
+    {
+      "scan": 218,
+      "printed": "210",
+      "role": "body"
+    },
+    {
+      "scan": 219,
+      "printed": "211",
+      "role": "body"
+    },
+    {
+      "scan": 220,
+      "printed": "212",
+      "role": "body"
+    },
+    {
+      "scan": 221,
+      "printed": "213",
+      "role": "body"
+    },
+    {
+      "scan": 222,
+      "printed": "214",
+      "role": "body"
+    },
+    {
+      "scan": 223,
+      "printed": "215",
+      "role": "body"
+    },
+    {
+      "scan": 224,
+      "printed": "216",
+      "role": "body"
+    },
+    {
+      "scan": 225,
+      "printed": "217",
+      "role": "body"
+    },
+    {
+      "scan": 226,
+      "printed": "218",
+      "role": "body"
+    },
+    {
+      "scan": 227,
+      "printed": "219",
+      "role": "body"
+    },
+    {
+      "scan": 228,
+      "printed": "220",
+      "role": "body"
+    },
+    {
+      "scan": 229,
+      "printed": "221",
+      "role": "body"
+    },
+    {
+      "scan": 230,
+      "printed": "222",
+      "role": "body"
+    },
+    {
+      "scan": 231,
+      "printed": "223",
+      "role": "body"
+    },
+    {
+      "scan": 232,
+      "printed": "224",
+      "role": "body"
+    },
+    {
+      "scan": 233,
+      "printed": "225",
+      "role": "body"
+    },
+    {
+      "scan": 234,
+      "printed": "226",
+      "role": "body"
+    },
+    {
+      "scan": 235,
+      "printed": "227",
+      "role": "body"
+    },
+    {
+      "scan": 236,
+      "printed": "228",
+      "role": "body"
+    },
+    {
+      "scan": 237,
+      "printed": "229",
+      "role": "body"
+    },
+    {
+      "scan": 238,
+      "printed": "230",
+      "role": "body"
+    },
+    {
+      "scan": 239,
+      "printed": "231",
+      "role": "body"
+    },
+    {
+      "scan": 240,
+      "printed": "232",
+      "role": "body"
+    },
+    {
+      "scan": 241,
+      "printed": "233",
+      "role": "body"
+    },
+    {
+      "scan": 242,
+      "printed": "234",
+      "role": "body"
+    },
+    {
+      "scan": 243,
+      "printed": "235",
+      "role": "body"
+    },
+    {
+      "scan": 244,
+      "printed": "236",
+      "role": "body"
+    },
+    {
+      "scan": 245,
+      "printed": "237",
+      "role": "body"
+    },
+    {
+      "scan": 246,
+      "printed": "238",
+      "role": "body"
+    },
+    {
+      "scan": 247,
+      "printed": "239",
+      "role": "body"
+    },
+    {
+      "scan": 248,
+      "printed": "240",
+      "role": "body"
+    },
+    {
+      "scan": 249,
+      "printed": "241",
+      "role": "body"
+    },
+    {
+      "scan": 250,
+      "printed": "242",
+      "role": "body"
+    },
+    {
+      "scan": 251,
+      "printed": "243",
+      "role": "body"
+    },
+    {
+      "scan": 252,
+      "printed": "244",
+      "role": "body"
+    },
+    {
+      "scan": 253,
+      "printed": "245",
+      "role": "body"
+    },
+    {
+      "scan": 254,
+      "printed": "246",
+      "role": "body"
+    },
+    {
+      "scan": 255,
+      "printed": "247",
+      "role": "body"
+    },
+    {
+      "scan": 256,
+      "printed": "248",
+      "role": "body"
+    },
+    {
+      "scan": 257,
+      "printed": "249",
+      "role": "body"
+    },
+    {
+      "scan": 258,
+      "printed": "250",
+      "role": "body"
+    },
+    {
+      "scan": 259,
+      "printed": "251",
+      "role": "body"
+    },
+    {
+      "scan": 260,
+      "printed": "252",
+      "role": "body"
+    },
+    {
+      "scan": 261,
+      "printed": "253",
+      "role": "body"
+    },
+    {
+      "scan": 262,
+      "printed": "254",
+      "role": "body"
+    },
+    {
+      "scan": 263,
+      "printed": "255",
+      "role": "body"
+    },
+    {
+      "scan": 264,
+      "printed": "256",
+      "role": "body"
+    },
+    {
+      "scan": 265,
+      "printed": "257",
+      "role": "body"
+    },
+    {
+      "scan": 266,
+      "printed": "258",
+      "role": "body"
+    },
+    {
+      "scan": 267,
+      "printed": "259",
+      "role": "body"
+    },
+    {
+      "scan": 268,
+      "printed": "260",
+      "role": "body"
+    },
+    {
+      "scan": 269,
+      "printed": "261",
+      "role": "body"
+    },
+    {
+      "scan": 270,
+      "printed": "262",
+      "role": "body"
+    },
+    {
+      "scan": 271,
+      "printed": "263",
+      "role": "body"
+    },
+    {
+      "scan": 272,
+      "printed": "264",
+      "role": "body"
+    },
+    {
+      "scan": 273,
+      "printed": "彩版一",
+      "role": "plate"
+    },
+    {
+      "scan": 274,
+      "printed": "彩版二",
+      "role": "plate"
+    },
+    {
+      "scan": 275,
+      "printed": "彩版三",
+      "role": "plate"
+    },
+    {
+      "scan": 276,
+      "printed": "彩版四",
+      "role": "plate"
+    },
+    {
+      "scan": 277,
+      "printed": "彩版五",
+      "role": "plate"
+    },
+    {
+      "scan": 278,
+      "printed": "彩版六",
+      "role": "plate"
+    },
+    {
+      "scan": 279,
+      "printed": "彩版七",
+      "role": "plate"
+    },
+    {
+      "scan": 280,
+      "printed": "彩版八",
+      "role": "plate"
+    },
+    {
+      "scan": 281,
+      "printed": "彩版九",
+      "role": "plate"
+    },
+    {
+      "scan": 282,
+      "printed": "彩版一〇",
+      "role": "plate"
+    },
+    {
+      "scan": 283,
+      "printed": "彩版一一",
+      "role": "plate"
+    },
+    {
+      "scan": 284,
+      "printed": "彩版一二",
+      "role": "plate"
+    },
+    {
+      "scan": 285,
+      "printed": "彩版一三",
+      "role": "plate"
+    },
+    {
+      "scan": 286,
+      "printed": "彩版一四",
+      "role": "plate"
+    },
+    {
+      "scan": 287,
+      "printed": "彩版一五",
+      "role": "plate"
+    },
+    {
+      "scan": 288,
+      "printed": "彩版一六",
+      "role": "plate"
+    },
+    {
+      "scan": 289,
+      "printed": "图版一",
+      "role": "plate"
+    },
+    {
+      "scan": 290,
+      "printed": "图版二",
+      "role": "plate"
+    },
+    {
+      "scan": 291,
+      "printed": "图版三",
+      "role": "plate"
+    },
+    {
+      "scan": 292,
+      "printed": "图版四",
+      "role": "plate"
+    },
+    {
+      "scan": 293,
+      "printed": "图版五",
+      "role": "plate"
+    },
+    {
+      "scan": 294,
+      "printed": "图版六",
+      "role": "plate"
+    },
+    {
+      "scan": 295,
+      "printed": "图版七",
+      "role": "plate"
+    },
+    {
+      "scan": 296,
+      "printed": "图版八",
+      "role": "plate"
+    },
+    {
+      "scan": 297,
+      "printed": "图版九",
+      "role": "plate"
+    },
+    {
+      "scan": 298,
+      "printed": "图版一〇",
+      "role": "plate"
+    },
+    {
+      "scan": 299,
+      "printed": "图版一一",
+      "role": "plate"
+    },
+    {
+      "scan": 300,
+      "printed": "图版一二",
+      "role": "plate"
+    },
+    {
+      "scan": 301,
+      "printed": "图版一三",
+      "role": "plate"
+    },
+    {
+      "scan": 302,
+      "printed": "图版一四",
+      "role": "plate"
+    },
+    {
+      "scan": 303,
+      "printed": "图版一五",
+      "role": "plate"
+    },
+    {
+      "scan": 304,
+      "printed": "图版一六",
+      "role": "plate"
+    },
+    {
+      "scan": 305,
+      "printed": "图版一七",
+      "role": "plate"
+    },
+    {
+      "scan": 306,
+      "printed": "图版一八",
+      "role": "plate"
+    },
+    {
+      "scan": 307,
+      "printed": "图版一九",
+      "role": "plate"
+    },
+    {
+      "scan": 308,
+      "printed": "图版二〇",
+      "role": "plate"
+    },
+    {
+      "scan": 309,
+      "printed": "图版二一",
+      "role": "plate"
+    },
+    {
+      "scan": 310,
+      "printed": "图版二二",
+      "role": "plate"
+    },
+    {
+      "scan": 311,
+      "printed": "图版二三",
+      "role": "plate"
+    },
+    {
+      "scan": 312,
+      "printed": "图版二四",
+      "role": "plate"
+    },
+    {
+      "scan": 313,
+      "printed": "图版二五",
+      "role": "plate"
+    },
+    {
+      "scan": 314,
+      "printed": "图版二六",
+      "role": "plate"
+    },
+    {
+      "scan": 315,
+      "printed": "图版二七",
+      "role": "plate"
+    },
+    {
+      "scan": 316,
+      "printed": "图版二八",
+      "role": "plate"
+    },
+    {
+      "scan": 317,
+      "printed": "图版二九",
+      "role": "plate"
+    },
+    {
+      "scan": 318,
+      "printed": "图版三〇",
+      "role": "plate"
+    },
+    {
+      "scan": 319,
+      "printed": "图版三一",
+      "role": "plate"
+    },
+    {
+      "scan": 320,
+      "printed": "图版三二",
+      "role": "plate"
+    },
+    {
+      "scan": 321,
+      "printed": "图版三三",
+      "role": "plate"
+    },
+    {
+      "scan": 322,
+      "printed": "图版三四",
+      "role": "plate"
+    },
+    {
+      "scan": 323,
+      "printed": "图版三五",
+      "role": "plate"
+    },
+    {
+      "scan": 324,
+      "printed": "图版三六",
+      "role": "plate"
+    },
+    {
+      "scan": 325,
+      "printed": "图版三七",
+      "role": "plate"
+    },
+    {
+      "scan": 326,
+      "printed": "图版三八",
+      "role": "plate"
+    },
+    {
+      "scan": 327,
+      "printed": "图版三九",
+      "role": "plate"
+    },
+    {
+      "scan": 328,
+      "printed": "图版四〇",
+      "role": "plate"
+    },
+    {
+      "scan": 329,
+      "printed": "图版四一",
+      "role": "plate"
+    },
+    {
+      "scan": 330,
+      "printed": "图版四二",
+      "role": "plate"
+    },
+    {
+      "scan": 331,
+      "printed": "图版四三",
+      "role": "plate"
+    },
+    {
+      "scan": 332,
+      "printed": "图版四四",
+      "role": "plate"
+    },
+    {
+      "scan": 333,
+      "printed": "图版四五",
+      "role": "plate"
+    },
+    {
+      "scan": 334,
+      "printed": "图版四六",
+      "role": "plate"
+    },
+    {
+      "scan": 335,
+      "printed": "图版四七",
+      "role": "plate"
+    },
+    {
+      "scan": 336,
+      "printed": "图版四八",
+      "role": "plate"
+    },
+    {
+      "scan": 337,
+      "printed": "图版四九",
+      "role": "plate"
+    },
+    {
+      "scan": 338,
+      "printed": "图版五〇",
+      "role": "plate"
+    },
+    {
+      "scan": 339,
+      "printed": "图版五一",
+      "role": "plate"
+    },
+    {
+      "scan": 340,
+      "printed": "图版五二",
+      "role": "plate"
+    },
+    {
+      "scan": 341,
+      "printed": "图版五三",
+      "role": "plate"
+    },
+    {
+      "scan": 342,
+      "printed": "图版五四",
+      "role": "plate"
+    },
+    {
+      "scan": 343,
+      "printed": "扫描来源说明",
+      "role": "source_note"
+    }
+  ],
+  "figures": [
+    {
+      "scan": 10,
+      "number": "图一",
+      "region": "192,217,852,682"
+    },
+    {
+      "scan": 13,
+      "number": "图三",
+      "region": "186,224,828,754"
+    },
+    {
+      "scan": 13,
+      "number": "图二",
+      "region": "197,224,800,317"
+    },
+    {
+      "scan": 15,
+      "number": "图四",
+      "region": "671,218,332,658"
+    },
+    {
+      "scan": 17,
+      "number": "图五",
+      "region": "151,350,907,690"
+    },
+    {
+      "scan": 20,
+      "number": "图六",
+      "region": "174,222,829,1262"
+    },
+    {
+      "scan": 25,
+      "number": "图九",
+      "region": "200,388,806,368"
+    },
+    {
+      "scan": 26,
+      "number": "图一〇",
+      "region": "345,238,481,829"
+    },
+    {
+      "scan": 28,
+      "number": "图一二",
+      "region": "285,800,614,369"
+    },
+    {
+      "scan": 29,
+      "number": "图一三",
+      "region": "376,546,475,509"
+    },
+    {
+      "scan": 30,
+      "number": "图一五",
+      "region": "146,229,757,1105"
+    },
+    {
+      "scan": 30,
+      "number": "图一四",
+      "region": "278,229,625,579"
+    },
+    {
+      "scan": 31,
+      "number": "图一七",
+      "region": "182,832,628,556"
+    },
+    {
+      "scan": 31,
+      "number": "图一六",
+      "region": "672,208,354,538"
+    },
+    {
+      "scan": 32,
+      "number": "图一八",
+      "region": "154,219,451,274"
+    },
+    {
+      "scan": 33,
+      "number": "图一九",
+      "region": "261,520,693,916"
+    },
+    {
+      "scan": 34,
+      "number": "图二〇",
+      "region": "166,217,302,380"
+    },
+    {
+      "scan": 34,
+      "number": "图二一",
+      "region": "175,754,874,643"
+    },
+    {
+      "scan": 35,
+      "number": "图二二",
+      "region": "796,236,232,522"
+    },
+    {
+      "scan": 36,
+      "number": "图二三",
+      "region": "253,226,694,678"
+    },
+    {
+      "scan": 37,
+      "number": "图二四",
+      "region": "108,229,972,1089"
+    },
+    {
+      "scan": 39,
+      "number": "图二五",
+      "region": "165,707,891,671"
+    },
+    {
+      "scan": 40,
+      "number": "图二六",
+      "region": "162,709,852,677"
+    },
+    {
+      "scan": 41,
+      "number": "图二七",
+      "region": "608,574,452,837"
+    },
+    {
+      "scan": 42,
+      "number": "图二九",
+      "region": "164,892,835,539"
+    },
+    {
+      "scan": 42,
+      "number": "图二八",
+      "region": "133,207,480,587"
+    },
+    {
+      "scan": 43,
+      "number": "图三〇",
+      "region": "194,626,858,779"
+    },
+    {
+      "scan": 44,
+      "number": "图三",
+      "region": "132,577,471,444"
+    },
+    {
+      "scan": 45,
+      "number": "图三二",
+      "region": "180,232,848,416"
+    },
+    {
+      "scan": 46,
+      "number": "图三三",
+      "region": "313,238,563,761"
+    },
+    {
+      "scan": 47,
+      "number": "图三四",
+      "region": "161,218,909,772"
+    },
+    {
+      "scan": 48,
+      "number": "图三五",
+      "region": "134,225,906,1056"
+    },
+    {
+      "scan": 50,
+      "number": "图三六",
+      "region": "186,227,820,488"
+    },
+    {
+      "scan": 51,
+      "number": "图三七",
+      "region": "254,239,711,953"
+    },
+    {
+      "scan": 52,
+      "number": "图三八",
+      "region": "419,1473,332,29"
+    },
+    {
+      "scan": 54,
+      "number": "图三九",
+      "region": "305,224,579,547"
+    },
+    {
+      "scan": 55,
+      "number": "图四〇",
+      "region": "719,225,329,302"
+    },
+    {
+      "scan": 56,
+      "number": "图四一",
+      "region": "210,218,765,1027"
+    },
+    {
+      "scan": 58,
+      "number": "图四二",
+      "region": "114,134,975,1280"
+    },
+    {
+      "scan": 59,
+      "number": "图四三",
+      "region": "182,234,845,374"
+    },
+    {
+      "scan": 60,
+      "number": "图四四",
+      "region": "152,238,838,1202"
+    },
+    {
+      "scan": 62,
+      "number": "图四五",
+      "region": "129,222,908,1210"
+    },
+    {
+      "scan": 63,
+      "number": "图四六",
+      "region": "147,235,913,781"
+    },
+    {
+      "scan": 64,
+      "number": "图四七",
+      "region": "148,661,488,298"
+    },
+    {
+      "scan": 65,
+      "number": "图四八",
+      "region": "184,211,840,673"
+    },
+    {
+      "scan": 66,
+      "number": "图四九",
+      "region": "133,132,917,1320"
+    },
+    {
+      "scan": 67,
+      "number": "图五〇",
+      "region": "217,817,788,610"
+    },
+    {
+      "scan": 68,
+      "number": "图五一",
+      "region": "143,613,915,807"
+    },
+    {
+      "scan": 70,
+      "number": "图五二",
+      "region": "110,236,957,558"
+    },
+    {
+      "scan": 71,
+      "number": "图五三",
+      "region": "189,225,823,1225"
+    },
+    {
+      "scan": 72,
+      "number": "图五四",
+      "region": "150,236,448,779"
+    },
+    {
+      "scan": 73,
+      "number": "图五五",
+      "region": "213,218,799,779"
+    },
+    {
+      "scan": 74,
+      "number": "图五七",
+      "region": "134,225,901,1194"
+    },
+    {
+      "scan": 74,
+      "number": "图五六",
+      "region": "134,225,901,656"
+    },
+    {
+      "scan": 75,
+      "number": "图五八",
+      "region": "205,374,811,943"
+    },
+    {
+      "scan": 77,
+      "number": "图五九",
+      "region": "171,222,876,895"
+    },
+    {
+      "scan": 78,
+      "number": "图六〇",
+      "region": "138,219,899,1097"
+    },
+    {
+      "scan": 80,
+      "number": "图六一",
+      "region": "134,217,908,1210"
+    },
+    {
+      "scan": 82,
+      "number": "图六二",
+      "region": "145,222,892,778"
+    },
+    {
+      "scan": 83,
+      "number": "图六三",
+      "region": "166,610,890,691"
+    },
+    {
+      "scan": 85,
+      "number": "图六四",
+      "region": "116,230,974,1103"
+    },
+    {
+      "scan": 86,
+      "number": "图六五",
+      "region": "158,630,889,831"
+    },
+    {
+      "scan": 88,
+      "number": "图六六",
+      "region": "341,387,508,775"
+    },
+    {
+      "scan": 89,
+      "number": "图六七",
+      "region": "170,230,849,970"
+    },
+    {
+      "scan": 91,
+      "number": "图六八",
+      "region": "145,438,894,876"
+    },
+    {
+      "scan": 93,
+      "number": "图六九",
+      "region": "129,218,948,1140"
+    },
+    {
+      "scan": 94,
+      "number": "图七〇",
+      "region": "265,218,669,802"
+    },
+    {
+      "scan": 95,
+      "number": "图七一",
+      "region": "144,218,907,803"
+    },
+    {
+      "scan": 97,
+      "number": "图七二",
+      "region": "434,1457,332,25"
+    },
+    {
+      "scan": 98,
+      "number": "图七三",
+      "region": "271,239,675,979"
+    },
+    {
+      "scan": 99,
+      "number": "图七四",
+      "region": "341,262,529,874"
+    },
+    {
+      "scan": 100,
+      "number": "图七五",
+      "region": "337,235,516,565"
+    },
+    {
+      "scan": 101,
+      "number": "图七六",
+      "region": "205,225,807,726"
+    },
+    {
+      "scan": 102,
+      "number": "图七七",
+      "region": "345,226,491,505"
+    },
+    {
+      "scan": 102,
+      "number": "图七八",
+      "region": "275,832,645,538"
+    },
+    {
+      "scan": 103,
+      "number": "图七九",
+      "region": "345,748,520,695"
+    },
+    {
+      "scan": 104,
+      "number": "图八〇",
+      "region": "217,793,762,616"
+    },
+    {
+      "scan": 105,
+      "number": "图八一",
+      "region": "159,748,899,654"
+    },
+    {
+      "scan": 106,
+      "number": "图八二",
+      "region": "320,965,559,480"
+    },
+    {
+      "scan": 107,
+      "number": "图八三",
+      "region": "288,710,637,467"
+    },
+    {
+      "scan": 108,
+      "number": "图八四",
+      "region": "170,671,845,387"
+    },
+    {
+      "scan": 109,
+      "number": "图八五",
+      "region": "305,238,598,462"
+    },
+    {
+      "scan": 110,
+      "number": "图八六",
+      "region": "157,237,885,745"
+    },
+    {
+      "scan": 111,
+      "number": "图八七",
+      "region": "621,233,448,767"
+    },
+    {
+      "scan": 112,
+      "number": "图八八",
+      "region": "140,227,902,834"
+    },
+    {
+      "scan": 113,
+      "number": "图八九",
+      "region": "208,232,796,1077"
+    },
+    {
+      "scan": 114,
+      "number": "图九〇",
+      "region": "338,218,506,559"
+    },
+    {
+      "scan": 115,
+      "number": "图九一",
+      "region": "354,222,523,534"
+    },
+    {
+      "scan": 115,
+      "number": "图九二",
+      "region": "333,853,568,556"
+    },
+    {
+      "scan": 116,
+      "number": "图九三",
+      "region": "138,460,388,391"
+    },
+    {
+      "scan": 116,
+      "number": "图九四",
+      "region": "138,460,686,962"
+    },
+    {
+      "scan": 117,
+      "number": "图九五",
+      "region": "312,673,577,540"
+    },
+    {
+      "scan": 118,
+      "number": "图九六",
+      "region": "312,241,547,562"
+    },
+    {
+      "scan": 119,
+      "number": "图九七",
+      "region": "164,246,861,674"
+    },
+    {
+      "scan": 120,
+      "number": "图九八",
+      "region": "162,240,859,515"
+    },
+    {
+      "scan": 121,
+      "number": "图九九",
+      "region": "187,234,808,763"
+    },
+    {
+      "scan": 122,
+      "number": "图一〇〇",
+      "region": "1014,662,59,355"
+    },
+    {
+      "scan": 123,
+      "number": "图一〇一",
+      "region": "806,261,236,453"
+    },
+    {
+      "scan": 124,
+      "number": "图一〇二",
+      "region": "149,222,916,1089"
+    },
+    {
+      "scan": 125,
+      "number": "图一〇三",
+      "region": "281,228,614,333"
+    },
+    {
+      "scan": 125,
+      "number": "图一〇五",
+      "region": "744,871,184,307"
+    },
+    {
+      "scan": 125,
+      "number": "图一〇四",
+      "region": "254,744,674,449"
+    },
+    {
+      "scan": 126,
+      "number": "图一〇七",
+      "region": "179,657,670,776"
+    },
+    {
+      "scan": 126,
+      "number": "图一〇八",
+      "region": "354,657,617,749"
+    },
+    {
+      "scan": 126,
+      "number": "图一〇六",
+      "region": "347,230,509,669"
+    },
+    {
+      "scan": 127,
+      "number": "图一〇九",
+      "region": "592,236,445,537"
+    },
+    {
+      "scan": 127,
+      "number": "图一一〇",
+      "region": "169,950,435,507"
+    },
+    {
+      "scan": 129,
+      "number": "图一一三",
+      "region": "233,225,739,774"
+    },
+    {
+      "scan": 130,
+      "number": "图一一四",
+      "region": "278,436,642,150"
+    },
+    {
+      "scan": 135,
+      "number": "图一一五",
+      "region": "156,416,902,847"
+    },
+    {
+      "scan": 136,
+      "number": "图一一六",
+      "region": "150,621,876,619"
+    },
+    {
+      "scan": 162,
+      "number": "图一二〇",
+      "region": "191,829,834,563"
+    },
+    {
+      "scan": 163,
+      "number": "图一二一",
+      "region": "378,743,461,716"
+    },
+    {
+      "scan": 164,
+      "number": "图一二二",
+      "region": "372,347,451,386"
+    },
+    {
+      "scan": 165,
+      "number": "图一二三",
+      "region": "353,220,507,478"
+    },
+    {
+      "scan": 165,
+      "number": "图一二四",
+      "region": "265,220,689,1070"
+    },
+    {
+      "scan": 166,
+      "number": "图一二五",
+      "region": "318,953,545,471"
+    },
+    {
+      "scan": 167,
+      "number": "图一二七",
+      "region": "268,1105,675,293"
+    },
+    {
+      "scan": 167,
+      "number": "图一二六",
+      "region": "620,218,430,475"
+    },
+    {
+      "scan": 168,
+      "number": "图一二八",
+      "region": "234,350,711,650"
+    },
+    {
+      "scan": 172,
+      "number": "图一二九",
+      "region": "294,252,609,375"
+    },
+    {
+      "scan": 174,
+      "number": "图一三〇",
+      "region": "135,1098,250,319"
+    },
+    {
+      "scan": 175,
+      "number": "图一三一",
+      "region": "253,312,684,549"
+    },
+    {
+      "scan": 176,
+      "number": "图一三二",
+      "region": "143,226,407,623"
+    },
+    {
+      "scan": 177,
+      "number": "图一三三",
+      "region": "150,230,912,661"
+    },
+    {
+      "scan": 177,
+      "number": "图一三四",
+      "region": "160,646,862,756"
+    },
+    {
+      "scan": 179,
+      "number": "图一三五",
+      "region": "246,248,693,354"
+    },
+    {
+      "scan": 181,
+      "number": "图一三六",
+      "region": "341,488,595,1001"
+    },
+    {
+      "scan": 182,
+      "number": "图一三七",
+      "region": "150,227,406,373"
+    },
+    {
+      "scan": 182,
+      "number": "图一三八",
+      "region": "574,871,464,555"
+    },
+    {
+      "scan": 183,
+      "number": "图一三九",
+      "region": "332,393,571,290"
+    },
+    {
+      "scan": 184,
+      "number": "图一四〇",
+      "region": "152,221,483,551"
+    },
+    {
+      "scan": 185,
+      "number": "图一四一",
+      "region": "213,235,776,1004"
+    },
+    {
+      "scan": 186,
+      "number": "图一四三",
+      "region": "743,223,228,376"
+    },
+    {
+      "scan": 186,
+      "number": "图一四二",
+      "region": "152,230,494,473"
+    },
+    {
+      "scan": 187,
+      "number": "图一四五",
+      "region": "580,1024,470,430"
+    },
+    {
+      "scan": 187,
+      "number": "图一四四",
+      "region": "258,242,677,505"
+    },
+    {
+      "scan": 188,
+      "number": "图一四六",
+      "region": "299,234,591,681"
+    },
+    {
+      "scan": 189,
+      "number": "图一四七",
+      "region": "314,354,575,484"
+    },
+    {
+      "scan": 189,
+      "number": "图一四八",
+      "region": "235,354,737,1033"
+    },
+    {
+      "scan": 190,
+      "number": "图一四九",
+      "region": "153,670,904,595"
+    },
+    {
+      "scan": 191,
+      "number": "图一五〇",
+      "region": "288,386,619,627"
+    },
+    {
+      "scan": 192,
+      "number": "图一五一",
+      "region": "348,232,485,663"
+    },
+    {
+      "scan": 193,
+      "number": "图一五二",
+      "region": "193,258,822,569"
+    },
+    {
+      "scan": 194,
+      "number": "图一五三",
+      "region": "146,251,523,534"
+    },
+    {
+      "scan": 194,
+      "number": "图一五四",
+      "region": "707,234,326,546"
+    },
+    {
+      "scan": 195,
+      "number": "图一五五",
+      "region": "138,224,907,570"
+    },
+    {
+      "scan": 196,
+      "number": "图一五七",
+      "region": "666,374,380,262"
+    },
+    {
+      "scan": 196,
+      "number": "图一五八",
+      "region": "146,374,900,816"
+    },
+    {
+      "scan": 196,
+      "number": "图一五六",
+      "region": "140,237,376,453"
+    },
+    {
+      "scan": 197,
+      "number": "图一五九",
+      "region": "772,234,228,676"
+    },
+    {
+      "scan": 198,
+      "number": "图一六〇",
+      "region": "165,226,890,651"
+    },
+    {
+      "scan": 199,
+      "number": "图一六一",
+      "region": "134,214,957,750"
+    },
+    {
+      "scan": 200,
+      "number": "图一六三",
+      "region": "168,899,853,523"
+    },
+    {
+      "scan": 200,
+      "number": "图一六二",
+      "region": "261,230,639,559"
+    },
+    {
+      "scan": 201,
+      "number": "图一六五",
+      "region": "174,225,793,491"
+    },
+    {
+      "scan": 201,
+      "number": "图一六四",
+      "region": "174,225,434,489"
+    },
+    {
+      "scan": 202,
+      "number": "图一六六",
+      "region": "216,559,756,421"
+    },
+    {
+      "scan": 203,
+      "number": "图一六七",
+      "region": "261,230,694,703"
+    },
+    {
+      "scan": 207,
+      "number": "图一六八",
+      "region": "174,664,890,563"
+    },
+    {
+      "scan": 211,
+      "number": "图一六九",
+      "region": "619,1057,428,297"
+    },
+    {
+      "scan": 212,
+      "number": "图一七〇",
+      "region": "278,607,629,373"
+    },
+    {
+      "scan": 213,
+      "number": "图一七一",
+      "region": "245,237,723,654"
+    },
+    {
+      "scan": 214,
+      "number": "图一七三",
+      "region": "205,311,784,1099"
+    },
+    {
+      "scan": 214,
+      "number": "图一七二",
+      "region": "205,311,784,596"
+    },
+    {
+      "scan": 216,
+      "number": "图一七四",
+      "region": "466,1470,282,26"
+    },
+    {
+      "scan": 217,
+      "number": "图一七五",
+      "region": "708,226,338,358"
+    },
+    {
+      "scan": 217,
+      "number": "图一七六",
+      "region": "249,1056,693,362"
+    },
+    {
+      "scan": 218,
+      "number": "图一七七",
+      "region": "226,230,751,486"
+    },
+    {
+      "scan": 219,
+      "number": "图一七九",
+      "region": "363,235,698,1221"
+    },
+    {
+      "scan": 219,
+      "number": "图一七八",
+      "region": "363,235,503,663"
+    },
+    {
+      "scan": 220,
+      "number": "图一八〇",
+      "region": "267,230,643,637"
+    },
+    {
+      "scan": 220,
+      "number": "图一八一",
+      "region": "239,230,697,1198"
+    },
+    {
+      "scan": 221,
+      "number": "图一八三",
+      "region": "265,1065,653,390"
+    },
+    {
+      "scan": 221,
+      "number": "图一八二",
+      "region": "581,234,460,454"
+    },
+    {
+      "scan": 222,
+      "number": "图一八四",
+      "region": "289,318,607,594"
+    },
+    {
+      "scan": 223,
+      "number": "图一八七",
+      "region": "321,685,528,782"
+    },
+    {
+      "scan": 223,
+      "number": "图一八五",
+      "region": "177,214,353,427"
+    },
+    {
+      "scan": 223,
+      "number": "图一八六",
+      "region": "628,234,395,332"
+    },
+    {
+      "scan": 224,
+      "number": "图一八八",
+      "region": "167,474,412,522"
+    },
+    {
+      "scan": 225,
+      "number": "图一八九",
+      "region": "297,230,636,1106"
+    },
+    {
+      "scan": 226,
+      "number": "图一九〇",
+      "region": "238,399,731,545"
+    },
+    {
+      "scan": 227,
+      "number": "图一九一",
+      "region": "271,876,669,549"
+    },
+    {
+      "scan": 228,
+      "number": "图一九三",
+      "region": "750,1025,275,429"
+    },
+    {
+      "scan": 228,
+      "number": "图一九二",
+      "region": "166,238,438,687"
+    },
+    {
+      "scan": 230,
+      "number": "图一九五",
+      "region": "198,393,803,510"
+    },
+    {
+      "scan": 231,
+      "number": "图一九六",
+      "region": "249,587,715,679"
+    },
+    {
+      "scan": 235,
+      "number": "图一九七",
+      "region": "464,227,274,639"
+    },
+    {
+      "scan": 239,
+      "number": "图一九九",
+      "region": "151,225,914,1085"
+    },
+    {
+      "scan": 239,
+      "number": "图一九八",
+      "region": "151,225,914,694"
+    },
+    {
+      "scan": 240,
+      "number": "图二〇〇",
+      "region": "149,389,255,274"
+    },
+    {
+      "scan": 240,
+      "number": "图二〇一",
+      "region": "634,382,372,606"
+    },
+    {
+      "scan": 241,
+      "number": "图二〇三",
+      "region": "619,468,440,460"
+    },
+    {
+      "scan": 241,
+      "number": "图二〇二",
+      "region": "153,425,449,552"
+    },
+    {
+      "scan": 246,
+      "number": "图二〇四",
+      "region": "144,665,895,440"
+    },
+    {
+      "scan": 247,
+      "number": "图二〇五",
+      "region": "233,358,745,260"
+    },
+    {
+      "scan": 247,
+      "number": "图二〇六",
+      "region": "251,987,704,325"
+    },
+    {
+      "scan": 248,
+      "number": "图二〇七",
+      "region": "348,557,490,259"
+    },
+    {
+      "scan": 248,
+      "number": "图二〇八",
+      "region": "145,557,897,821"
+    },
+    {
+      "scan": 273,
+      "number": "彩版一",
+      "region": "118,154,980,1331"
+    },
+    {
+      "scan": 274,
+      "number": "彩版二",
+      "region": "171,158,859,1326"
+    },
+    {
+      "scan": 275,
+      "number": "彩版三",
+      "region": "180,153,865,1335"
+    },
+    {
+      "scan": 276,
+      "number": "彩版四",
+      "region": "102,151,980,1338"
+    },
+    {
+      "scan": 277,
+      "number": "彩版五",
+      "region": "124,152,978,1330"
+    },
+    {
+      "scan": 278,
+      "number": "彩版六",
+      "region": "100,150,981,1335"
+    },
+    {
+      "scan": 279,
+      "number": "彩版七",
+      "region": "119,152,981,1334"
+    },
+    {
+      "scan": 280,
+      "number": "彩版八",
+      "region": "105,150,979,1333"
+    },
+    {
+      "scan": 281,
+      "number": "彩版九",
+      "region": "114,153,980,1332"
+    },
+    {
+      "scan": 282,
+      "number": "彩版一〇",
+      "region": "109,156,981,1332"
+    },
+    {
+      "scan": 284,
+      "number": "彩版一二",
+      "region": "112,154,982,1332"
+    },
+    {
+      "scan": 285,
+      "number": "彩版一三",
+      "region": "109,149,980,1326"
+    },
+    {
+      "scan": 286,
+      "number": "彩版一四",
+      "region": "113,147,982,1337"
+    },
+    {
+      "scan": 287,
+      "number": "彩版一五",
+      "region": "113,144,978,1335"
+    },
+    {
+      "scan": 288,
+      "number": "彩版一六",
+      "region": "113,147,978,1336"
+    },
+    {
+      "scan": 289,
+      "number": "图版一",
+      "region": "116,177,982,1310"
+    },
+    {
+      "scan": 290,
+      "number": "图版二",
+      "region": "156,154,895,1336"
+    },
+    {
+      "scan": 291,
+      "number": "图版三",
+      "region": "161,155,899,1333"
+    },
+    {
+      "scan": 292,
+      "number": "图版四",
+      "region": "155,158,897,1334"
+    },
+    {
+      "scan": 293,
+      "number": "图版五",
+      "region": "186,159,861,1338"
+    },
+    {
+      "scan": 294,
+      "number": "图版六",
+      "region": "169,162,859,1335"
+    },
+    {
+      "scan": 295,
+      "number": "图版七",
+      "region": "184,157,865,1337"
+    },
+    {
+      "scan": 296,
+      "number": "图版八",
+      "region": "163,162,877,1378"
+    },
+    {
+      "scan": 297,
+      "number": "图版九",
+      "region": "188,158,862,1337"
+    },
+    {
+      "scan": 298,
+      "number": "图版一〇",
+      "region": "173,163,864,1346"
+    },
+    {
+      "scan": 300,
+      "number": "图版一二",
+      "region": "113,159,980,1334"
+    },
+    {
+      "scan": 301,
+      "number": "图版一三",
+      "region": "119,154,982,1206"
+    },
+    {
+      "scan": 302,
+      "number": "图版一四",
+      "region": "149,150,914,1332"
+    },
+    {
+      "scan": 303,
+      "number": "图版一五",
+      "region": "150,150,928,1338"
+    },
+    {
+      "scan": 304,
+      "number": "图版一六",
+      "region": "166,150,880,1336"
+    },
+    {
+      "scan": 305,
+      "number": "图版一七",
+      "region": "179,156,861,1334"
+    },
+    {
+      "scan": 306,
+      "number": "图版一八",
+      "region": "172,154,855,1336"
+    },
+    {
+      "scan": 307,
+      "number": "图版一九",
+      "region": "168,153,901,1341"
+    },
+    {
+      "scan": 308,
+      "number": "图版二〇",
+      "region": "174,155,852,1338"
+    },
+    {
+      "scan": 309,
+      "number": "图版二一",
+      "region": "126,155,985,1334"
+    },
+    {
+      "scan": 310,
+      "number": "图版二二",
+      "region": "104,154,986,1335"
+    },
+    {
+      "scan": 311,
+      "number": "图版二三",
+      "region": "118,157,982,1334"
+    },
+    {
+      "scan": 312,
+      "number": "图版二四",
+      "region": "111,157,984,1334"
+    },
+    {
+      "scan": 313,
+      "number": "图版二五",
+      "region": "117,155,988,1338"
+    },
+    {
+      "scan": 314,
+      "number": "图版二六",
+      "region": "110,154,984,1311"
+    },
+    {
+      "scan": 315,
+      "number": "图版二七",
+      "region": "124,152,993,1338"
+    },
+    {
+      "scan": 316,
+      "number": "图版二八",
+      "region": "105,153,979,1100"
+    },
+    {
+      "scan": 317,
+      "number": "图版二九",
+      "region": "124,154,986,1335"
+    },
+    {
+      "scan": 318,
+      "number": "图版三〇",
+      "region": "105,151,984,1338"
+    },
+    {
+      "scan": 319,
+      "number": "图版三一",
+      "region": "134,161,976,1356"
+    },
+    {
+      "scan": 320,
+      "number": "图版三二",
+      "region": "99,154,984,1335"
+    },
+    {
+      "scan": 321,
+      "number": "图版三三",
+      "region": "128,154,981,1340"
+    },
+    {
+      "scan": 322,
+      "number": "图版三四",
+      "region": "102,153,982,1336"
+    },
+    {
+      "scan": 323,
+      "number": "图版三五",
+      "region": "122,152,986,1337"
+    },
+    {
+      "scan": 324,
+      "number": "图版三六",
+      "region": "109,152,982,1335"
+    },
+    {
+      "scan": 325,
+      "number": "图版三七",
+      "region": "112,149,993,1338"
+    },
+    {
+      "scan": 326,
+      "number": "图版三八",
+      "region": "114,155,982,1335"
+    },
+    {
+      "scan": 327,
+      "number": "图版三九",
+      "region": "117,154,985,1335"
+    },
+    {
+      "scan": 328,
+      "number": "图版四0",
+      "region": "113,152,984,1339"
+    },
+    {
+      "scan": 329,
+      "number": "图版四一",
+      "region": "122,153,984,1342"
+    },
+    {
+      "scan": 330,
+      "number": "图版四二",
+      "region": "102,161,995,1341"
+    },
+    {
+      "scan": 331,
+      "number": "图版四三",
+      "region": "123,163,982,1338"
+    },
+    {
+      "scan": 332,
+      "number": "图版四四",
+      "region": "100,163,1000,1342"
+    },
+    {
+      "scan": 334,
+      "number": "图版四六",
+      "region": "100,154,983,1338"
+    },
+    {
+      "scan": 336,
+      "number": "图版四八",
+      "region": "106,155,985,1337"
+    },
+    {
+      "scan": 337,
+      "number": "图版四九",
+      "region": "119,154,985,1337"
+    },
+    {
+      "scan": 338,
+      "number": "图版五〇",
+      "region": "110,153,991,1374"
+    },
+    {
+      "scan": 339,
+      "number": "图版五一",
+      "region": "119,154,982,1339"
+    },
+    {
+      "scan": 340,
+      "number": "图版五二",
+      "region": "114,156,983,1338"
+    },
+    {
+      "scan": 341,
+      "number": "图版五三",
+      "region": "121,154,987,1277"
+    },
+    {
+      "scan": 342,
+      "number": "图版五四",
+      "region": "113,153,982,1339"
+    }
+  ],
+  "tables": [
+    {
+      "id": "table-01",
+      "label": "表一",
+      "title": "表一 岱海距今11000～1000年湖面变化数据表",
+      "pages": [
+        14
+      ],
+      "regions": [
+        {
+          "page": 14,
+          "bbox": [
+            139.2,
+            380.7,
+            924.6,
+            580.7
+          ]
+        }
+      ],
+      "records": 10,
+      "issues": {},
+      "csv": "tables/table-01.csv",
+      "xlsx": "tables/table-01.xlsx",
+      "columns": [
+        "c0 | 时期（年）",
+        "c1 | 湖面高程（米）",
+        "c2 | 最大深度（米）",
+        "c3 | 平均深度（米）",
+        "c4 | 湖水面积（平方公里）"
+      ],
+      "rows": [
+        [
+          "距今 1000",
+          "1229",
+          "22.5",
+          "10.24",
+          "234.5"
+        ],
+        [
+          "距今 1500",
+          "1227",
+          "20.0",
+          "9.22",
+          "189.6"
+        ],
+        [
+          "距今 2000",
+          "1228",
+          "21.5",
+          "9.64",
+          "216.3"
+        ],
+        [
+          "距今 3500",
+          "1227",
+          "20.0",
+          "9.22",
+          "189.6"
+        ],
+        [
+          "距今 4000",
+          "1228",
+          "21.5",
+          "9.64",
+          "216.3"
+        ],
+        [
+          "距今 5000",
+          "1227",
+          "20.0",
+          "9.22",
+          "189.6"
+        ],
+        [
+          "距今 8000",
+          "1253",
+          "46.5",
+          "22.34",
+          "391.2"
+        ],
+        [
+          "距今 9000",
+          "1250.5",
+          "44.0",
+          "21.52",
+          "333.6"
+        ],
+        [
+          "距今 10000",
+          "1247",
+          "40.5",
+          "19.45",
+          "320.4"
+        ],
+        [
+          "距今 11000",
+          "1245",
+          "38.5",
+          "18.06",
+          "311.6"
+        ]
+      ]
+    },
+    {
+      "id": "table-02",
+      "label": "表二",
+      "title": "表二 王墓山坡下Ⅰ区第3层标本陶质、陶色和纹饰统计表",
+      "pages": [
+        25
+      ],
+      "regions": [
+        {
+          "page": 25,
+          "bbox": [
+            162.4,
+            1015.0,
+            883.1,
+            485.5
+          ]
+        }
+      ],
+      "records": 9,
+      "issues": {
+        "inferred_cell_geometry": 1
+      },
+      "csv": "tables/table-02.csv",
+      "xlsx": "tables/table-02.xlsx",
+      "columns": [
+        "c0 | 纹饰\\陶质",
+        "c1 | 泥质 / 灰",
+        "c2 | 泥质 / 红（褐）",
+        "c3 | 泥质 / 橙",
+        "c4 | 夹砂 / 灰",
+        "c5 | 夹砂 / 褐",
+        "c6 | 合计",
+        "c7 | 百分比（%）"
+      ],
+      "rows": [
+        [
+          "绳纹（线纹）",
+          "",
+          "1",
+          "",
+          "",
+          "",
+          "1",
+          "10"
+        ],
+        [
+          "浅窝纹",
+          "",
+          "",
+          "",
+          "",
+          "1",
+          "1",
+          "10"
+        ],
+        [
+          "黑彩",
+          "",
+          "2",
+          "1",
+          "",
+          "",
+          "3",
+          "30"
+        ],
+        [
+          "红彩",
+          "1",
+          "",
+          "",
+          "",
+          "",
+          "1",
+          "10"
+        ],
+        [
+          "黑+红彩",
+          "",
+          "2",
+          "",
+          "",
+          "",
+          "2",
+          "20"
+        ],
+        [
+          "素面（压光）",
+          "1",
+          "",
+          "",
+          "1",
+          "",
+          "2",
+          "20"
+        ],
+        [
+          "合计",
+          "2",
+          "5",
+          "1",
+          "1",
+          "1",
+          "10",
+          "100"
+        ],
+        [
+          "百分比（%）",
+          "20",
+          "50",
+          "10",
+          "10",
+          "10",
+          "100",
+          "100"
+        ],
+        [
+          "百分比（%）",
+          "80",
+          "80",
+          "80",
+          "20",
+          "20",
+          "100",
+          "100"
+        ]
+      ]
+    },
+    {
+      "id": "table-03",
+      "label": "表三",
+      "title": "表三 王墓山坡下 IF1（包括 IH1）标本陶质、陶色和纹饰统计表",
+      "pages": [
+        38
+      ],
+      "regions": [
+        {
+          "page": 38,
+          "bbox": [
+            159.2,
+            1034.2,
+            883.9,
+            495.1
+          ]
+        }
+      ],
+      "records": 10,
+      "issues": {
+        "unreadable_cell": 1,
+        "inferred_cell_geometry": 1
+      },
+      "csv": "tables/table-03.csv",
+      "xlsx": "tables/table-03.xlsx",
+      "columns": [
+        "c0 | 纹饰\\陶质",
+        "c1 | 泥质 / 红（褐）",
+        "c2 | 夹砂 / 灰",
+        "c3 | 夹砂 / 褐",
+        "c4 | 合计",
+        "c5 | 百分比（%）"
+      ],
+      "rows": [
+        [
+          "绳纹（线纹）",
+          "",
+          "1",
+          "2",
+          "3",
+          "13.04"
+        ],
+        [
+          "绳+旋纹",
+          "1",
+          "",
+          "2",
+          "3",
+          "13.04"
+        ],
+        [
+          "绳+旋+堆纹",
+          "",
+          "",
+          "2",
+          "2",
+          "8.70"
+        ],
+        [
+          "绳+戳印+堆纹",
+          "",
+          "",
+          "1",
+          "1",
+          "4.35"
+        ],
+        [
+          "旋纹",
+          "",
+          "",
+          "2",
+          "2",
+          "8.70"
+        ],
+        [
+          "黑彩",
+          "10",
+          "",
+          "",
+          "10",
+          "43.48"
+        ],
+        [
+          "素面（压光）",
+          "1",
+          "",
+          "1",
+          "2",
+          "8.70"
+        ],
+        [
+          "合计",
+          "12",
+          "1",
+          "10",
+          "23",
+          "100"
+        ],
+        [
+          "百分比（%）",
+          "52.17",
+          "4.35",
+          "43.48",
+          "100",
+          "100"
+        ],
+        [
+          "百分比（%）",
+          "52.17",
+          "47.83",
+          "47.83",
+          "100",
+          "100"
+        ]
+      ]
+    },
+    {
+      "id": "table-04",
+      "label": "表四",
+      "title": "表四 王墓山坡下 IF4 标本陶质、陶色和纹饰统计表",
+      "pages": [
+        49
+      ],
+      "regions": [
+        {
+          "page": 49,
+          "bbox": [
+            160.8,
+            379.9,
+            879.9,
+            567.9
+          ]
+        }
+      ],
+      "records": 11,
+      "issues": {
+        "unreadable_cell": 1,
+        "inferred_cell_geometry": 1
+      },
+      "csv": "tables/table-04.csv",
+      "xlsx": "tables/table-04.xlsx",
+      "columns": [
+        "c0 | 纹饰\\陶质",
+        "c1 | 泥质 / 红（褐）",
+        "c2 | 夹砂 / 灰",
+        "c3 | 夹砂 / 褐",
+        "c4 | 合计",
+        "c5 | 百分比（%）"
+      ],
+      "rows": [
+        [
+          "绳纹（线纹）",
+          "1",
+          "",
+          "2",
+          "3",
+          "15.79"
+        ],
+        [
+          "绳+浅窝纹",
+          "",
+          "",
+          "1",
+          "1",
+          "5.26"
+        ],
+        [
+          "绳+堆纹",
+          "1",
+          "",
+          "1",
+          "2",
+          "10.53"
+        ],
+        [
+          "旋纹",
+          "",
+          "",
+          "1",
+          "1",
+          "5.26"
+        ],
+        [
+          "浅窝纹",
+          "",
+          "",
+          "1",
+          "1",
+          "5.26"
+        ],
+        [
+          "乳钉纹",
+          "1",
+          "",
+          "",
+          "1",
+          "5.26"
+        ],
+        [
+          "黑彩",
+          "7",
+          "",
+          "",
+          "7",
+          "36.84"
+        ],
+        [
+          "素面（压光）",
+          "2",
+          "1",
+          "",
+          "3",
+          "15.79"
+        ],
+        [
+          "合计",
+          "12",
+          "1",
+          "6",
+          "19",
+          "100"
+        ],
+        [
+          "百分比（%）",
+          "63.16",
+          "5.26",
+          "31.58",
+          "100",
+          "100"
+        ],
+        [
+          "百分比（%）",
+          "63.16",
+          "36.84",
+          "36.84",
+          "100",
+          "100"
+        ]
+      ]
+    },
+    {
+      "id": "table-05",
+      "label": "表五",
+      "title": "表五 王墓山坡下 IF5 标本陶质、陶色和纹饰统计表",
+      "pages": [
+        54
+      ],
+      "regions": [
+        {
+          "page": 54,
+          "bbox": [
+            153.6,
+            935.0,
+            881.5,
+            490.3
+          ]
+        }
+      ],
+      "records": 10,
+      "issues": {
+        "header_crossing": 3,
+        "table_geometry": 1
+      },
+      "csv": "tables/table-05.csv",
+      "xlsx": "tables/table-05.xlsx",
+      "columns": [
+        "c0 | 纹饰\\陶质",
+        "c1 | 泥质",
+        "c2 | 夹砂",
+        "c3 | 合计",
+        "c4 | 百分比（%）"
+      ],
+      "rows": [
+        [
+          "纹饰\\陶质",
+          "红（褐）",
+          "褐",
+          "合计",
+          "百分比（%）"
+        ],
+        [
+          "绳纹（线纹）",
+          "",
+          "4",
+          "4",
+          "26.67"
+        ],
+        [
+          "绳+旋纹",
+          "1",
+          "",
+          "1",
+          "6.67"
+        ],
+        [
+          "绳+堆纹",
+          "",
+          "1",
+          "1",
+          "6.67"
+        ],
+        [
+          "绳+浅窝纹",
+          "1",
+          "1",
+          "2",
+          "13.33"
+        ],
+        [
+          "绳+指甲纹",
+          "",
+          "1",
+          "1",
+          "6.67"
+        ],
+        [
+          "堆纹",
+          "",
+          "1",
+          "1",
+          "6.67"
+        ],
+        [
+          "黑彩",
+          "5",
+          "",
+          "5",
+          "33.33"
+        ],
+        [
+          "合计",
+          "7",
+          "8",
+          "15",
+          "100"
+        ],
+        [
+          "百分比（%）",
+          "46.67",
+          "53.33",
+          "100",
+          "100"
+        ]
+      ]
+    },
+    {
+      "id": "table-06",
+      "label": "表六",
+      "title": "表六 王墓山坡下 IF6 标本陶质、陶色和纹饰统计表",
+      "pages": [
+        59
+      ],
+      "regions": [
+        {
+          "page": 59,
+          "bbox": [
+            167.2,
+            772.6,
+            882.3,
+            655.0
+          ]
+        }
+      ],
+      "records": 13,
+      "issues": {
+        "inferred_cell_geometry": 1
+      },
+      "csv": "tables/table-06.csv",
+      "xlsx": "tables/table-06.xlsx",
+      "columns": [
+        "c0 | 纹饰\\陶质",
+        "c1 | 泥质 / 红（褐）",
+        "c2 | 夹砂 / 灰",
+        "c3 | 夹砂 / 褐",
+        "c4 | 合计",
+        "c5 | 百分比（%）"
+      ],
+      "rows": [
+        [
+          "绳纹（线纹）",
+          "2",
+          "",
+          "",
+          "2",
+          "9.09"
+        ],
+        [
+          "绳+堆纹",
+          "",
+          "",
+          "1",
+          "1",
+          "4.55"
+        ],
+        [
+          "绳+浅窝纹",
+          "",
+          "1",
+          "1",
+          "2",
+          "9.09"
+        ],
+        [
+          "绳+旋+指甲纹",
+          "",
+          "",
+          "1",
+          "1",
+          "4.55"
+        ],
+        [
+          "旋+堆纹",
+          "",
+          "1",
+          "2",
+          "3",
+          "13.64"
+        ],
+        [
+          "旋+指甲纹",
+          "",
+          "",
+          "1",
+          "1",
+          "4.55"
+        ],
+        [
+          "指甲纹",
+          "",
+          "2",
+          "1",
+          "3",
+          "13.64"
+        ],
+        [
+          "旋纹",
+          "",
+          "",
+          "1",
+          "1",
+          "4.55"
+        ],
+        [
+          "黑彩",
+          "6",
+          "",
+          "",
+          "6",
+          "27.27"
+        ],
+        [
+          "素面（压光）",
+          "",
+          "2",
+          "",
+          "2",
+          "9.09"
+        ],
+        [
+          "合计",
+          "8",
+          "6",
+          "8",
+          "22",
+          "100"
+        ],
+        [
+          "百分比（%）",
+          "36.36",
+          "27.27",
+          "36.36",
+          "100",
+          "100"
+        ],
+        [
+          "百分比（%）",
+          "36.36",
+          "63.63",
+          "63.63",
+          "100",
+          "100"
+        ]
+      ]
+    },
+    {
+      "id": "table-07",
+      "label": "表七",
+      "title": "表七 王墓山坡下 IF11 标本陶质、陶色和纹饰统计表",
+      "pages": [
+        79
+      ],
+      "regions": [
+        {
+          "page": 79,
+          "bbox": [
+            164.8,
+            453.5,
+            884.7,
+            530.3
+          ]
+        }
+      ],
+      "records": 10,
+      "issues": {},
+      "csv": "tables/table-07.csv",
+      "xlsx": "tables/table-07.xlsx",
+      "columns": [
+        "c0 | 纹饰\\n陶质",
+        "c1 | 泥质 / 灰",
+        "c2 | 泥质 / 红（褐）",
+        "c3 | 夹砂 / 灰",
+        "c4 | 夹砂 / 褐",
+        "c5 | 合计",
+        "c6 | 百分比（%）"
+      ],
+      "rows": [
+        [
+          "绳纹（线纹）",
+          "",
+          "1",
+          "",
+          "3",
+          "4",
+          "25.00"
+        ],
+        [
+          "绳+堆纹",
+          "",
+          "",
+          "1",
+          "",
+          "1",
+          "6.25"
+        ],
+        [
+          "绳+浅窝纹",
+          "",
+          "1",
+          "",
+          "3",
+          "4",
+          "25.00"
+        ],
+        [
+          "绳+指甲纹",
+          "",
+          "",
+          "",
+          "1",
+          "1",
+          "6.25"
+        ],
+        [
+          "旋+乳钉纹",
+          "",
+          "2",
+          "",
+          "",
+          "2",
+          "12.50"
+        ],
+        [
+          "黑彩",
+          "",
+          "1",
+          "",
+          "",
+          "1",
+          "6.25"
+        ],
+        [
+          "素面（压光）",
+          "1",
+          "1",
+          "",
+          "1",
+          "3",
+          "18.75"
+        ],
+        [
+          "合计",
+          "1",
+          "6",
+          "1",
+          "8",
+          "16",
+          "100"
+        ],
+        [
+          "百分比（%）",
+          "6.25",
+          "37.50",
+          "6.25",
+          "50.00",
+          "100",
+          "100"
+        ],
+        [
+          "百分比（%）",
+          "43.75",
+          "43.75",
+          "56.25",
+          "56.25",
+          "100",
+          "100"
+        ]
+      ]
+    },
+    {
+      "id": "table-08",
+      "label": "表八",
+      "title": "表八 王墓山坡下 IF12 标本陶质、陶色和纹饰统计表",
+      "pages": [
+        87
+      ],
+      "regions": [
+        {
+          "page": 87,
+          "bbox": [
+            144.8,
+            772.6,
+            926.2,
+            612.7
+          ]
+        }
+      ],
+      "records": 12,
+      "issues": {
+        "inferred_cell_geometry": 1
+      },
+      "csv": "tables/table-08.csv",
+      "xlsx": "tables/table-08.xlsx",
+      "columns": [
+        "c0 | 纹饰\\陶质",
+        "c1 | 泥质 / 灰",
+        "c2 | 泥质 / 红（褐）",
+        "c3 | 夹砂 / 灰",
+        "c4 | 夹砂 / 褐",
+        "c5 | 合计",
+        "c6 | 百分比（%）"
+      ],
+      "rows": [
+        [
+          "绳纹（线纹）",
+          "",
+          "",
+          "5",
+          "5",
+          "10",
+          "30.30"
+        ],
+        [
+          "绳+旋纹",
+          "",
+          "",
+          "",
+          "2",
+          "2",
+          "6.06"
+        ],
+        [
+          "绳+旋+堆纹",
+          "",
+          "",
+          "",
+          "1",
+          "1",
+          "3.03"
+        ],
+        [
+          "绳+旋+指甲纹",
+          "",
+          "",
+          "1",
+          "",
+          "1",
+          "3.03"
+        ],
+        [
+          "绳+浅窝纹",
+          "",
+          "",
+          "2",
+          "",
+          "2",
+          "6.06"
+        ],
+        [
+          "旋+指甲纹",
+          "",
+          "",
+          "2",
+          "",
+          "2",
+          "6.06"
+        ],
+        [
+          "指甲纹",
+          "",
+          "",
+          "",
+          "1",
+          "1",
+          "3.03"
+        ],
+        [
+          "黑彩",
+          "3",
+          "7",
+          "",
+          "",
+          "10",
+          "30.30"
+        ],
+        [
+          "素面（压光）",
+          "",
+          "2",
+          "2",
+          "",
+          "4",
+          "12.12"
+        ],
+        [
+          "合计",
+          "3",
+          "9",
+          "12",
+          "9",
+          "33",
+          "100"
+        ],
+        [
+          "百分比（%）",
+          "9.09",
+          "27.27",
+          "36.36",
+          "27.27",
+          "100",
+          "100"
+        ],
+        [
+          "百分比（%）",
+          "36.36",
+          "36.36",
+          "63.64",
+          "63.64",
+          "100",
+          "100"
+        ]
+      ]
+    },
+    {
+      "id": "table-09",
+      "label": "表九",
+      "title": "表九 王墓山坡下 IF13（包括 IH15）标本陶质、陶色和纹饰统计表",
+      "pages": [
+        96
+      ],
+      "regions": [
+        {
+          "page": 96,
+          "bbox": [
+            163.2,
+            239.1,
+            879.1,
+            632.7
+          ]
+        }
+      ],
+      "records": 10,
+      "issues": {
+        "unreadable_cell": 1,
+        "inferred_cell_geometry": 1
+      },
+      "csv": "tables/table-09.csv",
+      "xlsx": "tables/table-09.xlsx",
+      "columns": [
+        "c0 | 纹饰\\陶质",
+        "c1 | 泥质 / 灰",
+        "c2 | 泥质 / 红（褐）",
+        "c3 | 夹砂 / 灰",
+        "c4 | 夹砂 / 褐",
+        "c5 | 合计",
+        "c6 | 百分比（%）"
+      ],
+      "rows": [
+        [
+          "绳纹（线纹）",
+          "",
+          "3",
+          "",
+          "7",
+          "10",
+          "30.30"
+        ],
+        [
+          "绳纹+堆纹",
+          "",
+          "",
+          "",
+          "1",
+          "1",
+          "3.03"
+        ],
+        [
+          "绳+旋+堆纹",
+          "",
+          "",
+          "",
+          "1",
+          "1",
+          "3.03"
+        ],
+        [
+          "旋+指甲纹",
+          "",
+          "",
+          "",
+          "1",
+          "1",
+          "3.03"
+        ],
+        [
+          "旋纹",
+          "",
+          "",
+          "",
+          "3",
+          "3",
+          "9.09"
+        ],
+        [
+          "黑彩",
+          "1",
+          "10",
+          "",
+          "",
+          "11",
+          "33.33"
+        ],
+        [
+          "素面（压光）",
+          "1",
+          "",
+          "1",
+          "4",
+          "6",
+          "18.18"
+        ],
+        [
+          "合计",
+          "2",
+          "13",
+          "1",
+          "17",
+          "33",
+          "100"
+        ],
+        [
+          "百分比（%）",
+          "6.06",
+          "39.39",
+          "3.03",
+          "51.52",
+          "100",
+          "100"
+        ],
+        [
+          "百分比（%）",
+          "45.45",
+          "45.45",
+          "54.55",
+          "54.55",
+          "100",
+          "100"
+        ]
+      ]
+    },
+    {
+      "id": "table-10",
+      "label": "表一〇",
+      "title": "表一〇 王墓山坡下标本陶质、陶色和纹饰统计总表",
+      "pages": [
+        131
+      ],
+      "regions": [
+        {
+          "page": 131,
+          "bbox": [
+            134.4,
+            501.5,
+            927.8,
+            1027.0
+          ]
+        }
+      ],
+      "records": 25,
+      "issues": {
+        "unreadable_cell": 1,
+        "inferred_cell_geometry": 1
+      },
+      "csv": "tables/table-10.csv",
+      "xlsx": "tables/table-10.xlsx",
+      "columns": [
+        "c0 | 陶质\\n陶色\\n纹饰",
+        "c1 | 泥质 / 灰",
+        "c2 | 泥质 / 红（褐）",
+        "c3 | 泥质 / 橙",
+        "c4 | 夹砂 / 灰",
+        "c5 | 夹砂 / 褐",
+        "c6 | 合计",
+        "c7 | 百分比\\n(%)"
+      ],
+      "rows": [
+        [
+          "绳纹（线纹）",
+          "",
+          "18",
+          "",
+          "9",
+          "37",
+          "64",
+          "21.55"
+        ],
+        [
+          "绳+旋纹",
+          "",
+          "2",
+          "",
+          "",
+          "7",
+          "9",
+          "3.03"
+        ],
+        [
+          "绳+旋+堆纹",
+          "",
+          "",
+          "",
+          "",
+          "7",
+          "7",
+          "2.36"
+        ],
+        [
+          "绳+旋+指甲纹",
+          "",
+          "",
+          "",
+          "1",
+          "1",
+          "2",
+          "0.67"
+        ],
+        [
+          "绳+旋+浅窝纹",
+          "",
+          "",
+          "",
+          "",
+          "1",
+          "1",
+          "0.34"
+        ],
+        [
+          "绳+指甲纹",
+          "",
+          "",
+          "",
+          "",
+          "3",
+          "3",
+          "1.01"
+        ],
+        [
+          "绳+堆纹",
+          "",
+          "1",
+          "",
+          "1",
+          "8",
+          "10",
+          "3.37"
+        ],
+        [
+          "绳+戳+堆纹",
+          "",
+          "",
+          "",
+          "",
+          "1",
+          "1",
+          "0.34"
+        ],
+        [
+          "绳+浅窝纹",
+          "",
+          "3",
+          "",
+          "3",
+          "12",
+          "18",
+          "6.06"
+        ],
+        [
+          "旋+堆纹",
+          "",
+          "",
+          "",
+          "1",
+          "3",
+          "4",
+          "1.35"
+        ],
+        [
+          "旋+指甲纹",
+          "",
+          "",
+          "",
+          "2",
+          "2",
+          "4",
+          "1.35"
+        ],
+        [
+          "旋+乳钉纹",
+          "",
+          "2",
+          "",
+          "",
+          "1",
+          "3",
+          "1.01"
+        ],
+        [
+          "旋+刻划纹",
+          "",
+          "",
+          "",
+          "",
+          "1",
+          "1",
+          "0.34"
+        ],
+        [
+          "旋纹",
+          "",
+          "",
+          "",
+          "",
+          "11",
+          "11",
+          "3.70"
+        ],
+        [
+          "堆纹",
+          "",
+          "",
+          "",
+          "",
+          "3",
+          "3",
+          "1.01"
+        ],
+        [
+          "浅窝纹",
+          "",
+          "",
+          "",
+          "",
+          "5",
+          "5",
+          "1.68"
+        ],
+        [
+          "指甲纹",
+          "",
+          "",
+          "",
+          "3",
+          "3",
+          "6",
+          "2.02"
+        ],
+        [
+          "乳钉纹",
+          "",
+          "2",
+          "",
+          "",
+          "1",
+          "3",
+          "1.01"
+        ],
+        [
+          "黑彩",
+          "7",
+          "83",
+          "2",
+          "",
+          "1",
+          "93",
+          "31.31"
+        ],
+        [
+          "红彩",
+          "1",
+          "",
+          "",
+          "",
+          "",
+          "1",
+          "0.34"
+        ],
+        [
+          "黑+红彩",
+          "",
+          "5",
+          "1",
+          "",
+          "",
+          "6",
+          "2.02"
+        ],
+        [
+          "素面（压光）",
+          "4",
+          "16",
+          "",
+          "8",
+          "14",
+          "42",
+          "14.14"
+        ],
+        [
+          "合计",
+          "12",
+          "132",
+          "3",
+          "28",
+          "122",
+          "297",
+          "100"
+        ],
+        [
+          "百分比（%）",
+          "4.04",
+          "44.44",
+          "1.01",
+          "9.43",
+          "41.08",
+          "100",
+          "100"
+        ],
+        [
+          "百分比（%）",
+          "49.49",
+          "49.49",
+          "49.49",
+          "50.51",
+          "50.51",
+          "100",
+          "100"
+        ]
+      ]
+    },
+    {
+      "id": "table-11",
+      "label": "表一一",
+      "title": "表—— 王墓山坡下标本器类统计总表",
+      "pages": [
+        132
+      ],
+      "regions": [
+        {
+          "page": 132,
+          "bbox": [
+            139.2,
+            247.9,
+            923.0,
+            1108.5
+          ]
+        }
+      ],
+      "records": 25,
+      "issues": {
+        "table_geometry": 1,
+        "band_row_mismatch": 1
+      },
+      "csv": "tables/table-11.csv",
+      "xlsx": "tables/table-11.xlsx",
+      "columns": [
+        "c0 | 陶质 陶色 器类",
+        "c1 | 泥质 / 灰",
+        "c2 | 泥质 / 红（褐）",
+        "c3 | 泥质 / 橙",
+        "c4 | 夹砂 / 灰",
+        "c5 | 夹砂 / 褐",
+        "c6 | 合计",
+        "c7 | 百分比 （%）"
+      ],
+      "rows": [
+        [
+          "钵",
+          "8",
+          "70",
+          "2",
+          "1",
+          "1",
+          "82",
+          "27.61"
+        ],
+        [
+          "中口罐",
+          "",
+          "",
+          "",
+          "4",
+          "55",
+          "59",
+          "19.87"
+        ],
+        [
+          "大口瓮",
+          "",
+          "10",
+          "",
+          "6",
+          "16",
+          "32",
+          "10.77"
+        ],
+        [
+          "盆",
+          "1",
+          "26",
+          "1",
+          "",
+          "4",
+          "32",
+          "10.77"
+        ],
+        [
+          "器盖",
+          "",
+          "1",
+          "",
+          "10",
+          "14",
+          "25",
+          "8.42"
+        ],
+        [
+          "小口尖底瓶",
+          "",
+          "14",
+          "",
+          "",
+          "4",
+          "18",
+          "6.06"
+        ],
+        [
+          "火种炉",
+          "",
+          "1",
+          "",
+          "2",
+          "15",
+          "18",
+          "6.06"
+        ],
+        [
+          "大口罐",
+          "",
+          "4",
+          "",
+          "",
+          "2",
+          "6",
+          "2.02"
+        ],
+        [
+          "罐底",
+          "",
+          "1",
+          "",
+          "1",
+          "4",
+          "6",
+          "2.02"
+        ],
+        [
+          "刀",
+          "1",
+          "1",
+          "",
+          "",
+          "3",
+          "5",
+          "1.68"
+        ],
+        [
+          "杯",
+          "",
+          "",
+          "",
+          "1",
+          "2",
+          "3",
+          "1.01"
+        ],
+        [
+          "纺轮",
+          "1",
+          "1",
+          "",
+          "",
+          "",
+          "2",
+          "0.67"
+        ],
+        [
+          "带流罐",
+          "",
+          "",
+          "",
+          "",
+          "1",
+          "1",
+          "0.34"
+        ],
+        [
+          "四耳罐",
+          "",
+          "1",
+          "",
+          "",
+          "",
+          "1",
+          "0.34"
+        ],
+        [
+          "小口瓮",
+          "",
+          "",
+          "",
+          "",
+          "1",
+          "1",
+          "0.34"
+        ],
+        [
+          "小口平底瓶",
+          "",
+          "1",
+          "",
+          "",
+          "",
+          "1",
+          "0.34"
+        ],
+        [
+          "尖底缸形器",
+          "",
+          "",
+          "",
+          "1",
+          "",
+          "1",
+          "0.34"
+        ],
+        [
+          "小球",
+          "1",
+          "",
+          "",
+          "",
+          "",
+          "1",
+          "0.34"
+        ],
+        [
+          "小罐",
+          "",
+          "",
+          "",
+          "1",
+          "",
+          "1",
+          "0.34"
+        ],
+        [
+          "小棒",
+          "",
+          "",
+          "",
+          "1",
+          "",
+          "1",
+          "0.34"
+        ],
+        [
+          "板形器",
+          "",
+          "",
+          "",
+          "1",
+          "",
+          "1",
+          "0.34"
+        ],
+        [
+          "彩陶片",
+          "",
+          "1",
+          "",
+          "",
+          "",
+          "1",
+          "0.34"
+        ],
+        [
+          "合计",
+          "12",
+          "132",
+          "3",
+          "28",
+          "122",
+          "297",
+          "100"
+        ],
+        [
+          "百分比（%）",
+          "4.04",
+          "44.44",
+          "1.01",
+          "9.43",
+          "41.08",
+          "100",
+          "100"
+        ],
+        [
+          "百分比（%）",
+          "49.49",
+          "49.49",
+          "49.49",
+          "50.51",
+          "50.51",
+          "100",
+          "100"
+        ]
+      ]
+    },
+    {
+      "id": "table-12",
+      "label": "表一二",
+      "title": "表一二 王墓山坡下典型地层单位陶器型式组合 $ ^{①} $\n器类单位体中口罐盆小口尖底瓶\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B C\n\nIF1\nIBa Bb Aa Ab Ac B A B",
+      "pages": [
+        145
+      ],
+      "regions": [
+        {
+          "page": 145,
+          "bbox": [
+            156.0,
+            231.9,
+            904.6,
+            1106.1
+          ]
+        }
+      ],
+      "records": 24,
+      "issues": {
+        "table_geometry": 1
+      },
+      "csv": "tables/table-12.csv",
+      "xlsx": "tables/table-12.xlsx",
+      "columns": [
+        "c0 | 列1",
+        "c1 | 列2",
+        "c2 | 列3",
+        "c3 | 列4",
+        "c4 | 列5",
+        "c5 | 列6",
+        "c6 | 列7",
+        "c7 | 列8",
+        "c8 | 列9",
+        "c9 | 列10",
+        "c10 | 列11"
+      ],
+      "rows": [
+        [
+          "IF17",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "I",
+          "",
+          "",
+          "I"
+        ],
+        [
+          "IF17 堆积",
+          "",
+          "",
+          "",
+          "I",
+          "",
+          "✓",
+          "",
+          "I",
+          "",
+          ""
+        ],
+        [
+          "IF11",
+          "I",
+          "",
+          "II",
+          "$ II_{2} $",
+          "",
+          "",
+          "",
+          "I",
+          "",
+          "I"
+        ],
+        [
+          "IF2",
+          "",
+          "",
+          "$ II_{2} $",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "IF4",
+          "II",
+          "",
+          "$ II_{2} $",
+          "",
+          "",
+          "",
+          "II",
+          "",
+          "✓ $ _{2} $",
+          ""
+        ],
+        [
+          "IF5",
+          "",
+          "✓ $ _{2} $",
+          "$ II_{3} $",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "II"
+        ],
+        [
+          "IF6",
+          "II",
+          "✓",
+          "$ II_{5} $",
+          "",
+          "✓",
+          "",
+          "II",
+          "",
+          "",
+          ""
+        ],
+        [
+          "IF12",
+          "$ II_{2} $",
+          "",
+          "$ II_{4} $",
+          "$ II_{2} $",
+          "✓ $ _{2} $",
+          "",
+          "II",
+          "II",
+          "✓",
+          ""
+        ],
+        [
+          "IF13",
+          "",
+          "✓",
+          "$ II_{5} $",
+          "",
+          "✓",
+          "",
+          "",
+          "",
+          "",
+          "$ II_{2} $"
+        ],
+        [
+          "IF13 堆积",
+          "",
+          "",
+          "",
+          "",
+          "✓",
+          "",
+          "",
+          "",
+          "✓",
+          "II"
+        ],
+        [
+          "IF14",
+          "",
+          "",
+          "$ II_{2} $",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "IF16",
+          "",
+          "",
+          "II",
+          "",
+          "",
+          "",
+          "II",
+          "",
+          "",
+          "II"
+        ],
+        [
+          "IF18",
+          "",
+          "",
+          "II",
+          "II",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "IF20",
+          "",
+          "",
+          "II",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "✓",
+          ""
+        ],
+        [
+          "IH26",
+          "II",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "II"
+        ],
+        [
+          "IF2",
+          "II、III",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "IH32",
+          "III",
+          "✓",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "器类单位",
+          "钵",
+          "钵",
+          "中口罐",
+          "中口罐",
+          "中口罐",
+          "中口罐",
+          "盆",
+          "盆",
+          "盆",
+          "小口尖底瓶"
+        ],
+        [
+          "器类单位",
+          "Ba",
+          "Bb",
+          "Aa",
+          "Ab",
+          "Ac",
+          "B",
+          "A",
+          "B",
+          "C",
+          "小口尖底瓶"
+        ],
+        [
+          "IF1",
+          "",
+          "",
+          "I",
+          "",
+          "",
+          "$ \\sqrt{2} $",
+          "$ I_{2} $",
+          "I",
+          "",
+          "I"
+        ],
+        [
+          "IH1",
+          "",
+          "",
+          "$ I_{2} $",
+          "",
+          "",
+          "",
+          "$ I_{4} $",
+          "",
+          "",
+          ""
+        ],
+        [
+          "IF3",
+          "",
+          "",
+          "",
+          "I",
+          "",
+          "✓",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "IF8",
+          "$ I_{3} $",
+          "",
+          "$ I_{2} $",
+          "",
+          "",
+          "✓",
+          "I",
+          "I",
+          "",
+          ""
+        ],
+        [
+          "IF10",
+          "",
+          "",
+          "",
+          "I",
+          "",
+          "",
+          "I",
+          "",
+          "",
+          ""
+        ]
+      ]
+    },
+    {
+      "id": "table-13",
+      "label": "表一三",
+      "title": "表一三 王墓山坡中 G1 陶片统计表",
+      "pages": [
+        160
+      ],
+      "regions": [
+        {
+          "page": 160,
+          "bbox": [
+            140.0,
+            1082.9,
+            924.6,
+            411.9
+          ]
+        }
+      ],
+      "records": 8,
+      "issues": {
+        "unreadable_cell": 1,
+        "inferred_cell_geometry": 1
+      },
+      "csv": "tables/table-13.csv",
+      "xlsx": "tables/table-13.xlsx",
+      "columns": [
+        "c0 | 纹饰\\陶质",
+        "c1 | 泥质 / 灰",
+        "c2 | 泥质 / 褐（红）",
+        "c3 | 泥质 / 橙黄",
+        "c4 | 泥质 / 黑",
+        "c5 | 夹砂 / 灰",
+        "c6 | 夹砂 / 褐",
+        "c7 | 砂质 / 灰",
+        "c8 | 砂质 / 褐",
+        "c9 | 合计",
+        "c10 | 百分比（%）"
+      ],
+      "rows": [
+        [
+          "绳纹（线纹）",
+          "",
+          "",
+          "",
+          "",
+          "178",
+          "15",
+          "18",
+          "22",
+          "233",
+          "32.14"
+        ],
+        [
+          "堆纹",
+          "",
+          "",
+          "",
+          "",
+          "1",
+          "",
+          "",
+          "",
+          "1",
+          "0.14"
+        ],
+        [
+          "指甲纹",
+          "",
+          "",
+          "",
+          "",
+          "2",
+          "",
+          "",
+          "",
+          "2",
+          "0.28"
+        ],
+        [
+          "彩陶",
+          "1",
+          "46",
+          "6",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "53",
+          "7.31"
+        ],
+        [
+          "素面（压光）",
+          "194",
+          "61",
+          "20",
+          "35",
+          "94",
+          "12",
+          "8",
+          "12",
+          "436",
+          "60.14"
+        ],
+        [
+          "合计",
+          "195",
+          "107",
+          "26",
+          "35",
+          "275",
+          "27",
+          "26",
+          "34",
+          "725",
+          "100"
+        ],
+        [
+          "百分比（%）",
+          "26.90",
+          "14.76",
+          "3.59",
+          "4.83",
+          "37.93",
+          "3.72",
+          "3.59",
+          "4.69",
+          "100",
+          "100"
+        ],
+        [
+          "百分比（%）",
+          "50.08",
+          "50.08",
+          "50.08",
+          "50.08",
+          "41.65",
+          "41.65",
+          "8.28",
+          "8.28",
+          "100",
+          "100"
+        ]
+      ]
+    },
+    {
+      "id": "table-14",
+      "label": "表一四",
+      "title": "表一四 王慕山坡中标本陶质、陶色和纹饰统计总表",
+      "pages": [
+        169
+      ],
+      "regions": [
+        {
+          "page": 169,
+          "bbox": [
+            149.6,
+            926.2,
+            924.6,
+            536.7
+          ]
+        }
+      ],
+      "records": 9,
+      "issues": {
+        "table_geometry": 1
+      },
+      "csv": "tables/table-14.csv",
+      "xlsx": "tables/table-14.xlsx",
+      "columns": [
+        "c0 | 陶质 陶色 纹饰",
+        "c1 | 泥质 / 灰",
+        "c2 | 泥质 / 褐（红）",
+        "c3 | 夹砂 / 灰",
+        "c4 | 夹砂 / 褐",
+        "c5 | 夹砂 / 黑皮灰",
+        "c6 | 夹砂 / 黑",
+        "c7 | 砂质 / 灰",
+        "c8 | 合计",
+        "c9 | 百分比 （%）"
+      ],
+      "rows": [
+        [
+          "绳纹（线纹）",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "8",
+          "8",
+          "25.00"
+        ],
+        [
+          "黑彩",
+          "",
+          "",
+          "",
+          "1",
+          "",
+          "",
+          "",
+          "1",
+          "3.13"
+        ],
+        [
+          "黑+红彩",
+          "",
+          "1",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "1",
+          "3.13"
+        ],
+        [
+          "黑+紫彩",
+          "",
+          "1",
+          "",
+          "1",
+          "",
+          "",
+          "",
+          "2",
+          "6.25"
+        ],
+        [
+          "红褐彩",
+          "",
+          "1",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "1",
+          "3.13"
+        ],
+        [
+          "素面（压光）",
+          "8",
+          "2",
+          "4",
+          "2",
+          "1",
+          "1",
+          "1",
+          "19",
+          "59.38"
+        ],
+        [
+          "合计",
+          "8",
+          "5",
+          "4",
+          "4",
+          "1",
+          "1",
+          "9",
+          "32",
+          "100"
+        ],
+        [
+          "百分比（%）",
+          "25.00",
+          "15.63",
+          "12.50",
+          "12.50",
+          "3.13",
+          "3.13",
+          "28.13",
+          "100",
+          "100"
+        ],
+        [
+          "百分比（%）",
+          "40.63",
+          "40.63",
+          "31.26",
+          "31.26",
+          "31.26",
+          "31.26",
+          "28.13",
+          "100",
+          "100"
+        ]
+      ]
+    },
+    {
+      "id": "table-15",
+      "label": "表一五",
+      "title": "表一五 王墓山坡中标本器类统计总表",
+      "pages": [
+        170
+      ],
+      "regions": [
+        {
+          "page": 170,
+          "bbox": [
+            144.0,
+            245.5,
+            924.6,
+            642.2
+          ]
+        }
+      ],
+      "records": 13,
+      "issues": {
+        "table_geometry": 1
+      },
+      "csv": "tables/table-15.csv",
+      "xlsx": "tables/table-15.xlsx",
+      "columns": [
+        "c0 | 陶质\\n陶色\\n纹饰",
+        "c1 | 泥 质 / 灰",
+        "c2 | 泥 质 / 褐 (红)",
+        "c3 | 夹 砂 / 灰",
+        "c4 | 夹 砂 / 褐",
+        "c5 | 夹 砂 / 黑皮灰",
+        "c6 | 夹 砂 / 黑",
+        "c7 | 砂质 / 灰",
+        "c8 | 合计",
+        "c9 | 百分比\\n(%)"
+      ],
+      "rows": [
+        [
+          "钵",
+          "6",
+          "2",
+          "2",
+          "",
+          "",
+          "",
+          "1",
+          "11",
+          "34.38"
+        ],
+        [
+          "小口双耳罐",
+          "1",
+          "2",
+          "",
+          "2",
+          "",
+          "",
+          "",
+          "5",
+          "15.63"
+        ],
+        [
+          "简形罐",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "5",
+          "5",
+          "15.63"
+        ],
+        [
+          "绳纹罐",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "3",
+          "3",
+          "9.38"
+        ],
+        [
+          "环",
+          "1",
+          "",
+          "",
+          "",
+          "",
+          "1",
+          "",
+          "2",
+          "6.25"
+        ],
+        [
+          "纺轮",
+          "",
+          "",
+          "",
+          "2",
+          "",
+          "",
+          "",
+          "2",
+          "6.25"
+        ],
+        [
+          "素面罐",
+          "",
+          "",
+          "1",
+          "",
+          "",
+          "",
+          "",
+          "1",
+          "3.13"
+        ],
+        [
+          "豆",
+          "",
+          "",
+          "",
+          "",
+          "1",
+          "",
+          "",
+          "1",
+          "3.13"
+        ],
+        [
+          "瓶",
+          "",
+          "",
+          "1",
+          "",
+          "",
+          "",
+          "",
+          "1",
+          "3.13"
+        ],
+        [
+          "器盖",
+          "",
+          "1",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "1",
+          "3.13"
+        ],
+        [
+          "合计",
+          "8",
+          "5",
+          "4",
+          "4",
+          "1",
+          "1",
+          "9",
+          "32",
+          "100"
+        ],
+        [
+          "百分比 (% )",
+          "25",
+          "15.63",
+          "12.5",
+          "12.5",
+          "3.13",
+          "3.13",
+          "28.13",
+          "100",
+          "100"
+        ],
+        [
+          "百分比 (% )",
+          "40.63",
+          "40.63",
+          "31.26",
+          "31.26",
+          "31.26",
+          "31.26",
+          "28.13",
+          "100",
+          "100"
+        ]
+      ]
+    },
+    {
+      "id": "table-16",
+      "label": "表一七",
+      "title": "表一七 红台坡下标本器类统计总表",
+      "pages": [
+        178
+      ],
+      "regions": [
+        {
+          "page": 178,
+          "bbox": [
+            114.4,
+            704.6,
+            924.6,
+            319.1
+          ]
+        }
+      ],
+      "records": 5,
+      "issues": {
+        "inferred_cell_geometry": 1
+      },
+      "csv": "tables/table-16.csv",
+      "xlsx": "tables/table-16.xlsx",
+      "columns": [
+        "c0 | 陶质 陶色 纹饰",
+        "c1 | 泥质红陶",
+        "c2 | 夹砂褐陶",
+        "c3 | 砂质褐陶",
+        "c4 | 合计",
+        "c5 | 百分比（%）"
+      ],
+      "rows": [
+        [
+          "钵",
+          "3",
+          "",
+          "",
+          "3",
+          "17.65"
+        ],
+        [
+          "釜（罐）",
+          "",
+          "1",
+          "11",
+          "12",
+          "70.59"
+        ],
+        [
+          "鼎足",
+          "",
+          "",
+          "2",
+          "2",
+          "11.76"
+        ],
+        [
+          "合计",
+          "3",
+          "1",
+          "13",
+          "17",
+          "100"
+        ],
+        [
+          "百分比（%）",
+          "17.65",
+          "5.88",
+          "76.47",
+          "100",
+          "100"
+        ]
+      ]
+    },
+    {
+      "id": "table-17",
+      "label": "表一六",
+      "title": "表一六 红台坡下标本陶质、陶色和纹饰统计总表",
+      "pages": [
+        178
+      ],
+      "regions": [
+        {
+          "page": 178,
+          "bbox": [
+            112.8,
+            238.3,
+            922.2,
+            359.9
+          ]
+        }
+      ],
+      "records": 6,
+      "issues": {},
+      "csv": "tables/table-17.csv",
+      "xlsx": "tables/table-17.xlsx",
+      "columns": [
+        "c0 | 陶质\\n陶色\\n纹饰",
+        "c1 | 泥质红陶",
+        "c2 | 夹砂褐陶",
+        "c3 | 砂质褐陶",
+        "c4 | 合计",
+        "c5 | 百分比（%）"
+      ],
+      "rows": [
+        [
+          "绳纹（线纹）",
+          "",
+          "",
+          "6",
+          "6",
+          "35.29"
+        ],
+        [
+          "锥刺纹",
+          "",
+          "",
+          "1",
+          "1",
+          "5.88"
+        ],
+        [
+          "指甲纹",
+          "",
+          "",
+          "1",
+          "1",
+          "5.88"
+        ],
+        [
+          "素面（压光）",
+          "3",
+          "1",
+          "5",
+          "9",
+          "52.94"
+        ],
+        [
+          "合计",
+          "3",
+          "1",
+          "13",
+          "17",
+          "100"
+        ],
+        [
+          "百分比（%）",
+          "17.65",
+          "5.88",
+          "76.47",
+          "100",
+          "100"
+        ]
+      ]
+    },
+    {
+      "id": "table-18",
+      "label": "表一八",
+      "title": "表一八 红台坡上 G1 标本陶质、陶色和纹饰统计表",
+      "pages": [
+        201
+      ],
+      "regions": [
+        {
+          "page": 201,
+          "bbox": [
+            144.8,
+            890.2,
+            928.6,
+            587.1
+          ]
+        }
+      ],
+      "records": 13,
+      "issues": {
+        "unreadable_cell": 1,
+        "inferred_cell_geometry": 1
+      },
+      "csv": "tables/table-18.csv",
+      "xlsx": "tables/table-18.xlsx",
+      "columns": [
+        "c0 | 纹饰\\n陶质",
+        "c1 | 泥质 / 灰色",
+        "c2 | 泥质 / 灰",
+        "c3 | 泥质 / 褐（红）",
+        "c4 | 夹砂 / 橙黄",
+        "c5 | 砂质 / 褐",
+        "c6 | 合计 / 褐",
+        "c7 | 百分比 (%)"
+      ],
+      "rows": [
+        [
+          "绳纹（线纹）",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "5",
+          "17.86"
+        ],
+        [
+          "绳+指甲纹",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "1",
+          "3.57"
+        ],
+        [
+          "黑彩",
+          "",
+          "3",
+          "1",
+          "",
+          "",
+          "4",
+          "14.29"
+        ],
+        [
+          "黑+红彩",
+          "",
+          "2",
+          "",
+          "",
+          "",
+          "2",
+          "7.14"
+        ],
+        [
+          "黑+紫彩",
+          "",
+          "1",
+          "",
+          "",
+          "",
+          "1",
+          "3.57"
+        ],
+        [
+          "紫彩",
+          "",
+          "1",
+          "",
+          "",
+          "",
+          "1",
+          "3.57"
+        ],
+        [
+          "紫彩+浅窝纹",
+          "",
+          "",
+          "1",
+          "",
+          "",
+          "1",
+          "3.57"
+        ],
+        [
+          "红彩",
+          "",
+          "1",
+          "",
+          "",
+          "",
+          "1",
+          "3.57"
+        ],
+        [
+          "黑褐彩",
+          "",
+          "1",
+          "",
+          "",
+          "",
+          "1",
+          "3.57"
+        ],
+        [
+          "素面（压光）",
+          "5",
+          "5",
+          "",
+          "1",
+          "",
+          "11",
+          "39.29"
+        ],
+        [
+          "合计",
+          "5",
+          "14",
+          "2",
+          "1",
+          "6",
+          "28",
+          "100"
+        ],
+        [
+          "百分比 (%)",
+          "17.86",
+          "50.00",
+          "7.14",
+          "3.57",
+          "21.43",
+          "100",
+          "100"
+        ],
+        [
+          "百分比 (%)",
+          "75",
+          "75",
+          "75",
+          "3.57",
+          "21.43",
+          "100",
+          "100"
+        ]
+      ]
+    },
+    {
+      "id": "table-19",
+      "label": "表一九",
+      "title": "表一九 红台坡上 G2 标本陶质、陶色和纹饰统计表",
+      "pages": [
+        203
+      ],
+      "regions": [
+        {
+          "page": 203,
+          "bbox": [
+            149.6,
+            1104.5,
+            926.2,
+            425.5
+          ]
+        }
+      ],
+      "records": 8,
+      "issues": {
+        "unreadable_cell": 1,
+        "inferred_cell_geometry": 1
+      },
+      "csv": "tables/table-19.csv",
+      "xlsx": "tables/table-19.xlsx",
+      "columns": [
+        "c0 | 纹饰\\n陶质",
+        "c1 | 泥质 / 灰色",
+        "c2 | 泥质 / 灰",
+        "c3 | 泥质 / 褐（红）",
+        "c4 | 砂质 / 橙黄",
+        "c5 | 合计 / 褐",
+        "c6 | 百分比 (%)"
+      ],
+      "rows": [
+        [
+          "绳纹（线纹）",
+          "",
+          "",
+          "",
+          "",
+          "2",
+          "14.29"
+        ],
+        [
+          "刻划纹",
+          "1",
+          "",
+          "",
+          "",
+          "1",
+          "7.14"
+        ],
+        [
+          "黑彩",
+          "",
+          "3",
+          "1",
+          "",
+          "4",
+          "28.57"
+        ],
+        [
+          "黑+红彩",
+          "",
+          "2",
+          "",
+          "",
+          "2",
+          "14.29"
+        ],
+        [
+          "素面（压光）",
+          "4",
+          "1",
+          "",
+          "",
+          "5",
+          "35.71"
+        ],
+        [
+          "合计",
+          "5",
+          "6",
+          "1",
+          "2",
+          "14",
+          "100"
+        ],
+        [
+          "百分比 (%)",
+          "35.71",
+          "42.86",
+          "7.14",
+          "14.29",
+          "100",
+          "100"
+        ],
+        [
+          "百分比 (%)",
+          "85.71",
+          "85.71",
+          "85.71",
+          "14.29",
+          "100",
+          "100"
+        ]
+      ]
+    },
+    {
+      "id": "table-20",
+      "label": "表二〇",
+      "title": "表二〇 红台坡上 F1～F3、H4、G1、G2、②陶片统计表",
+      "pages": [
+        205
+      ],
+      "regions": [
+        {
+          "page": 205,
+          "bbox": [
+            144.0,
+            246.3,
+            927.0,
+            423.1
+          ]
+        }
+      ],
+      "records": 8,
+      "issues": {
+        "unreadable_cell": 1,
+        "inferred_cell_geometry": 1
+      },
+      "csv": "tables/table-20.csv",
+      "xlsx": "tables/table-20.xlsx",
+      "columns": [
+        "c0 | 纹饰\\n陶质",
+        "c1 | 泥质 / 灰色",
+        "c2 | 泥质 / 灰",
+        "c3 | 泥质 / 褐（红）",
+        "c4 | 夹砂 / 橙黄",
+        "c5 | 夹砂 / 灰",
+        "c6 | 砂质 / 褐",
+        "c7 | 合计",
+        "c8 | 百分比（%）"
+      ],
+      "rows": [
+        [
+          "绳纹（线纹）",
+          "",
+          "",
+          "1",
+          "",
+          "2",
+          "31",
+          "218",
+          "252"
+        ],
+        [
+          "堆纹",
+          "",
+          "",
+          "",
+          "",
+          "1",
+          "2",
+          "5",
+          "8"
+        ],
+        [
+          "彩陶",
+          "",
+          "",
+          "42",
+          "",
+          "",
+          "",
+          "",
+          "42"
+        ],
+        [
+          "篮纹",
+          "",
+          "",
+          "1",
+          "",
+          "",
+          "",
+          "",
+          "1"
+        ],
+        [
+          "素面（压光）",
+          "326",
+          "20",
+          "6",
+          "21",
+          "46",
+          "58",
+          "477",
+          "61.15"
+        ],
+        [
+          "合计",
+          "326",
+          "64",
+          "6",
+          "24",
+          "79",
+          "281",
+          "780",
+          "100"
+        ],
+        [
+          "百分比（%）",
+          "41.79",
+          "8.21",
+          "0.77",
+          "3.08",
+          "10.13",
+          "36.03",
+          "100",
+          "100"
+        ],
+        [
+          "百分比（%）",
+          "50.77",
+          "50.77",
+          "50.77",
+          "13.21",
+          "13.21",
+          "36.03",
+          "100",
+          "100"
+        ]
+      ]
+    },
+    {
+      "id": "table-21",
+      "label": "表二一",
+      "title": "表二一 红台坡上标本陶质、陶色和纹饰统计总表",
+      "pages": [
+        205
+      ],
+      "regions": [
+        {
+          "page": 205,
+          "bbox": [
+            149.6,
+            755.0,
+            927.0,
+            715.0
+          ]
+        }
+      ],
+      "records": 15,
+      "issues": {
+        "table_geometry": 1
+      },
+      "csv": "tables/table-21.csv",
+      "xlsx": "tables/table-21.xlsx",
+      "columns": [
+        "c0 | 纹饰\\n陶质",
+        "c1 | 泥质 / 灰",
+        "c2 | 泥质 / 褐（红）",
+        "c3 | 泥质 / 橙黄",
+        "c4 | 泥质 / 黑皮灰",
+        "c5 | 夹砂 / 灰",
+        "c6 | 夹砂 / 褐",
+        "c7 | 砂质 / 褐",
+        "c8 | 合计",
+        "c9 | 百分比 (%)"
+      ],
+      "rows": [
+        [
+          "绳纹（线纹）",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "1",
+          "11",
+          "12",
+          "16.90"
+        ],
+        [
+          "绳+指甲纹",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "1",
+          "1",
+          "1.41"
+        ],
+        [
+          "刻划纹",
+          "1",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "1",
+          "1.41"
+        ],
+        [
+          "“之”字纹",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "1",
+          "",
+          "1",
+          "1.41"
+        ],
+        [
+          "黑彩",
+          "",
+          "7",
+          "3",
+          "",
+          "",
+          "",
+          "",
+          "10",
+          "14.08"
+        ],
+        [
+          "黑+红彩",
+          "",
+          "4",
+          "2",
+          "",
+          "",
+          "",
+          "",
+          "6",
+          "8.45"
+        ],
+        [
+          "黑+紫彩",
+          "",
+          "1",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "1",
+          "1.41"
+        ],
+        [
+          "紫彩",
+          "",
+          "1",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "1",
+          "1.41"
+        ],
+        [
+          "紫彩+浅窝纹",
+          "",
+          "",
+          "1",
+          "",
+          "",
+          "",
+          "",
+          "1",
+          "1.41"
+        ],
+        [
+          "红彩",
+          "",
+          "1",
+          "1",
+          "",
+          "",
+          "",
+          "",
+          "2",
+          "2.82"
+        ],
+        [
+          "黑褐彩",
+          "",
+          "1",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "1",
+          "1.41"
+        ],
+        [
+          "素面（压光）",
+          "14",
+          "10",
+          "",
+          "2",
+          "1",
+          "4",
+          "3",
+          "34",
+          "47.89"
+        ],
+        [
+          "合计",
+          "15",
+          "25",
+          "7",
+          "2",
+          "1",
+          "6",
+          "15",
+          "71",
+          "100"
+        ],
+        [
+          "百分比 (%)",
+          "21.13",
+          "35.21",
+          "9.86",
+          "2.82",
+          "1.41",
+          "8.45",
+          "21.13",
+          "100",
+          "100"
+        ],
+        [
+          "百分比 (%)",
+          "69.02",
+          "69.02",
+          "69.02",
+          "69.02",
+          "9.86",
+          "9.86",
+          "21.13",
+          "100",
+          "100"
+        ]
+      ]
+    },
+    {
+      "id": "table-22",
+      "label": "表二二",
+      "title": "表二二 红台坡上标本器类统计总表",
+      "pages": [
+        206
+      ],
+      "regions": [
+        {
+          "page": 206,
+          "bbox": [
+            121.6,
+            241.5,
+            928.6,
+            632.7
+          ]
+        }
+      ],
+      "records": 13,
+      "issues": {
+        "unreadable_cell": 1,
+        "inferred_cell_geometry": 1
+      },
+      "csv": "tables/table-22.csv",
+      "xlsx": "tables/table-22.xlsx",
+      "columns": [
+        "c0 | 纹饰\\n陶质",
+        "c1 | 泥质 / 灰",
+        "c2 | 泥质 / 褐（红）",
+        "c3 | 泥质 / 橙黄",
+        "c4 | 泥质 / 黑皮灰",
+        "c5 | 夹砂 / 灰",
+        "c6 | 夹砂 / 褐",
+        "c7 | 砂质 / 褐",
+        "c8 | 合计",
+        "c9 | 百分比 (%)"
+      ],
+      "rows": [
+        [
+          "钵",
+          "7",
+          "7",
+          "1",
+          "2",
+          "",
+          "",
+          "1",
+          "18",
+          "25.35"
+        ],
+        [
+          "小口双耳罐",
+          "2",
+          "6",
+          "5",
+          "",
+          "",
+          "2",
+          "3",
+          "18",
+          "25.35"
+        ],
+        [
+          "筒形罐",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "1",
+          "8",
+          "9",
+          "12.68"
+        ],
+        [
+          "彩陶片",
+          "",
+          "8",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "8",
+          "11.27"
+        ],
+        [
+          "盆",
+          "1",
+          "3",
+          "1",
+          "",
+          "1",
+          "1",
+          "",
+          "7",
+          "9.86"
+        ],
+        [
+          "环",
+          "4",
+          "1",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "5",
+          "7.04"
+        ],
+        [
+          "绳纹罐",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "2",
+          "2",
+          "2.82"
+        ],
+        [
+          "纺轮",
+          "1",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "1",
+          "2",
+          "2.82"
+        ],
+        [
+          "素面罐",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "1",
+          "",
+          "1",
+          "1.41"
+        ],
+        [
+          "“之”字纹罐",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "1",
+          "",
+          "1",
+          "1.41"
+        ],
+        [
+          "合计",
+          "15",
+          "25",
+          "7",
+          "2",
+          "1",
+          "6",
+          "15",
+          "71",
+          "100"
+        ],
+        [
+          "百分比 (%)",
+          "21.13",
+          "35.21",
+          "9.86",
+          "2.82",
+          "1.41",
+          "8.45",
+          "21.13",
+          "100",
+          "100"
+        ],
+        [
+          "百分比 (%)",
+          "69.02",
+          "69.02",
+          "69.02",
+          "69.02",
+          "9.86",
+          "9.86",
+          "21.13",
+          "100",
+          "100"
+        ]
+      ]
+    },
+    {
+      "id": "table-23",
+      "label": "表二三",
+      "title": "表二三 东滩 H1 陶片统计表",
+      "pages": [
+        227
+      ],
+      "regions": [
+        {
+          "page": 227,
+          "bbox": [
+            137.6,
+            475.1,
+            923.0,
+            383.1
+          ]
+        }
+      ],
+      "records": 7,
+      "issues": {
+        "inferred_cell_geometry": 1
+      },
+      "csv": "tables/table-23.csv",
+      "xlsx": "tables/table-23.xlsx",
+      "columns": [
+        "c0 | 纹饰\\n陶质",
+        "c1 | 泥质 / 灰",
+        "c2 | 泥质 / 褐（红）",
+        "c3 | 夹砂 / 灰",
+        "c4 | 夹砂 / 褐",
+        "c5 | 砂质 / 褐",
+        "c6 | 合计",
+        "c7 | 百分比 (%)"
+      ],
+      "rows": [
+        [
+          "绳纹（线纹）",
+          "",
+          "",
+          "3",
+          "25",
+          "9",
+          "37",
+          "43.02"
+        ],
+        [
+          "堆纹",
+          "",
+          "",
+          "",
+          "4",
+          "1",
+          "5",
+          "5.81"
+        ],
+        [
+          "彩陶",
+          "",
+          "2",
+          "",
+          "",
+          "",
+          "2",
+          "2.33"
+        ],
+        [
+          "素面（压光）",
+          "26",
+          "16",
+          "",
+          "",
+          "",
+          "42",
+          "48.84"
+        ],
+        [
+          "合计",
+          "26",
+          "18",
+          "3",
+          "29",
+          "10",
+          "86",
+          "100"
+        ],
+        [
+          "百分比 (%)",
+          "30.23",
+          "20.93",
+          "3.49",
+          "33.72",
+          "11.63",
+          "100",
+          "100"
+        ],
+        [
+          "百分比 (%)",
+          "51.16",
+          "51.16",
+          "37.21",
+          "37.21",
+          "11.63",
+          "100",
+          "100"
+        ]
+      ]
+    },
+    {
+      "id": "table-24",
+      "label": "表二四",
+      "title": "表二四 东滩 H3 陶片统计表",
+      "pages": [
+        229
+      ],
+      "regions": [
+        {
+          "page": 229,
+          "bbox": [
+            144.8,
+            423.2,
+            923.0,
+            386.4
+          ]
+        }
+      ],
+      "records": 7,
+      "issues": {
+        "inferred_cell_geometry": 1
+      },
+      "csv": "tables/table-24.csv",
+      "xlsx": "tables/table-24.xlsx",
+      "columns": [
+        "c0 | 纹饰\\陶质",
+        "c1 | 泥质 / 灰",
+        "c2 | 泥质 / 褐（红）",
+        "c3 | 夹砂 / 褐",
+        "c4 | 砂质 / 褐",
+        "c5 | 合计",
+        "c6 | 百分比（%）"
+      ],
+      "rows": [
+        [
+          "绳纹（线纹）",
+          "",
+          "",
+          "4",
+          "59",
+          "63",
+          "21.80"
+        ],
+        [
+          "堆纹",
+          "",
+          "",
+          "",
+          "6",
+          "6",
+          "2.08"
+        ],
+        [
+          "彩陶",
+          "5",
+          "",
+          "",
+          "",
+          "5",
+          "1.73"
+        ],
+        [
+          "素面（压光）",
+          "139",
+          "76",
+          "",
+          "",
+          "215",
+          "74.39"
+        ],
+        [
+          "合计",
+          "144",
+          "76",
+          "4",
+          "65",
+          "289",
+          "100"
+        ],
+        [
+          "百分比（%）",
+          "49.83",
+          "26.30",
+          "1.38",
+          "22.49",
+          "100",
+          "100"
+        ],
+        [
+          "百分比（%）",
+          "76.13",
+          "76.13",
+          "1.38",
+          "22.49",
+          "100",
+          "100"
+        ]
+      ]
+    },
+    {
+      "id": "table-25",
+      "label": "表二五",
+      "title": "表二五 东滩 F2～F6、H1、H3 陶片统计表",
+      "pages": [
+        232
+      ],
+      "regions": [
+        {
+          "page": 232,
+          "bbox": [
+            132.8,
+            936.6,
+            926.2,
+            384.7
+          ]
+        }
+      ],
+      "records": 7,
+      "issues": {
+        "table_geometry": 1
+      },
+      "csv": "tables/table-25.csv",
+      "xlsx": "tables/table-25.xlsx",
+      "columns": [
+        "c0 | 纹饰\\n陶质",
+        "c1 | 泥质 / 灰",
+        "c2 | 泥质 / 褐（红）",
+        "c3 | 泥质 / 白",
+        "c4 | 泥质 / 黑",
+        "c5 | 夹砂 / 灰",
+        "c6 | 夹砂 / 褐",
+        "c7 | 砂质 / 褐",
+        "c8 | 合计",
+        "c9 | 百分比（%）"
+      ],
+      "rows": [
+        [
+          "绳纹（线纹）",
+          "",
+          "",
+          "",
+          "",
+          "3",
+          "134",
+          "110",
+          "247",
+          "27.17"
+        ],
+        [
+          "堆纹",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "22",
+          "17",
+          "39",
+          "4.29"
+        ],
+        [
+          "彩陶",
+          "5",
+          "2",
+          "1",
+          "",
+          "",
+          "",
+          "",
+          "8",
+          "0.88"
+        ],
+        [
+          "素面（压光）",
+          "242",
+          "355",
+          "",
+          "1",
+          "",
+          "12",
+          "5",
+          "615",
+          "67.66"
+        ],
+        [
+          "合计",
+          "247",
+          "357",
+          "1",
+          "1",
+          "3",
+          "168",
+          "132",
+          "909",
+          "100"
+        ],
+        [
+          "百分比（%）",
+          "27.17",
+          "39.27",
+          "0.11",
+          "0.11",
+          "0.33",
+          "18.48",
+          "14.52",
+          "100",
+          "100"
+        ],
+        [
+          "百分比（%）",
+          "66.66",
+          "66.66",
+          "66.66",
+          "66.66",
+          "18.81",
+          "18.81",
+          "14.52",
+          "100",
+          "100"
+        ]
+      ]
+    },
+    {
+      "id": "table-26",
+      "label": "表二七",
+      "title": "表二七 东滩标本器类统计总表",
+      "pages": [
+        233
+      ],
+      "regions": [
+        {
+          "page": 233,
+          "bbox": [
+            138.4,
+            760.6,
+            927.0,
+            634.3
+          ]
+        }
+      ],
+      "records": 13,
+      "issues": {
+        "table_geometry": 1
+      },
+      "csv": "tables/table-26.csv",
+      "xlsx": "tables/table-26.xlsx",
+      "columns": [
+        "c0 | 纹饰\\n陶质",
+        "c1 | 泥质 / 灰",
+        "c2 | 泥质 / 褐（红）",
+        "c3 | 泥质 / 橙黄",
+        "c4 | 夹砂 / 灰",
+        "c5 | 夹砂 / 褐",
+        "c6 | 砂质 / 灰",
+        "c7 | 砂质 / 褐",
+        "c8 | 合计",
+        "c9 | 百分比 (%)"
+      ],
+      "rows": [
+        [
+          "钵",
+          "10",
+          "7",
+          "1",
+          "",
+          "1",
+          "",
+          "",
+          "19",
+          "28.79"
+        ],
+        [
+          "绳纹罐",
+          "",
+          "",
+          "",
+          "",
+          "9",
+          "1",
+          "1",
+          "11",
+          "16.67"
+        ],
+        [
+          "筒形罐",
+          "",
+          "",
+          "",
+          "1",
+          "",
+          "2",
+          "8",
+          "11",
+          "16.67"
+        ],
+        [
+          "小口双耳罐",
+          "5",
+          "1",
+          "1",
+          "",
+          "1",
+          "",
+          "",
+          "8",
+          "12.12"
+        ],
+        [
+          "环",
+          "1",
+          "2",
+          "",
+          "1",
+          "1",
+          "",
+          "",
+          "5",
+          "7.58"
+        ],
+        [
+          "缸",
+          "",
+          "",
+          "",
+          "1",
+          "2",
+          "",
+          "1",
+          "4",
+          "6.06"
+        ],
+        [
+          "彩陶片",
+          "",
+          "3",
+          "1",
+          "",
+          "",
+          "",
+          "",
+          "4",
+          "6.06"
+        ],
+        [
+          "素面罐",
+          "",
+          "1",
+          "",
+          "",
+          "1",
+          "",
+          "",
+          "2",
+          "3.03"
+        ],
+        [
+          "豆",
+          "1",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "1",
+          "1.52"
+        ],
+        [
+          "刀",
+          "",
+          "",
+          "",
+          "",
+          "1",
+          "",
+          "",
+          "1",
+          "1.52"
+        ],
+        [
+          "合计",
+          "17",
+          "14",
+          "3",
+          "3",
+          "16",
+          "3",
+          "10",
+          "66",
+          "100"
+        ],
+        [
+          "百分比 (%)",
+          "25.76",
+          "21.21",
+          "4.55",
+          "4.55",
+          "24.24",
+          "4.55",
+          "15.15",
+          "100",
+          "100"
+        ],
+        [
+          "百分比 (%)",
+          "51.52",
+          "51.52",
+          "51.52",
+          "28.79",
+          "28.79",
+          "19.70",
+          "19.70",
+          "100",
+          "100"
+        ]
+      ]
+    },
+    {
+      "id": "table-27",
+      "label": "表二六",
+      "title": "表二六 东滩标本陶质、陶色和纹饰统计总表",
+      "pages": [
+        233
+      ],
+      "regions": [
+        {
+          "page": 233,
+          "bbox": [
+            133.6,
+            255.1,
+            924.6,
+            423.9
+          ]
+        }
+      ],
+      "records": 8,
+      "issues": {
+        "inferred_cell_geometry": 1
+      },
+      "csv": "tables/table-27.csv",
+      "xlsx": "tables/table-27.xlsx",
+      "columns": [
+        "c0 | 纹饰\\陶质",
+        "c1 | 泥质 / 灰",
+        "c2 | 泥质 / 褐（红）",
+        "c3 | 泥质 / 橙黄",
+        "c4 | 夹砂 / 灰",
+        "c5 | 夹砂 / 褐",
+        "c6 | 砂质 / 灰",
+        "c7 | 砂质 / 褐",
+        "c8 | 合计",
+        "c9 | 百分比（%）"
+      ],
+      "rows": [
+        [
+          "绳纹（线纹）",
+          "",
+          "",
+          "",
+          "",
+          "2",
+          "",
+          "3",
+          "5",
+          "7.58"
+        ],
+        [
+          "绳+堆纹",
+          "",
+          "",
+          "",
+          "2",
+          "9",
+          "3",
+          "7",
+          "21",
+          "31.82"
+        ],
+        [
+          "绳+堆+压印纹",
+          "",
+          "",
+          "",
+          "",
+          "1",
+          "",
+          "",
+          "1",
+          "1.52"
+        ],
+        [
+          "黑彩",
+          "1",
+          "3",
+          "1",
+          "",
+          "",
+          "",
+          "",
+          "5",
+          "7.58"
+        ],
+        [
+          "素面（压光）",
+          "16",
+          "11",
+          "2",
+          "1",
+          "4",
+          "",
+          "",
+          "34",
+          "51.52"
+        ],
+        [
+          "合计",
+          "17",
+          "14",
+          "3",
+          "3",
+          "16",
+          "3",
+          "10",
+          "66",
+          "100"
+        ],
+        [
+          "百分比（%）",
+          "25.76",
+          "21.21",
+          "4.55",
+          "4.55",
+          "24.24",
+          "4.55",
+          "15.15",
+          "100",
+          "100"
+        ],
+        [
+          "百分比（%）",
+          "51.52",
+          "51.52",
+          "51.52",
+          "28.79",
+          "28.79",
+          "19.70",
+          "19.70",
+          "100",
+          "100"
+        ]
+      ]
+    },
+    {
+      "id": "table-28",
+      "label": "表二八",
+      "title": "表二八岱海地区仰韶文化遗存年代对比表",
+      "pages": [
+        245
+      ],
+      "regions": [
+        {
+          "page": 245,
+          "bbox": [
+            148.8,
+            256.7,
+            925.4,
+            465.5
+          ]
+        }
+      ],
+      "records": 9,
+      "issues": {
+        "inferred_cell_geometry": 1
+      },
+      "csv": "tables/table-28.csv",
+      "xlsx": "tables/table-28.xlsx",
+      "columns": [
+        "c0 | 类别 遗址 段别",
+        "c1 | 第一类 / 1段",
+        "c2 | 第一类 / 2段",
+        "c3 | 第二类 / 1段",
+        "c4 | 第二类 / 2段",
+        "c5 | 第二类 / 3段",
+        "c6 | 第三类",
+        "c7 | 第四类 / 1段",
+        "c8 | 第四类 / 2段"
+      ],
+      "rows": [
+        [
+          "石虎山Ⅱ",
+          "F3",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "石虎山Ⅰ",
+          "",
+          "F6",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "红台坡下",
+          "✓",
+          "✓",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "王墓山坡下",
+          "",
+          "",
+          "IF1",
+          "IF6",
+          "IIF2",
+          "",
+          "",
+          ""
+        ],
+        [
+          "狐子山",
+          "",
+          "",
+          "F4",
+          "",
+          "",
+          "✓",
+          "F2",
+          ""
+        ],
+        [
+          "红台坡上",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "F2",
+          "",
+          ""
+        ],
+        [
+          "王墓山坡中",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "F2",
+          "",
+          ""
+        ],
+        [
+          "东滩",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "F6",
+          ""
+        ],
+        [
+          "王墓山坡上",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "F19",
+          "F10"
+        ]
+      ]
+    },
+    {
+      "id": "table-29",
+      "label": "图二〇四",
+      "title": "图二〇四 岱海地区仰韶文化陶钵的演变图",
+      "pages": [
+        246
+      ],
+      "regions": [
+        {
+          "page": 246,
+          "bbox": [
+            144.0,
+            664.0,
+            897.4,
+            445.6
+          ]
+        }
+      ],
+      "records": 3,
+      "issues": {
+        "table_geometry": 1
+      },
+      "csv": "tables/table-29.csv",
+      "xlsx": "tables/table-29.xlsx",
+      "columns": [
+        "c0 | 一类\\n遗存",
+        "c1 | 1",
+        "c2 | 2",
+        "c3 | 列4",
+        "c4 | 列5"
+      ],
+      "rows": [
+        [
+          "二类\\n遗存",
+          "",
+          "3",
+          "4",
+          ""
+        ],
+        [
+          "三类\\n遗存",
+          "",
+          "",
+          "5",
+          "6"
+        ],
+        [
+          "四类\\n遗存",
+          "",
+          "",
+          "7",
+          "8"
+        ]
+      ]
+    },
+    {
+      "id": "table-30",
+      "label": "附表一",
+      "title": "附表一 王墓山坡下遗址房址登记表",
+      "pages": [
+        263
+      ],
+      "regions": [
+        {
+          "page": 263,
+          "bbox": [
+            140.8,
+            432.7,
+            932.6,
+            1092.5
+          ]
+        }
+      ],
+      "records": 17,
+      "issues": {
+        "table_geometry": 1
+      },
+      "csv": "tables/table-30.csv",
+      "xlsx": "tables/table-30.xlsx",
+      "columns": [
+        "c0 | 编号",
+        "c1 | 探方",
+        "c2 | 开口层位",
+        "c3 | 与其他遗迹关系",
+        "c4 | 平面形状",
+        "c5 | 面积（平方米） / a",
+        "c6 | 面积（平方米） / b",
+        "c7 | 灶形",
+        "c8 | 门向",
+        "c9 | 段别"
+      ],
+      "rows": [
+        [
+          "IF1",
+          "",
+          "③下",
+          "室内有窖穴 IH1",
+          "圆角方形",
+          "14.5",
+          "19.7",
+          "圆角方形",
+          "$ 275^{\\circ} $",
+          "一"
+        ],
+        [
+          "IF2",
+          "",
+          "③下",
+          "",
+          "圆角方形",
+          "14.1",
+          "",
+          "圆形",
+          "$ 230^{\\circ} $",
+          "二"
+        ],
+        [
+          "IF3",
+          "",
+          "③下",
+          "",
+          "圆角方形",
+          "10.6",
+          "",
+          "圆形",
+          "$ 275^{\\circ} $",
+          "一"
+        ],
+        [
+          "IF4",
+          "",
+          "③下",
+          "",
+          "圆角方形",
+          "12.5",
+          "17.4",
+          "圆形",
+          "$ 200^{\\circ} $",
+          "二"
+        ],
+        [
+          "IF5",
+          "",
+          "③下",
+          "",
+          "圆角方形",
+          "14.4",
+          "23.8",
+          "椭圆形",
+          "$ 212^{\\circ} $",
+          "二"
+        ],
+        [
+          "IF6",
+          "",
+          "③下",
+          "",
+          "圆角方形",
+          "16.4",
+          "27.8",
+          "圆角方形",
+          "$ 249^{\\circ} $",
+          "二"
+        ],
+        [
+          "IF7",
+          "IT1122～IT1124\\nIT1222～IT1224\\nIT1322～IT1324",
+          "③下",
+          "室内有窖穴\\nIH6;被 IH2、\\nIH4、IH5 打破",
+          "圆角方形",
+          "62.1",
+          "90.3",
+          "圆角方形",
+          "$ 245^{\\circ} $",
+          "二"
+        ],
+        [
+          "IF8",
+          "IT0529",
+          "③下",
+          "室内有窖穴\\nIH11～IH13;\\n被 IH3 打破",
+          "圆角方形",
+          "20.7",
+          "",
+          "不清",
+          "$ 250^{\\circ} $",
+          "一"
+        ],
+        [
+          "IF9",
+          "IT0318",
+          "③下",
+          "被 IL1 叠压",
+          "圆角方形",
+          "25",
+          "34.5",
+          "圆形",
+          "$ 200^{\\circ} $",
+          "二"
+        ],
+        [
+          "IF10",
+          "IT0415 IT0416\\nIT0515 IT0516",
+          "③下",
+          "被 IG1 打破",
+          "圆角方形",
+          "21.1",
+          "32.1",
+          "圆形",
+          "$ 193^{\\circ} $",
+          "一"
+        ],
+        [
+          "IF11",
+          "IT1015 IT1016\\nIT1115 IT1116",
+          "③下",
+          "",
+          "圆角方形",
+          "25.5",
+          "39",
+          "圆角方形",
+          "$ 220^{\\circ} $",
+          "二"
+        ],
+        [
+          "IF12",
+          "IT1514 IT1515\\nIT1614 IT1615",
+          "③下",
+          "",
+          "圆角方形",
+          "16.5",
+          "27.8",
+          "圆角方形",
+          "$ 265^{\\circ} $",
+          "二"
+        ],
+        [
+          "IF13",
+          "IT1913 IT1914\\nIT2013 IT2014",
+          "③下",
+          "室内有窖穴 IH15",
+          "圆角方形",
+          "21.1",
+          "33.6",
+          "椭圆形",
+          "$ 275^{\\circ} $",
+          "二"
+        ],
+        [
+          "IF14",
+          "IT0225",
+          "①下",
+          "室内有窖穴\\nIH14",
+          "圆角方形",
+          "",
+          "",
+          "圆形",
+          "$ 175^{\\circ} $",
+          "二"
+        ],
+        [
+          "IF15",
+          "IT1207 IT1208\\nIT1307 IT1308",
+          "③下",
+          "",
+          "圆角方形",
+          "11.7",
+          "18.9",
+          "椭圆形",
+          "$ 225^{\\circ} $",
+          "二"
+        ],
+        [
+          "IF16",
+          "IT0705 IT0706\\nIT0805 IT0806",
+          "③下",
+          "",
+          "圆角方形",
+          "20.5",
+          "",
+          "椭圆形",
+          "$ 197^{\\circ} $",
+          "二"
+        ],
+        [
+          "IF17",
+          "IT0903 IT0904\\nIT1003 IT1004",
+          "③下",
+          "被 IH17、\\nIH18 打破",
+          "圆角方形",
+          "14.6",
+          "",
+          "圆形",
+          "$ 220^{\\circ} $",
+          "一"
+        ]
+      ]
+    },
+    {
+      "id": "table-31",
+      "label": "附表二",
+      "title": "附表二 王墓山坡下遗址Ⅰ区灰坑（窖穴）登记表",
+      "pages": [
+        264
+      ],
+      "regions": [
+        {
+          "page": 264,
+          "bbox": [
+            125.6,
+            219.9,
+            924.6,
+            589.5
+          ]
+        }
+      ],
+      "records": 7,
+      "issues": {
+        "table_geometry": 1
+      },
+      "csv": "tables/table-31.csv",
+      "xlsx": "tables/table-31.xlsx",
+      "columns": [
+        "c0 | 编号",
+        "c1 | 探方",
+        "c2 | 开口层位",
+        "c3 | 与其他遗迹关系",
+        "c4 | 平面形状",
+        "c5 | 面积（平方米） / a",
+        "c6 | 面积（平方米） / b",
+        "c7 | 灶形",
+        "c8 | 门向",
+        "c9 | 段别"
+      ],
+      "rows": [
+        [
+          "IF18",
+          "IT0404",
+          "③下",
+          "室内有窖穴\\nIH20;被\\nIH19打破",
+          "不规则形",
+          "6.5",
+          "",
+          "圆形",
+          "260°",
+          "二"
+        ],
+        [
+          "IF19",
+          "IT0213 IT0214 IT0313 IT0314",
+          "③下",
+          "被 IG1、IH23 打破",
+          "圆角方形",
+          "10",
+          "16",
+          "瓢形",
+          "180°",
+          ""
+        ],
+        [
+          "IF20",
+          "IT1713 IT1714 IT1813 IT1814",
+          "①下",
+          "打破 IH30",
+          "圆角方形",
+          "",
+          "",
+          "圆形",
+          "270°",
+          "二"
+        ],
+        [
+          "IF21",
+          "IT1511 IT1611",
+          "①下",
+          "被 IH16 打破",
+          "圆角方形",
+          "8.1",
+          "",
+          "无灶",
+          "260°",
+          ""
+        ],
+        [
+          "IIF1",
+          "",
+          "①下",
+          "",
+          "圆角方形",
+          "18.3",
+          "",
+          "圆形",
+          "210°",
+          ""
+        ],
+        [
+          "IIF2",
+          "",
+          "③下",
+          "",
+          "圆角方形",
+          "20.2",
+          "31.9",
+          "椭圆形",
+          "210°",
+          "三"
+        ],
+        [
+          "IIF3",
+          "",
+          "③下",
+          "",
+          "圆角方形",
+          "24",
+          "33.6",
+          "圆形",
+          "255°",
+          "三"
+        ]
+      ]
+    },
+    {
+      "id": "table-32",
+      "label": "附表二",
+      "title": "附表二 王墓山坡下遗址Ⅰ区灰坑（窖穴）登记表",
+      "pages": [
+        264
+      ],
+      "regions": [
+        {
+          "page": 264,
+          "bbox": [
+            132.0,
+            926.2,
+            925.4,
+            569.5
+          ]
+        }
+      ],
+      "records": 7,
+      "issues": {},
+      "csv": "tables/table-32.csv",
+      "xlsx": "tables/table-32.xlsx",
+      "columns": [
+        "c0 | 编号",
+        "c1 | 探方",
+        "c2 | 开口层位",
+        "c3 | 与其他遗迹关系",
+        "c4 | 形状",
+        "c5 | 大小（米） / 口径",
+        "c6 | 大小（米） / 底径",
+        "c7 | 大小（米） / 深",
+        "c8 | 时代"
+      ],
+      "rows": [
+        [
+          "IH1",
+          "",
+          "",
+          "为 IF1 室内窖穴",
+          "椭圆形直壁平底",
+          "0.8~0.9",
+          "0.8~0.9",
+          "0.75",
+          "仰韶"
+        ],
+        [
+          "IH2",
+          "IT1222IT1322",
+          "②下",
+          "被 IH4 打破，打破 IF7，叠压 IH5",
+          "圆角方形直壁平底",
+          "3.2~4",
+          "3.2~4",
+          "1.1",
+          "汉"
+        ],
+        [
+          "IH3",
+          "IT0529",
+          "②下",
+          "打破 IF8",
+          "圆角长方形直壁平底",
+          "0.23~0.32",
+          "0.23~0.32",
+          "1.2",
+          "汉"
+        ],
+        [
+          "IH4",
+          "IT1322",
+          "②下",
+          "打破 IH2、IF7",
+          "圆角方形直壁平底",
+          "1~1.3",
+          "1~1.3",
+          "0.55",
+          "汉"
+        ],
+        [
+          "IH5",
+          "IT1222",
+          "②下",
+          "被 IH2 叠压，打破 IF7",
+          "圆形袋状平底",
+          "0.35",
+          "0.45",
+          "0.35",
+          "汉"
+        ],
+        [
+          "IH6",
+          "IT1223",
+          "",
+          "为 IF7 室内窖穴",
+          "口圆角方形底圆形，袋状平底",
+          "0.3~0.4",
+          "0.8",
+          "0.8",
+          "仰韶"
+        ],
+        [
+          "IH7",
+          "IT1122IT1222",
+          "②下",
+          "",
+          "圆角方形直壁平底",
+          "1.5~1.7",
+          "1.5~1.7",
+          "0.5",
+          "汉"
+        ]
+      ]
+    },
+    {
+      "id": "table-33",
+      "label": "第 265 页表格",
+      "title": "",
+      "pages": [
+        265
+      ],
+      "regions": [
+        {
+          "page": 265,
+          "bbox": [
+            133.6,
+            223.1,
+            930.2,
+            1255.7
+          ]
+        }
+      ],
+      "records": 19,
+      "issues": {
+        "table_geometry": 1
+      },
+      "csv": "tables/table-33.csv",
+      "xlsx": "tables/table-33.xlsx",
+      "columns": [
+        "c0 | 编号",
+        "c1 | 探方",
+        "c2 | 开口层位",
+        "c3 | 与其他遗迹关系",
+        "c4 | 形状",
+        "c5 | 大小（米） / 口径",
+        "c6 | 大小（米） / 底径",
+        "c7 | 大小（米） / 深",
+        "c8 | 时代"
+      ],
+      "rows": [
+        [
+          "IH8",
+          "IT0315",
+          "②下",
+          "",
+          "椭圆形直壁平底",
+          "1.9~2.35",
+          "1.9~2.35",
+          "1.05",
+          "汉"
+        ],
+        [
+          "IH9",
+          "IT0418",
+          "②下",
+          "打破 IL1",
+          "圆形直壁平底",
+          "2",
+          "2",
+          "1.15",
+          "汉"
+        ],
+        [
+          "IH10",
+          "IT0418",
+          "②下",
+          "打破 IL1",
+          "椭圆形直壁平底",
+          "1.8~2.7",
+          "1.8~2.7",
+          "0.95",
+          "汉"
+        ],
+        [
+          "IH11",
+          "IT0529",
+          "",
+          "为 IF8 室内窖穴",
+          "圆角长方形袋状平底",
+          "0.6~0.9",
+          "0.8~1.05",
+          "0.5",
+          "仰韶"
+        ],
+        [
+          "IH12",
+          "IT0529",
+          "",
+          "为 IF8 室内窖穴",
+          "椭圆形袋状平底",
+          "0.3~0.6",
+          "0.6~0.8",
+          "0.4",
+          "仰韶"
+        ],
+        [
+          "IH13",
+          "IT0529",
+          "",
+          "为 IF8 室内窖穴",
+          "圆形袋状平底",
+          "0.5",
+          "0.7",
+          "0.5",
+          "仰韶"
+        ],
+        [
+          "IH14",
+          "IT0225",
+          "",
+          "为 IF14 室内窖穴",
+          "圆形袋状平底",
+          "0.85",
+          "0.95",
+          "0.8",
+          "仰韶"
+        ],
+        [
+          "IH15",
+          "IT2014",
+          "",
+          "为 IF13 室内窖穴",
+          "椭圆形袋状平底",
+          "0.3~0.4",
+          "1.3~1.5",
+          "0.8",
+          "仰韶"
+        ],
+        [
+          "IH16",
+          "",
+          "①下",
+          "打破 IF21",
+          "圆形直壁平底",
+          "0.9",
+          "0.9",
+          "0.9",
+          "仰韶"
+        ],
+        [
+          "IH17",
+          "IT0903",
+          "③下",
+          "打破 IF17",
+          "圆形直壁平底",
+          "0.8",
+          "0.8",
+          "1",
+          "仰韶"
+        ],
+        [
+          "IH18",
+          "IT0903",
+          "③下",
+          "打破 IF17",
+          "圆形直壁平底",
+          "0.6",
+          "0.6",
+          "0.4",
+          "仰韶"
+        ],
+        [
+          "IH19",
+          "IT0404",
+          "③下",
+          "打破 IF18",
+          "圆角长方形直壁平底",
+          "1.4~1.8",
+          "1.4~1.8",
+          "0.7",
+          "仰韶"
+        ],
+        [
+          "IH20",
+          "IT0404",
+          "",
+          "为 IF18 室内窖穴",
+          "椭圆形袋状平底",
+          "0.4~0.6",
+          "0.6~0.8",
+          "0.3~0.8",
+          "仰韶"
+        ],
+        [
+          "IH21",
+          "IT0519",
+          "②下",
+          "",
+          "椭圆形斜壁平底",
+          "1~1.4",
+          "0.8~1.1",
+          "0.85",
+          "汉"
+        ],
+        [
+          "IH22",
+          "IT0519",
+          "②下",
+          "",
+          "未做完",
+          "",
+          "",
+          "1.2",
+          "汉"
+        ],
+        [
+          "IH23",
+          "IT0213IT0214",
+          "②下",
+          "打破 IF19",
+          "圆角方形直壁平底",
+          "1.05~1.2",
+          "1.05~1.2",
+          "1.05",
+          "汉"
+        ],
+        [
+          "IH24",
+          "IT0214",
+          "②下",
+          "",
+          "椭圆形直壁平底",
+          "1.5~1.9",
+          "1.5~1.9",
+          "0.7",
+          "汉"
+        ],
+        [
+          "IH25",
+          "IT0213",
+          "②下",
+          "",
+          "未做完",
+          "",
+          "",
+          "0.6",
+          "汉"
+        ],
+        [
+          "IH26",
+          "IT1413",
+          "①下",
+          "",
+          "圆形直壁平底",
+          "1.2",
+          "1.2",
+          "0.4~0.5",
+          "仰韶"
+        ]
+      ]
+    },
+    {
+      "id": "table-34",
+      "label": "第 266 页表格",
+      "title": "",
+      "pages": [
+        266
+      ],
+      "regions": [
+        {
+          "page": 266,
+          "bbox": [
+            132.8,
+            223.9,
+            925.4,
+            583.9
+          ]
+        }
+      ],
+      "records": 8,
+      "issues": {
+        "table_geometry": 1
+      },
+      "csv": "tables/table-34.csv",
+      "xlsx": "tables/table-34.xlsx",
+      "columns": [
+        "c0 | 编号",
+        "c1 | 探方",
+        "c2 | 开口层位",
+        "c3 | 与其他遗迹关系",
+        "c4 | 形状",
+        "c5 | 大小（米） / 口径",
+        "c6 | 大小（米） / 底径",
+        "c7 | 大小（米） / 深",
+        "c8 | 时代"
+      ],
+      "rows": [
+        [
+          "IH27",
+          "IT1613",
+          "①下",
+          "",
+          "圆形直壁平底",
+          "0.9",
+          "0.9",
+          "0.35",
+          "仰韶"
+        ],
+        [
+          "IH28",
+          "IT1413",
+          "①下",
+          "",
+          "椭圆形直壁台阶底",
+          "1.2~1.6",
+          "1.2",
+          "0.4~0.65",
+          "仰韶"
+        ],
+        [
+          "IH29",
+          "IT1713",
+          "①下",
+          "",
+          "椭圆形台阶底",
+          "0.9~1.2",
+          "0.9~1.15",
+          "0.4~0.7",
+          "仰韶"
+        ],
+        [
+          "IH30",
+          "IT1713IT1813",
+          "①下",
+          "被 IF20 打破",
+          "圆角长方形直壁平底",
+          "1.35~2",
+          "1.35~2",
+          "0.3",
+          "仰韶"
+        ],
+        [
+          "IH31",
+          "IT1413",
+          "①下",
+          "",
+          "圆形直壁平底",
+          "0.7",
+          "0.7",
+          "0.15",
+          "仰韶"
+        ],
+        [
+          "IH32",
+          "IT1913",
+          "③下",
+          "",
+          "椭圆形直壁平底",
+          "1.4~1.7",
+          "1.4~1.7",
+          "0.6",
+          "仰韶"
+        ],
+        [
+          "IH33",
+          "IT0214",
+          "②下",
+          "",
+          "圆角方形斜壁平底",
+          "1.8~2.3",
+          "1.4~2.1",
+          "0.6",
+          "汉"
+        ],
+        [
+          "IH34",
+          "IT0813",
+          "①下",
+          "",
+          "未做完",
+          "",
+          "",
+          "1.4",
+          "仰韶"
+        ]
+      ]
+    }
+  ]
+}

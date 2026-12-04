@@ -80,6 +80,8 @@ def enrich_document(session, manifest_id: str, pages, run_dir: Path, base_url: s
     entities={}; entity_count=0; image_count=0; table_count=0; chunk_count=0
     with pymupdf.open(manifest.source_pdf_path) as document:
         for canvas,page in zip(canvases,pages):
+            if canvas.page_domain == "source_note":
+                continue
             tables=extract_tables(document[page.pdf_page_index],page,run_dir)
             table_count+=len(tables)
             if tables:
@@ -87,7 +89,12 @@ def enrich_document(session, manifest_id: str, pages, run_dir: Path, base_url: s
                     target_id=canvas.id,risk_type="table_structure_review",priority_score=0.6,
                     description="已提取表格候选，请核对行列、合并单元格和单位；表格不是已审定事实。"))
             figures=list(session.scalars(select(PlateFigure).where(PlateFigure.canvas_id==canvas.id)))
-            regions=page.graphics
+            regions = [
+                [x0, y0, x1-x0, y1-y0]
+                for region in page.regions if region["category"] in {"figure", "image", "chart"}
+                for x0, y0, x1, y1 in [region["bbox_pt"]]
+                if (x1-x0)*(y1-y0) >= page.width_pt*page.height_pt*.003
+            ] or page.graphics
             if figures and not regions:
                 regions=graphic_regions(page.image_path,page.lines,page.width_pt)
             from PIL import Image
@@ -95,7 +102,14 @@ def enrich_document(session, manifest_id: str, pages, run_dir: Path, base_url: s
             for figure in figures:
                 caption=session.get(AltoBlock,figure.caption_block_id)
                 cap_y=caption.y/2
-                candidates=[r for r in regions if r[1]+r[3]<=cap_y+8 and cap_y-(r[1]+r[3])<page.height_pt*0.65]
+                plate_header = canvas.page_domain == "plate" and cap_y < page.height_pt*.18
+                if plate_header:
+                    candidates = [r for r in regions if r[1] >= cap_y-8]
+                else:
+                    cap_x0, cap_x1 = caption.x/2, (caption.x+caption.w)/2
+                    candidates = [r for r in regions if r[1]+r[3] <= cap_y+8
+                                  and cap_y-(r[1]+r[3]) < page.height_pt*.65
+                                  and r[0] < cap_x1+20 and r[0]+r[2] > cap_x0-20]
                 if not candidates:
                     session.add(ReviewTask(manifest_id=manifest_id,canvas_id=canvas.id,target_type="figure",
                         target_id=figure.id,risk_type="figure_crop_unresolved",priority_score=0.7,
@@ -105,7 +119,7 @@ def enrich_document(session, manifest_id: str, pages, run_dir: Path, base_url: s
                 # Cluster the nearest row and contiguous rows above it. Multi-panel
                 # plates can have several disconnected images under one caption.
                 bottom=max(r[1]+r[3] for r in candidates)
-                selected=[r for r in candidates if bottom-(r[1]+r[3])<page.height_pt*0.35]
+                selected=candidates if plate_header else [r for r in candidates if bottom-(r[1]+r[3])<page.height_pt*.35]
                 x0=min(r[0] for r in selected);y0=min(r[1] for r in selected)
                 x1=max(r[0]+r[2] for r in selected);y1=max(r[1]+r[3] for r in selected)
                 figure.crop_x=max(0,round(x0*2));figure.crop_y=max(0,round(y0*2))

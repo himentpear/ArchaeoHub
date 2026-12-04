@@ -9,10 +9,10 @@ import subprocess
 import sys
 import time
 from sqlalchemy import select,delete,update
-from src.db.models import Canvas,Manifest,AltoLine,ReviewTask
+from src.db.models import Canvas,Manifest,AltoLine,AltoBlock,ReviewTask
 from src.db.session import init_db,get_session
 from src.graphics.models import GraphicRun,GraphicObject,GraphicFragment,GraphicCell
-from src.graphics.geometry import transform_points,box_polygon
+from src.graphics.geometry import transform_points,box_polygon,cell_source_polygon
 from src.graphics.grouping import continuation_evidence,stitch_pair,table_label_key
 from src.ingest.page_pipeline import atomic_json,file_hash,job_lock
 
@@ -65,8 +65,14 @@ def prepare_request(engine,manifest_id,pages,config):
         for canvas in selected:
             with Image.open(canvas.image_storage_path) as image:w,h=image.size
             sx=w/canvas.width;sy=h/canvas.height
-            lines=[{'text':l.content_text,'bbox':[l.x*sx,l.y*sy,(l.x+l.w)*sx,(l.y+l.h)*sy]} for l in session.scalars(
-                select(AltoLine).where(AltoLine.canvas_id==canvas.id))]
+            lines = []
+            for line, block in session.execute(select(AltoLine, AltoBlock)
+                    .outerjoin(AltoBlock, AltoLine.block_id == AltoBlock.id).where(AltoLine.canvas_id == canvas.id)):
+                labels = block.provenance_meta.get("ocr_layout_labels", []) if block and block.provenance_meta else []
+                layout_label = labels[0] if len(labels) == 1 else None
+                lines.append({'text': line.content_text,
+                              'bbox': [line.x*sx, line.y*sy, (line.x+line.w)*sx, (line.y+line.h)*sy],
+                              'layout_label': layout_label})
             items.append({'page':canvas.scan_index,'image_path':canvas.image_storage_path,'source_pdf':manifest.source_pdf_path,
                 'pdf_page_index':canvas.pdf_page_index,'lines':lines})
         return {'config':config,'pages':items}
@@ -127,14 +133,17 @@ def import_pages(engine,manifest_id,cache,pages,config,guard,*,incremental=False
                         'completeness':r.get('completeness',{}),'crop_size':r.get('crop_size')})
                 session.add(fragment);session.flush();new_fragments.add(fragment.id)
                 for c in r.get('cells',[]):
-                    poly=transform_points(c['polygon_source'],scale)
+                    visible_polygon=cell_source_polygon(c,r,data['image_size'])
+                    poly=transform_points(visible_polygon,scale)
+                    clipping=({'unclipped_source_polygon':c['polygon_source']}
+                              if visible_polygon is not c['polygon_source'] else {})
                     session.add(GraphicCell(fragment_id=fragment.id,row_index=c['row'],column_index=c['column'],row_span=c['row_span'],column_span=c['column_span'],
                         raw_text=c.get('text',''),value_kind=c.get('value_kind','unreadable'),symbols=c.get('symbols',[]),header_path=c.get('header_path',[]),
                         anchors=[{'canvas_id':canvas.id,'scan_index':n,'polygon':poly,'source_hash':r['source_hash']}],
                         crop_path=publish_asset(c['crop_path'],Path(asset_root)/run.id) if asset_root and c.get('crop_path') else c.get('crop_path',''),
-                        confidence=c.get('confidence',0),evidence={'method':c.get('method'),'line_results':c.get('line_results',[]),
+                        confidence=c.get('confidence',0),evidence={**clipping,'method':c.get('method'),'line_results':c.get('line_results',[]),
                             'ocr_engine':c.get('ocr_engine'),'confidence_available':c.get('confidence_available',True),
-                            'geometry_level':c.get('geometry_level','cell'),'requires_review':c.get('requires_review',True),
+                            'geometry_level':c.get('geometry_level','cell'),'requires_review':bool(clipping) or c.get('requires_review',True),
                             'bbox':c.get('bbox'),'header':c.get('header',False),'header_section':c.get('header_section'),'scope':c.get('scope'),
                             'ocr_candidates':c.get('ocr_candidates',[]),'ocr_result':c.get('ocr_result'),'source_band':c.get('source_band'),
                             'source_matrix':c.get('source_matrix',False)}))

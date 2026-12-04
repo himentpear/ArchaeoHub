@@ -44,7 +44,7 @@ def source_snapshot(session, target_type, target_id, roots):
                 'id': line.id, 'kind': 'line', 'canvas_id': target.id,
                 'text': line.content_text, 'raw_ocr': line.raw_ocr,
                 'bbox': [line.x, line.y, line.x + line.w, line.y + line.h],
-                'geometry_level': 'line',
+                'geometry_level': (line.block.provenance_meta or {}).get('geometry_level', 'line'),
             })
     elif target_type == 'graphic_object':
         target = session.get(GraphicObject, target_id)

@@ -85,8 +85,28 @@ class LocalOcr:
                 self.regions.append({"category": block["label"], "key": "vl-" + str(len(self.regions)),
                                      "bbox_pt": [x0, y0, x1, y1]})
             if text.strip():
-                lines.append(ExtractedLine(text, x0, y0, x1-x0, y1-y0, min(14., (y1-y0)*.75), None))
+                lines.append(ExtractedLine(text, x0, y0, x1-x0, y1-y0, min(14., (y1-y0)*.75),
+                                           layout_label=block["label"]))
         return order_lines(lines)
+
+
+def restore_cached_layout_labels(lines: list[ExtractedLine], result_path: Path, scale: float) -> None:
+    """Recover labels from the raw OCR response for checkpoints written before labels were stored."""
+    if not any(line.layout_label is None for line in lines) or not result_path.is_file():
+        return
+    payload = json.loads(result_path.read_text(encoding="utf-8"))
+    labels = {}
+    for block in payload["blocks"]:
+        geometry = tuple(round(value, 3) for value in block["bbox"])
+        labels.setdefault(geometry, set()).add(block["label"])
+    for line in lines:
+        if line.layout_label is not None:
+            continue
+        geometry = tuple(round(value * scale, 3) for value in (
+            line.x_pt, line.y_top_pt, line.x_pt + line.w_pt, line.y_top_pt + line.h_pt,
+        ))
+        if len(labels.get(geometry, ())) == 1:
+            line.layout_label = next(iter(labels[geometry]))
 
 
 def native_quality(page, lines: list[ExtractedLine]) -> tuple[str, list[str]]:
@@ -148,6 +168,9 @@ class PageExtractor:
                 if saved["signature"] == signature and saved["image_sha256"] == file_hash(image):
                     payload = saved["page"]
                     payload["lines"] = order_lines([ExtractedLine(**line) for line in payload["lines"]])
+                    if saved["route"] == "ocr":
+                        restore_cached_layout_labels(payload["lines"],
+                                                     self.run_dir / "ocr-vl" / image.stem / "result.json", self.dpi / 72)
                     # Layout rules may be refined without rerunning OCR. The cached
                     # source lines remain authoritative; derive hints again.
                     payload["detected_page_no_raw"], payload["layout_hint"] = DigitalPdfIngestor._detect_page_number_and_domain_hint(

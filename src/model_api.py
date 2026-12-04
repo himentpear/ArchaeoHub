@@ -17,6 +17,7 @@ class OpenAIEndpoint:
     response_format: str = "json_schema"
     timeout: float = 150
     attempts: int = 1
+    trust_env: bool | None = None
 
     def __post_init__(self):
         self.base_url = self.base_url.rstrip("/")
@@ -51,9 +52,11 @@ class OpenAIEndpoint:
             if before_request:
                 before_request()
             try:
+                trust_env = self.trust_env if self.trust_env is not None else (
+                    urlsplit(self.base_url).hostname not in {"localhost", "127.0.0.1", "::1"})
                 response = httpx.post(self.base_url + "/chat/completions", headers=headers,
                                       json=payload, timeout=self.timeout,
-                                      trust_env=urlsplit(self.base_url).hostname not in {"localhost", "127.0.0.1", "::1"})
+                                      trust_env=trust_env)
                 if response.status_code in {429, 500, 502, 503, 504} and attempt + 1 < self.attempts:
                     time.sleep(2 ** attempt)
                     continue

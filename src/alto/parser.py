@@ -24,14 +24,17 @@ from src.db.models import (
 # Regex for archaeological report figure/plate citations, e.g. "图一二", "彩版叁", "图版贰拾:2", "图版3.2.482"
 FIGURE_CITATION_PATTERN = re.compile(
     r"(?P<prefix>彩版|图版|插图|附图|图)\s*"
-    r"(?P<num>[一二三四五六七八九十百零壹贰叁肆伍陆柒捌玖拾0-9]+(?:\.[0-9]+)*)"
+    r"(?P<num>[一二三四五六七八九十百零〇○壹贰叁肆伍陆柒捌玖拾0-9]+(?:\.[0-9]+)*)"
     r"(?:[\s,，:：∶\-—·]+(?P<sub>[0-9a-zA-Z一二三四五六七八九十～~]+))?"
 )
 
-# Regex for protected archaeological identifiers (including 景德镇落马桥遗址 formats like T3扩G3∶310, T19③c∶328)
+# Protect complete specimen IDs, including Longquan kiln and layer codes.
 PROTECTED_ARCH_ID_PATTERN = re.compile(
-    r"(?P<ARTIFACT_ID>[THYMJGFCQ]\d+(?:[扩采a-zA-Z0-9①②③④⑤⑥⑦⑧⑨⑩]+)*[:：∶︰]\d+(?:-\d+)?)"
-    r"|(?P<EXCAVATION_UNIT>\b(?:[IVXⅠⅡⅢⅣⅤ]+)?[THYMJGFCQ]\d+(?:[扩采a-zA-Z0-9①②③④⑤⑥⑦⑧⑨⑩]+)*\b)"
+    r"(?P<ARTIFACT_ID>(?<![A-Za-z0-9])(?:"
+    r"BY\d+(?:[^\S\r\n]*T\d*)?(?:[^\S\r\n]*[上下①②③④⑤⑥⑦⑧⑨⑩])?"
+    r"[^\S\r\n]*[:：∶︰][^\S\r\n]*\d+(?:-\d+)?"
+    r"|[THYMJGFCQ]\d+[扩采a-zA-Z0-9①②③④⑤⑥⑦⑧⑨⑩]*[:：∶︰]\d+(?:-\d+)?))"
+    r"|(?P<EXCAVATION_UNIT>\b(?:[IVXⅠⅡⅢⅣⅤ]+)?[THYMJGFCQ]\d+[扩采a-zA-Z0-9①②③④⑤⑥⑦⑧⑨⑩]*\b)"
     r"|(?P<MEASUREMENT>\d+(?:\.\d+)?\s*(?:cm|mm|m|厘米|毫米|米))"
 )
 
@@ -395,6 +398,8 @@ class AltoIngestor:
         if canvas is None:
             return 0
 
+        from src.graphics.grouping import table_label_key
+
         figures = list(
             self.session.scalars(
                 select(PlateFigure).where(PlateFigure.manifest_id == canvas.manifest_id)
@@ -406,7 +411,7 @@ class AltoIngestor:
         fig_by_number: dict[str, PlateFigure] = {}
         for fig in figures:
             if fig.figure_number:
-                norm_key = re.sub(r"\s+", "", fig.figure_number)
+                norm_key = table_label_key(fig.figure_number)
                 fig_by_number[norm_key] = fig
 
         lines = list(
@@ -418,9 +423,9 @@ class AltoIngestor:
                 prefix = match.group("prefix")
                 num = match.group("num")
                 sub = match.group("sub")
-                candidate_keys = [f"{prefix}{num}"]
+                candidate_keys = [table_label_key(f"{prefix}{num}")]
                 if sub:
-                    candidate_keys.insert(0, f"{prefix}{num}:{sub}")
+                    candidate_keys.insert(0, table_label_key(f"{prefix}{num}") + f":{sub}")
 
                 matched_fig = next(
                     (fig_by_number[k] for k in candidate_keys if k in fig_by_number), None

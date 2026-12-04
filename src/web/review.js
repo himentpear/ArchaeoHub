@@ -21,7 +21,7 @@ export function createReviewWorkbench({root, request, documents, openReader, ope
     <div class="rw-toolbar">
       <h2>复审工作台</h2>
       <div class="rw-counts" aria-live="polite"><span><strong id="rw-pending">0</strong>待复审</span><span><strong id="rw-done">0</strong>已处理</span></div>
-      <div class="rw-toolbar-actions"><span id="rw-provider" class="rw-ai-indicator">正在检查AI服务</span><button id="rw-settings">AI接入配置</button><button id="rw-create" class="primary">新增人工复审</button></div>
+      <div class="rw-toolbar-actions"><span id="rw-provider" class="rw-ai-indicator">正在检查AI服务</span><button id="rw-settings">AI接入配置</button><button id="rw-provider-settings">复核 API 配置</button><button id="rw-create" class="primary">新增人工复审</button></div>
     </div>
     <div class="rw-layout">
       <aside class="rw-queue" aria-label="复审任务队列">
@@ -217,7 +217,7 @@ export function createReviewWorkbench({root, request, documents, openReader, ope
     el('correction').disabled = !pending() || !state.detail.editor_kind || !state.detail.source_available;
     el('edit-hint').textContent = state.detail.editor_kind ? '核对原图后保存更正，器号与数值变更请写明依据。' : '该事项通过专用审校入口处置，可在此核对关联原文。';
     showPage(unit.canvas_id);
-    el('geometry').textContent = ({cell:'单元格定位', line:'文字行定位', table:'整表级定位', grid_axes:'网格推定定位'})[unit.geometry_level] || '来源定位';
+    el('geometry').textContent = ({cell:'单元格定位', line:'文字行定位', block:'文字块定位', table:'整表级定位', grid_axes:'网格推定定位'})[unit.geometry_level] || '来源定位';
     highlightUnit(); updateActions();
     highlightTableCell();
     return true;
@@ -244,9 +244,14 @@ export function createReviewWorkbench({root, request, documents, openReader, ope
     el('overlay').replaceChildren();
     if (state.detail?.special_action?.type === 'grounding') {
       for (const candidate of state.detail.snapshot?.[0]?.candidates || []) {
-        const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
-        for (const [index, key] of ['x','y','width','height'].entries()) rect.setAttribute(key, candidate.xywh[index]);
-        el('overlay').append(rect);
+        const evidence = (xywh, isNumber=false) => {
+          const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+          for (const [index, key] of ['x','y','width','height'].entries()) rect.setAttribute(key, xywh[index]);
+          if (isNumber) rect.classList.add('rw-figure-number');
+          el('overlay').append(rect);
+        };
+        for (const view of candidate.views || [candidate.xywh]) evidence(view);
+        if (candidate.number_xywh) evidence(candidate.number_xywh, true);
       }
       return;
     }
@@ -303,10 +308,13 @@ export function createReviewWorkbench({root, request, documents, openReader, ope
       const sourceId = item.source_id || item.cell_id || item.cell_ids?.[0];
       const unit = detail.units.find(value => value.id === sourceId);
       const card = node('article', 'rw-proposal');
-      if (Array.isArray(item.xywh)) card.append(node('p', 'rw-meta', `候选 ${index + 1} · 检测得分 ${Math.round(item.score * 100)}%`));
+      if (Array.isArray(item.xywh)) card.append(node('p', 'rw-meta', item.figure_label
+        ? `图下 ${item.figure_label} · ${item.artifact_no || '标本号待核对'} · ${item.views.length} 个视图`
+        : `候选 ${index + 1} · 图下编号待核对`));
       card.append(node('p', '', item.reason || item.message || SUGGESTION_LABELS[item.suggestion || item.kind]
         || item.suggestion || item.kind || item.code || '来源待核对'));
       if (item.quote !== undefined) card.append(node('p', 'rw-proposal-quote', item.quote || '空白来源'));
+      if (item.caption) card.append(node('p', 'rw-proposal-quote', item.caption));
       if (typeof item.replacement === 'string') card.append(node('p', 'rw-proposal-change', item.replacement || '建议清空该处文字'));
       const controls = node('div', 'rw-proposal-actions');
       if (unit) {
@@ -453,6 +461,173 @@ export function createReviewWorkbench({root, request, documents, openReader, ope
     dialog.addEventListener('close', () => dialog.remove()); document.body.append(dialog); dialog.showModal();
   }
 
+  async function showProviderSettings() {
+    const config = await request('/api/review_provider');
+    const dialog = node('dialog', 'rw-dialog rw-provider-dialog');
+    dialog.setAttribute('aria-label', '文献复核 API 配置');
+    dialog.append(node('h3', '', '文献复核 API 配置'));
+    const field = (label, control) => {
+      const wrapper = node('label', '', label);
+      wrapper.append(control);
+      dialog.append(wrapper);
+      return control;
+    };
+    const mode = field('抽样复核模式', node('select'));
+    const modes = {local_only:'仅本地', hybrid:'本地初审 → 服务商复核疑难项', provider_only:'仅服务商'};
+    Object.entries(modes).forEach(([id, name]) => mode.append(new Option(name, id)));
+    const base = field('OpenAI 兼容 API 地址', node('input'));
+    base.type = 'url'; base.spellcheck = false;
+    const model = field('模型名', node('input'));
+    model.spellcheck = false;
+    const models = node('datalist'); models.id = 'rw-provider-model-options';
+    model.setAttribute('list', models.id); dialog.append(models);
+    const key = field('API Key', node('input'));
+    key.type = 'password'; key.autocomplete = 'off';
+    const keyStatus = node('p', 'rw-hint');
+    dialog.append(keyStatus);
+    const format = field('返回格式', node('select'));
+    format.append(new Option('JSON 对象', 'json_object'), new Option('JSON Schema', 'json_schema'));
+    const max = field('每轮服务商调用上限', node('input'));
+    max.type = 'number'; max.min = 1; max.max = 12; max.step = 1;
+    const actions = node('div', 'rw-dialog-actions');
+    const saveButton = node('button', 'primary', '保存配置');
+    const testButton = node('button', '', '读取模型列表');
+    const smokeButton = node('button', '', '测试合成样本');
+    const clearButton = node('button', '', '清除密钥');
+    actions.append(saveButton, testButton, smokeButton, clearButton); dialog.append(actions);
+    const message = node('p', 'rw-ai-message');
+    message.setAttribute('role', 'status'); dialog.append(message);
+    dialog.append(node('h4', '', '抽样复核'));
+    const report = field('报告', node('select'));
+    state.docs.forEach(item => report.append(new Option(item.short_title || item.title, item.id)));
+    report.value = el('document').value === 'all' ? state.detail?.manifest_id || state.docs[0]?.id || '' : el('document').value;
+    const consent = node('label', 'rw-provider-consent');
+    const allow = node('input'); allow.type = 'checkbox';
+    consent.append(allow, '允许将本轮待复核文字摘录发送至所配置的 API');
+    dialog.append(consent);
+    const runActions = node('div', 'rw-dialog-actions');
+    const start = node('button', 'primary', '运行一轮');
+    const close = node('button', '', '关闭'); close.onclick = () => dialog.close();
+    runActions.append(close, start); dialog.append(runActions);
+    const samples = node('div', 'rw-provider-results'); samples.setAttribute('aria-live', 'polite');
+    dialog.append(samples);
+    const reportStatus = {completed:'抽样复核完成', partial:'抽样复核部分完成', failed:'抽样复核失败',
+      interrupted:'运行已中断', stale:'运行期间来源已更新，请重新抽样'};
+    const families = {toc:'目录标题', ocr:'文字', figure:'图注', attributes:'器物属性', table:'表格'};
+    const decisionName = {supported:'证据支持', verify_source:'待人工核对', insufficient:'证据不足', excluded:'建议排除目录候选'};
+    const handles = [saveButton, testButton, smokeButton, clearButton, start];
+    let busy = false;
+    function controls() {
+      handles.forEach(item => { item.disabled = busy; });
+      start.disabled ||= !report.value || state.documentRun?.status === 'running';
+      consent.hidden = mode.value === 'local_only';
+    }
+    function apply(values) {
+      mode.value = values.mode; base.value = values.base_url; model.value = values.model;
+      format.value = values.format; max.value = values.max_calls;
+      keyStatus.textContent = values.has_key ? '当前会话已载入密钥，重启后需重新输入。' : '密钥仅保存在当前服务进程。';
+      key.value = '';
+      controls();
+    }
+    function configuration() {
+      for (const input of [base, model, max]) {
+        input.required = true;
+        if (!input.reportValidity()) throw Error('请检查地址、模型和调用上限。');
+      }
+      return {mode:mode.value, base_url:base.value, model:model.value, api_key:key.value,
+        format:format.value, max_calls:Number(max.value)};
+    }
+    const action = callback => async () => {
+      busy = true; controls();
+      try { await callback(); }
+      catch (error) { message.textContent = error.message; }
+      finally { busy = false; controls(); }
+    };
+    async function save() { apply(await post('/api/review_provider', configuration())); }
+    saveButton.onclick = action(async () => { await save(); message.textContent = '配置已保存。'; });
+    clearButton.onclick = action(async () => {
+      apply(await post('/api/review_provider', {clear_key:true})); message.textContent = '已清除当前密钥。';
+    });
+    testButton.onclick = action(async () => {
+      await save(); message.textContent = '正在读取模型列表…';
+      const result = await post('/api/review_provider/test', {});
+      models.replaceChildren(...(result.models || []).map(id => new Option(id)));
+      message.textContent = result.models?.length ? result.models.join('、') : result.message;
+    });
+    smokeButton.onclick = action(async () => {
+      await save(); message.textContent = '正在提交固定合成样本…';
+      message.textContent = (await post('/api/review_provider/test', {completion:true})).message;
+    });
+    function render(result) {
+      samples.replaceChildren();
+      if (!result) return;
+      if (result.status === 'running') {
+        samples.append(node('p', 'rw-meta', '正在抽样复核…')); return;
+      }
+      samples.append(node('p', 'rw-meta', `${reportStatus[result.status] || result.status} · ${result.items?.length || 0} 项 · 服务商调用 ${result.provider_calls} 次`));
+      if (result.coverage) {
+        samples.append(node('p', 'rw-hint', '抽中 / 候选 · ' + Object.entries(result.coverage)
+          .map(([key, count]) => `${families[key]} ${count.selected}/${count.eligible}`).join('，') + ' · 待人工验收'));
+      }
+      for (const error of result.errors || []) samples.append(node('p', 'rw-warning', error.message));
+      for (const item of result.items || []) {
+        const detail = node('details', 'rw-evidence'), source = item.source;
+        detail.append(node('summary', '', `物理页 ${source.scan_index} · ${families[source.family]} · ${decisionName[item.suggestion?.decision] || '待核对'}`));
+        detail.append(node('pre', '', source.quote));
+        if (source.normalized) detail.append(node('p', 'rw-hint', '规范化 OCR · ' + source.normalized));
+        for (const [name, label] of Object.entries({local:'本地', provider:'服务商', rule:'规则'})) {
+          const opinion = item[name];
+          if (opinion || item[name + '_error']) detail.append(node('p', 'rw-meta',
+            `${label} · ${opinion ? decisionName[opinion.decision] + ' · ' + opinion.reason : item[name + '_error']}`));
+        }
+        const reader = node('button', '', '打开原页');
+        reader.onclick = run(async () => { dialog.close(); await openReader(result.manifest_id, source.canvas_id, source.scan_index); });
+        detail.append(reader); samples.append(detail);
+      }
+    }
+    let timer;
+    let viewVersion = 0;
+    async function poll(id) {
+      if (!dialog.open) return;
+      const version = viewVersion;
+      try {
+        const result = await request('/api/document_review?id=' + encodeURIComponent(id));
+        if (version !== viewVersion || !dialog.open) return;
+        state.documentRun = result;
+        render(result); controls();
+        if (result.status === 'running') timer = setTimeout(() => poll(id), 1500);
+      } catch (error) {
+        if (version !== viewVersion || !dialog.open) return;
+        message.textContent = error.message;
+        timer = setTimeout(() => poll(id), 4000);
+      }
+    }
+    async function loadRecent() {
+      clearTimeout(timer);
+      const version = ++viewVersion;
+      const result = report.value ? await request('/api/document_review?manifest_id=' + encodeURIComponent(report.value)) : null;
+      if (version !== viewVersion || !dialog.open) return;
+      state.documentRun = result;
+      render(result); controls();
+      if (result?.status === 'running') await poll(result.id);
+    }
+    start.onclick = action(async () => {
+      if (mode.value !== 'local_only' && !allow.checked) throw Error('请确认允许发送本轮文字摘录。');
+      await save();
+      clearTimeout(timer); ++viewVersion;
+      state.documentRun = await post('/api/document_review', {manifest_id:report.value, allow_provider:allow.checked});
+      allow.checked = false; message.textContent = '';
+      render(state.documentRun); await poll(state.documentRun.id);
+    });
+    mode.onchange = () => { allow.checked = false; controls(); };
+    base.oninput = () => { allow.checked = false; };
+    report.onchange = action(async () => { allow.checked = false; await loadRecent(); });
+    apply(config);
+    dialog.addEventListener('close', () => { clearTimeout(timer); dialog.remove(); });
+    document.body.append(dialog); dialog.showModal();
+    try { await loadRecent(); } catch (error) { message.textContent = error.message; }
+  }
+
   async function createManual() {
     if (!discardDraft()) return;
     const dialog = node('dialog', 'rw-dialog');
@@ -542,7 +717,8 @@ export function createReviewWorkbench({root, request, documents, openReader, ope
   };
   el('image').onerror = () => feedback('来源原图加载失败，可刷新来源或检查页图文件。', true);
   el('approve').onclick = run(() => resolve('approved')); el('reject').onclick = run(() => resolve('rejected'));
-  el('run-ai').onclick = run(startAI); el('settings').onclick = showSettings; el('create').onclick = run(createManual);
+  el('run-ai').onclick = run(startAI); el('settings').onclick = showSettings;
+  el('provider-settings').onclick = run(showProviderSettings); el('create').onclick = run(createManual);
   el('reader').onclick = run(async () => {
     const page = state.detail.pages.find(item => item.id === state.imagePage) || state.detail.pages[0];
     if (page) await openReader(state.detail.manifest_id, page.id, page.scan_index, {

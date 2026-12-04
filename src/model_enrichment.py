@@ -82,7 +82,7 @@ def _vision_fallback(engine,manifest_id: str,run_dir: Path,router) -> dict:
     """Inspect difficult OCR lines, preserving the original and requiring review."""
     with get_session(engine) as session:
         rows=session.execute(select(AltoLine,Canvas).join(Canvas,AltoLine.canvas_id==Canvas.id)
-            .where(Canvas.manifest_id==manifest_id,AltoLine.line_confidence<0.8)
+            .where(Canvas.manifest_id==manifest_id,Canvas.page_domain!="source_note",AltoLine.line_confidence<0.8)
             .order_by(AltoLine.line_confidence).limit(5)).all()
         targets=[{"line_id":line.id,"canvas_id":canvas.id,"image":canvas.image_storage_path,
             "width":canvas.width,"height":canvas.height,"box":[line.x,line.y,line.w,line.h],

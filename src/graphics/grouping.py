@@ -5,33 +5,62 @@ import numpy as np
 from src.graphics.geometry import box_polygon, transform_points, bounds
 
 
-LABEL=re.compile(r"(续\s*)?((?:附\s*)?表|图版|彩版|图)\s*([一二三四五六七八九十百零〇0-9]+(?:[.．]\d+)*)")
+LABEL = re.compile(
+    r"^(续\s*)?((?:附\s*)?表|图版|彩版|插图|附图|图)\s*"
+    r"([一二三四五六七八九十百零〇○0-9]+(?:[.．]\d+)*)"
+)
+DASH_TABLE_LABEL = re.compile(r"^((?:附\s*)?表)\s*([—－]{2,})\s+(\S.+)")
 
 
-def caption_for(region, lines, page_height):
+def caption_for(region, lines, page_height, *, category=None):
     x0,y0,x1,y1=region
-    nearby=[l for l in lines if (y0-page_height*.13 <= l["bbox"][1] <= y0+8 or y1-8<=l['bbox'][1]<=y1+page_height*.1)
-        and l["bbox"][0]<x1 and l["bbox"][2]>x0]
-    marked=[(l,LABEL.search(l["text"])) for l in nearby if LABEL.search(l["text"])]
-    if not marked:return {"label":"","title":"","continuation":False,"appendix":False}
-    preferred=[pair for pair in marked if '表' in pair[1][2] and pair[0]['bbox'][1]<=y0+8
-               or pair[1][2].startswith('图') and pair[0]['bbox'][1]>=y1-8]
-    line,m=min(preferred or marked,key=lambda pair:min(abs(y0-pair[0]['bbox'][3]),abs(pair[0]['bbox'][1]-y1)))
-    title_lines=[l for l in nearby if abs(l["bbox"][1]-line["bbox"][1])<max(15,page_height*.012)]
-    return {"label":re.sub(r"\s+","",m[2]+m[3]),"title":" ".join(l['text'] for l in title_lines),
-        "continuation":bool(m[1]),"appendix":"附" in m[2],
-        'caption_bbox':[min(l['bbox'][0] for l in title_lines),min(l['bbox'][1] for l in title_lines),
-                        max(l['bbox'][2] for l in title_lines),max(l['bbox'][3] for l in title_lines)]}
+    nearby=[line for line in lines if (
+        y0-page_height*.13 <= line["bbox"][1] <= y0+8
+        or y1-8 <= line["bbox"][1] <= y1+page_height*.1
+    ) and line["bbox"][0] < x1 and line["bbox"][2] > x0]
+    marked=[]
+    for line in nearby:
+        first=line["text"].strip().split("\n",1)[0].strip()
+        explicit=line.get("layout_label") in {"figure_title","table_title","chart_title","caption"}
+        if explicit and (dash := DASH_TABLE_LABEL.match(first)):
+            first=f"{dash[1]}{'一'*len(dash[2])} {dash[3]}"
+        match=LABEL.match(first)
+        if not match:
+            continue
+        is_table="表" in match[2]
+        if category == "table" and not is_table or category in {"figure","chart"} and is_table:
+            continue
+        remainder=first[match.end():]
+        if not explicit and (remainder.startswith(("、","，","。","和","中","所","为","可","及","至","到"))
+                             or (remainder and not remainder[0].isspace() and category=="table")):
+            continue
+        marked.append((line,match,explicit))
+    if not marked:
+        return {"label":"","title":"","continuation":False,"appendix":False}
+    def rank(item):
+        line,match,explicit=item
+        box=line["bbox"]
+        distance=abs(y0-box[3]) if "表" in match[2] or "版" in match[2] else abs(box[1]-y1)
+        return distance, not explicit
+    line,match,_=min(marked,key=rank)
+    return {"label":re.sub(r"\s+","",match[2]+match[3]).replace("○","〇"),
+            "title":line["text"],"continuation":bool(match[1]),"appendix":"附" in match[2],
+            "caption_bbox":line["bbox"]}
 
 
 def table_label_key(label):
+    if not label:
+        return label
     match=LABEL.fullmatch(re.sub(r'\s+','',label))
     if not match:return label
     digits={character:index for index,character in enumerate('零一二三四五六七八九')}
-    digits['〇']=0
+    digits['〇']=digits['○']=0
+    digits.update({str(index): index for index in range(10)})
     def number(value):
-        if value.isascii() and value.isdigit():return str(int(value))
-        if all(character in digits for character in value):return str(int(''.join(str(digits[character]) for character in value)))
+        if all(character in digits for character in value):
+            return str(int(''.join(str(digits[character]) for character in value)))
+        if any(character in '0123456789' for character in value):
+            return value
         total=0;current=0
         for character in value:
             if character in digits:current=digits[character]

@@ -156,7 +156,33 @@ data/processed/models/grounding-runtime/Scripts/python.exe scripts/serve_groundi
 
 打开图像的“单器物精确切分”，点击“AI定位器物”，选择候选后核对裁框和器号，再保存切片。检测得分由定位模型提供。定位结果保留原图哈希、范围、模型和缓存标识，按当前来源复用。候选进入复审工作台的“图件裁片／AI建议”，通过“核对器物裁框”打开同一编辑器。应用接口为 `GET/POST /api/artifact_grounding`。
 
+阅览服务的 `LOCAL_BOUNDARY_MODE` 支持以下三种模式。可以给不同试验库的启动进程设置不同值进行对照。
+
+| 值 | 处理方式 |
+|---|---|
+| `guarded`（默认） | 根据已有 OCR 几何识别文字区域，过滤文字候选以及跨器物且夹带文字的大框。 |
+| `layout` | 复用与原页图像哈希匹配的逐页 OCR 检查点，限制模型只看图像区域。缺少有效区域时沿用基础边界规则。 |
+| `refine` | 在版面分区的基础上，最多选择两个靠近器物候选的文字块，调用 `OCR_BASE_URL` 的本地 OCR 服务复跑。保留文字多边形与两遍转写，转写一致时才用多边形替代粗文字框。分歧可在裁片编辑器中核对。 |
+
 2026年11月20日的真实图版调用耗时5.78秒，产生7个待审裁框。定位召回率、器号对应关系和OCR字符准确率仍需独立人工标注评测。
+
+## 整册格式诊断
+
+新报告可在入库前运行独立的诊断入口。脚本普查每一 PDF 物理页的尺寸、旋转、内置页标签和原生文字层，根据书签提出初始页段。抽样核对页眉、目录、栏数、图表编号和图注位置，所有建议保留原页证据。
+
+```powershell
+.venv\Scripts\python.exe scripts/plan_document_format.py "D:\path\report.pdf" --output data/processed/benchmarks/format-trial --layout-runtime data/processed/models/graphics-runtime/Scripts/python.exe --sample-budget 20
+```
+
+扫描页可使用 PP-DocLayoutV3 加 RapidOCR 的本机抽样路径。已有 PaddleOCR-VL 结果时，可追加 `--ocr-source <运行目录>`，按原 PDF、物理页和页图哈希复用。`--holdout-pages 35,61,77` 指定排除在归纳样本之外的验证页。对照原图后，可通过 `--validation-labels <JSON>` 提供标注，例如 `{"77":{"columns":1}}`。`--review-model` 使用本机配置的 LLM，最多复核两个证据含糊的书签起点。
+
+`format-plan.md` 提供页段摘要。`format-plan.json` 包含全书普查、来源与逐页依据。`validation.json` 报告留出页检查、证据不足和页段栏数预测。当前入口采用诊断模式，供人工核查和部署验收。
+
+## 单轮本地 LLM 文献复核
+
+对已有规则索引的隔离文献库，运行 `scripts/review_local_document.py`，传入 `--library`、`--manifest` 和 `--model`。默认通过本机 `18081` 服务复核最多 6 个目录节点，每类正文 OCR、图注、器物属性和表格证据最多 2 条。用 `--toc-budget` 和 `--per-family` 调整本轮预算。
+
+文献库的 `llm-round/` 目录包含证据快照、原始模型响应、校验后的建议、覆盖范围和运行清单。目录建议通过本地模型目录视图查看，其他建议进入复审工作台的「全部」分类。规则目录继续作为默认展示。审校人可以在来源专用入口应用修改，并在复审工作台记录裁决。
 
 ## 单份文献
 

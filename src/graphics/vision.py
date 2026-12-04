@@ -43,33 +43,57 @@ def grid_regions(image):
     return regions
 
 
-def combine_regions(neural,grid):
-    regions=[]
+def combine_regions(neural, grid):
+    from itertools import combinations
+    from src.graphics.grouping import box_coverage
+
+    regions = []
     for region in neural:
-        label=region["label"].lower()
-        if label in {"table","chart","image","figure","figure_table"}:
-            regions.append({**region,"category":"table" if label=="table" else "chart" if label=="chart" else "figure"})
-    for region in grid:
-        matches=[r for r in regions if r["category"]=="table" and iou(r["bbox"],region["bbox"])>.5]
-        if matches:
-            for match in matches:
-                a,b=match['bbox'],region['bbox']
-                match['bbox']=[min(a[0],b[0]),min(a[1],b[1]),max(a[2],b[2]),max(a[3],b[3])]
+        label = region["label"].lower()
+        if label in {"table", "chart", "image", "figure", "figure_table"}:
+            category = label if label in {"table", "chart"} else "figure"
+            regions.append({**region, "category": category})
+
+    tables = [region for region in regions if region["category"] == "table"]
+    # Decorative page frames can produce a second grid around a tight table.
+    grids = [
+        region for region in grid if not any(
+            box_coverage(table["bbox"], region["bbox"]) >= .95
+            and box_coverage(region["bbox"], table["bbox"]) < .68
+            and any(iou(other["bbox"], table["bbox"]) >= .75 for other in grid)
+            for table in tables
+        )
+    ]
+    consumed = set()
+    result = [region for region in regions if region["category"] != "table"]
+    for table in tables:
+        x0, y0, x1, y1 = table["bbox"]
+        envelope = [x0-10, y0-10, x1+10, y1+10]
+        inside = [(index, region) for index, region in enumerate(grids)
+                  if box_coverage(region["bbox"], envelope) >= .98
+                  and box_coverage(table["bbox"], region["bbox"]) >= .05]
+        disjoint = all(max(box_coverage(a["bbox"], b["bbox"]),
+                           box_coverage(b["bbox"], a["bbox"])) <= .10
+                       for (_, a), (_, b) in combinations(inside, 2))
+        if len(inside) >= 2 and disjoint:
+            for index, region in inside:
+                result.append({**region, "category": "table", "evidence": {"neural_parent": table}})
+                consumed.add(index)
             continue
-        regions.append({**region,"category":"table"})
-    # A full-page neural box may contain two independent tables. Distinct grid
-    # components win only when both are substantial, disjoint table regions.
-    result=[]
-    for region in regions:
-        inside=[g for g in grid if g["bbox"][0]>=region["bbox"][0]-10 and g["bbox"][1]>=region["bbox"][1]-10
-            and g["bbox"][2]<=region["bbox"][2]+10 and g["bbox"][3]<=region["bbox"][3]+10]
-        if region["method"]!="grid_supplement" and region["category"]=="table" and len(inside)>=2:
-            for g in inside:
-                if not any(iou(g["bbox"],r["bbox"])>.8 for r in result):
-                    result.append({**g,"category":"table","evidence":{"neural_parent":region}})
-        elif not any(iou(region["bbox"],r["bbox"])>.8 and region["category"]==r["category"] for r in result):
-            result.append(region)
-    return sorted(result,key=lambda r:(r["bbox"][1],r["bbox"][0]))
+        merged = table["bbox"]
+        for index, region in enumerate(grids):
+            if iou(table["bbox"], region["bbox"]) > .5:
+                a, b = merged, region["bbox"]
+                merged = [min(a[0], b[0]), min(a[1], b[1]), max(a[2], b[2]), max(a[3], b[3])]
+                consumed.add(index)
+        result.append({**table, "bbox": merged})
+    result.extend({**region, "category": "table"} for index, region in enumerate(grids) if index not in consumed)
+    unique = []
+    for region in result:
+        if not any(previous["category"] == region["category"]
+                   and iou(previous["bbox"], region["bbox"]) > .8 for previous in unique):
+            unique.append(region)
+    return sorted(unique, key=lambda region: (region["bbox"][1], region["bbox"][0]))
 
 
 def cluster(values,tolerance=4):
@@ -227,9 +251,43 @@ def parse_structure(tokens,boxes=None):
 def classify_ink(image):
     """Symbols are observations, never numerical or archaeological interpretations."""
     gray=cv2.cvtColor(image,cv2.COLOR_BGR2GRAY) if image.ndim==3 else image
-    margin=max(2,min(gray.shape)//12)
-    if min(gray.shape)>margin*2+2:gray=gray[margin:-margin,margin:-margin]
     ink=cv2.threshold(gray,160,255,cv2.THRESH_BINARY_INV)[1]
+    height,width=ink.shape
+    rules=np.zeros_like(ink)
+    count,labels,stats,_=cv2.connectedComponentsWithStats(ink)
+    for component in range(1,count):
+        x,y,w,h,_=stats[component]
+        edge_x=(x+w/2)/width
+        edge_y=(y+h/2)/height
+        horizontal=w>=width*.70 and h<=max(4,height*.12) and abs(edge_y-.5)>=.24
+        vertical=h>=height*.70 and w<=max(4,width*.12) and abs(edge_x-.5)>=.24
+        if horizontal or vertical:
+            rules[labels==component]=255
+    for horizontal in (True, False):
+        length=width if horizontal else height
+        thickness=height if horizontal else width
+        kernel=(max(5,int(length*.70)),1) if horizontal else (1,max(5,int(length*.70)))
+        mask=cv2.morphologyEx(ink,cv2.MORPH_OPEN,cv2.getStructuringElement(cv2.MORPH_RECT,kernel))
+        count,labels,stats,_=cv2.connectedComponentsWithStats(mask)
+        for component in range(1,count):
+            x,y,w,h,_=stats[component]
+            start,span,line_length=(y,h,w) if horizontal else (x,w,h)
+            near_edge=abs((start+span/2)/thickness-.5)>=.24
+            if near_edge and line_length>=length*.68 and span<=max(3,thickness*.15):
+                rules[labels==component]=255
+    # A skewed boundary may survive the axis-aligned opening in a small crop.
+    segments=cv2.HoughLinesP(ink,1,np.pi/180,threshold=max(12,min(width,height)//3),
+                             minLineLength=max(8,min(width,height)//2),maxLineGap=5)
+    for x0,y0,x1,y1 in segments.reshape(-1,4) if segments is not None else []:
+        dx,dy=abs(x1-x0),abs(y1-y0)
+        horizontal=dx>=width*.70 and dy<=dx*.08 and abs((y0+y1)/(2*height)-.5)>=.24
+        vertical=dy>=height*.70 and dx<=dy*.08 and abs((x0+x1)/(2*width)-.5)>=.24
+        if horizontal or vertical:
+            cv2.line(rules,(x0,y0),(x1,y1),255,3)
+    rules=cv2.dilate(rules, np.ones((3,3), np.uint8))
+    ink=cv2.bitwise_and(ink,cv2.bitwise_not(rules))
+    margin=max(2,min(ink.shape)//12)
+    if min(ink.shape)>margin*2+2:ink=ink[margin:-margin,margin:-margin]
     if cv2.countNonZero(ink)/max(1,ink.size)<.003:return "blank",[]
     contours,_=cv2.findContours(ink,cv2.RETR_EXTERNAL,cv2.CHAIN_APPROX_SIMPLE)
     symbols=[]

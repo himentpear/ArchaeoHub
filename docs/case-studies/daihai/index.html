@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="岱海考古 3 全卷扫描校正结果，含页序、图题索引和 34 张表的结构化导出。">
+<title>岱海考古 3 · ArchaeoHub</title>
+<link rel="stylesheet" href="case-study.css">
+<script src="case-study.js" defer></script>
+</head>
+<body>
+<header class="masthead">
+  <div class="wrap nav">
+    <a class="brand" href="https://github.com/himentpear/ArchaeoHub">ArchaeoHub</a>
+    <a href="daihai-tables.zip" download>下载全套表格 <span aria-hidden="true">↓</span></a>
+  </div>
+</header>
+<main class="wrap">
+  <section class="intro" aria-labelledby="title">
+    <p class="edition"><time datetime="2026-12-04">2026 年 12 月 4 日</time> · 扫描校正版</p>
+    <h1 id="title">岱海考古 3</h1>
+    <p class="subtitle">仰韶文化遗址发掘报告集</p>
+    <dl class="metrics" id="metrics"></dl>
+  </section>
+  <section class="checks" aria-labelledby="checks-title">
+    <h2 id="checks-title">复验结果</h2>
+    <p>70 页图版编号连续。第 6、8 页归入目录，第 343 页标为扫描来源说明。图七四、图一三七、图一八九、彩版一〇已补入索引。</p>
+    <p>第 132 页仅保留「表一一」，合计 297。第 79 页恢复 16 个空白格，合计 16。</p>
+    <p class="note">9 张表仍含待复核字迹。物理页为 PDF 文件中的页序，区域坐标以 IIIF 画布为准。</p>
+  </section>
+  <section aria-label="全卷目录">
+    <nav class="views" aria-label="数据面板">
+      <button data-view="tables" type="button" aria-pressed="true">表格</button>
+      <button data-view="pages" type="button" aria-pressed="false">页序</button>
+      <button data-view="figures" type="button" aria-pressed="false">图题</button>
+    </nav>
+    <div class="toolbar">
+      <label for="filter">筛选当前面板</label>
+      <input id="filter" type="search" placeholder="输入表号或物理页" autocomplete="off">
+      <output id="count" aria-live="polite"></output>
+    </div>
+    <div id="results" aria-busy="true"></div>
+  </section>
+</main>
+<footer class="wrap">
+  <a href="data.json">结构化数据</a>
+  <a href="https://github.com/himentpear/ArchaeoHub/tree/main/docs/case-studies/daihai">GitHub 更新入口</a>
+</footer>
+</body>
+</html>

@@ -1658,7 +1658,13 @@
       document.body.dataset.mainView = viewName;
       if (viewName === 'review') {
         getReviewWorkbench().then(workbench => {
-          if (document.body.dataset.mainView === 'review') return workbench.activate().then(() => $('view-review').querySelector('.rw-load-error')?.remove());
+          if (document.body.dataset.mainView === 'review') return workbench.activate().then(() => {
+            $('view-review').querySelector('.rw-load-error')?.remove();
+            if (location.hash === '#review-api' && document.body.dataset.mainView === 'review') {
+              history.replaceState(null, '', '#review');
+              $('rw-provider-settings').click();
+            }
+          });
         }).catch(error => {
           notice(error.message);
           let message = $('view-review').querySelector('.rw-load-error');
@@ -1709,7 +1715,7 @@
         loadGalleryNav(),
         docs.length ? loadDocument(0) : Promise.resolve()
       ]);
-      if (location.hash === '#review') switchMainView('review');
+      if (['#review', '#review-api'].includes(location.hash)) switchMainView('review');
     }
 
     // =========================================================
@@ -3183,6 +3189,7 @@
         row.append(document.createTextNode(label), control); dialog.append(row); return control;
       }
       const artifacts = field('器物', document.createElement('select'));
+      artifacts.append(new Option('选择标本号', ''));
       const records = [...data.artifacts, ...(fig.artifact_records || [])];
       const seen = new Set();
       for (const record of records) {
@@ -3191,7 +3198,7 @@
         artifacts.append(new Option((record.artifact_no || record.original_artifact_no) + ' ' + (record.short_title || ''), record.id));
       }
       const currentArtifact = (fig.artifact_records || []).find(record => data.artifacts.some(item => item.id === record.id));
-      if (currentArtifact) artifacts.value = currentArtifact.id;
+      artifacts.value = currentArtifact?.id || records[0]?.id || '';
       const existing = field('切片', document.createElement('select'));
       existing.append(new Option('新切片', ''));
       for (const region of data.regions) existing.append(new Option((region.view_label || '器物切片')
@@ -3207,6 +3214,9 @@
       const feedback = document.createElement('p'); dialog.append(feedback);
       const candidates = field('AI定位候选', document.createElement('select'));
       candidates.append(new Option('选择候选裁框', ''));
+      const localOcrDetails = document.createElement('details');
+      localOcrDetails.hidden = true;
+      dialog.append(localOcrDetails);
       const stage = document.createElement('div'); stage.style.cssText = 'position:relative;width:100%;line-height:0;touch-action:none';
       const image = document.createElement('img'); image.src = data.canvas.image_url; image.alt = '器物裁切原页'; image.style.cssText = 'display:block;width:100%;height:auto';
       const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -3226,32 +3236,74 @@
       let groundingResult = null;
       const candidateLayer = document.createElementNS('http://www.w3.org/2000/svg', 'g');
       svg.insertBefore(candidateLayer, rectangle);
+      function evidenceBox(xywh, color, dashed=false) {
+        const box = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+        for (const [part, name] of ['x','y','width','height'].entries()) box.setAttribute(name, xywh[part]);
+        box.setAttribute('fill', 'none'); box.setAttribute('stroke', color);
+        box.setAttribute('stroke-width', '2'); box.setAttribute('vector-effect', 'non-scaling-stroke');
+        if (dashed) box.setAttribute('stroke-dasharray', '3 2');
+        return box;
+      }
+      function groundingMessage(result) {
+        const numbers = result.number_matching;
+        if (!result.candidates.length) return '本次未定位到器物，可在原页拖框。';
+        if (!numbers) return `已定位 ${result.candidates.length} 个候选，图下数字待核对。`;
+        if (numbers.status === 'unavailable') return '图下数字识别暂不可用，请对照原页核对或重试。';
+        return `图下编号已对应 ${numbers.matched}/${numbers.expected} 组。`
+          + (numbers.unmatched.length ? ' 待核对：' + numbers.unmatched.join('、') + '。' : '');
+      }
       function showGrounding(result) {
         groundingResult = result;
         candidates.replaceChildren(new Option('选择候选裁框', ''));
         candidateLayer.replaceChildren();
+        const checks = result.text_refinements || [];
+        localOcrDetails.hidden = !checks.length;
+        localOcrDetails.replaceChildren();
+        if (checks.length) {
+          const summary = document.createElement('summary');
+          summary.textContent = '局部 OCR · ' + checks.length + ' 处复跑 · '
+            + checks.filter(check => check.status === 'review').length + ' 处待核对';
+          localOcrDetails.append(summary);
+          for (const check of checks) {
+            const detail = document.createElement('p');
+            detail.textContent = '整页 OCR · ' + check.first_pass + '\n局部 OCR · '
+              + (check.lines.map(line => line.text).join(' ') || '未读出文字');
+            detail.style.whiteSpace = 'pre-wrap';
+            localOcrDetails.append(detail);
+          }
+        }
         (result.candidates || []).forEach((candidate, index) => {
-          candidates.append(new Option(`候选 ${index + 1} · 检测得分 ${Math.round(candidate.score * 100)}%`, String(index)));
-          const box = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
-          for (const [part, name] of ['x','y','width','height'].entries()) box.setAttribute(name, candidate.xywh[part]);
-          box.setAttribute('fill', 'none'); box.setAttribute('stroke', '#286d8b');
-          box.setAttribute('stroke-width', '2'); box.setAttribute('vector-effect', 'non-scaling-stroke');
-          candidateLayer.append(box);
+          const name = candidate.figure_label
+            ? `图下 ${candidate.figure_label} · ${candidate.artifact_no || '标本号待核对'} · ${candidate.views.length} 个视图`
+            : `候选 ${index + 1} · 图下编号待核对`;
+          candidates.append(new Option(name, String(index)));
+          for (const viewBox of candidate.views || [candidate.xywh]) candidateLayer.append(evidenceBox(viewBox, '#286d8b'));
+          if (candidate.number_xywh) candidateLayer.append(evidenceBox(candidate.number_xywh, '#a65315', true));
         });
-        feedback.textContent = result.candidates.length ? `已定位 ${result.candidates.length} 个候选，请选择裁框并核对器号。`
-          : '本次未定位到器物，可在原页拖框。';
+        feedback.textContent = groundingMessage(result);
       }
       candidates.onchange = () => {
         const candidate = groundingResult?.candidates?.[Number(candidates.value)];
         if (candidates.value === '' || !candidate) return;
         existing.value = ''; coordinates.value = candidate.xywh.join(','); draw();
         note.value = '对照原页核对视觉模型候选裁框与器号';
+        feedback.textContent = groundingMessage(groundingResult);
+        if (candidate.figure_label) {
+          const normalize = value => (value || '').replace(/[：∶︰]/g, ':').replace(/\s/g, '').toUpperCase();
+          const matches = data.artifacts.filter(item => candidate.artifact_no
+            && normalize(item.original_artifact_no) === normalize(candidate.artifact_no));
+          artifacts.value = matches.length === 1 ? matches[0].id : '';
+          note.value = (`原页图下编号 ${candidate.figure_label}` + (candidate.caption ? ' · ' + candidate.caption : '')).slice(0, 255);
+          if (matches.length !== 1 && candidate.artifact_no) {
+            feedback.textContent = `图下 ${candidate.figure_label} 对应 ${candidate.artifact_no}。当前页尚无唯一标本记录，请人工核对。`;
+          }
+        }
       };
       const detect = document.createElement('button'); detect.textContent = 'AI定位器物';
       detect.onclick = async () => {
         detect.disabled = true; feedback.textContent = '正在定位器物';
         try {
-          const scope = typeof fig.xywh === 'string' ? fig.xywh.split(',').map(Number) : null;
+          const scope = typeof fig.xywh === 'string' ? fig.xywh.split(',').map(Number) : fig.grounding_result?.xywh || null;
           const result = await request('/api/artifact_grounding', {method:'POST', headers:{'Content-Type':'application/json'},
             body:JSON.stringify({canvas_id:fig.canvas_id, expected_image_hash:data.canvas.image_hash, xywh:scope})});
           if (dialog.isConnected) showGrounding(result);
@@ -3288,6 +3340,7 @@
       });
       async function save(status) {
         const region = data.regions.find(value => value.id === existing.value);
+        if (!artifacts.value) { feedback.textContent = '请先核对图下编号并选择标本号。'; return; }
         controls.querySelectorAll('button').forEach(button => button.disabled = true);
         try {
           const result = await request('/api/artifact_regions', {method:'POST', headers:{'Content-Type':'application/json'},
