@@ -7,12 +7,12 @@ from PIL import Image, ImageDraw
 import pytest
 
 from test_ocr_review import library
-from src.artifact_crop_context import caption_entries, crop_context, match_number, media_evidence, numbered_entries
+from src.artifact_crop_context import caption_entries, crop_context, isolated_glyphs, match_number, media_evidence, numbered_entries
 from src.artifact_regions import list_regions, save_region
 from src.db.models import AltoLine, Artifact, Canvas, PlateFigure
 from src.db.session import get_session
 from src.ingest.page_pipeline import file_hash
-from src.numbered_crops import guided_line_candidates
+from src.numbered_crops import apply_inferred_first, guided_line_candidates, infer_first_anchor
 from src.figure_scale import ruler_labels, ruler_lines
 
 
@@ -44,8 +44,9 @@ def test_caption_evidence_survives_crop_revision(library):
         artifact = Artifact(work_id=canvas.manifest.work_id, artifact_no='T1∶1')
         session.add_all([figure, artifact])
         for index, (text, y) in enumerate([
-            ('1', 200), ('图3.2.25 青花杯', 230), ('1. 口沿（T1∶1） 2. 杯底（T1∶2）', 249),
-            ('图3.2.26 下一张图', 272), ('3. 不属于当前图（T3∶1）', 291),
+            ('1', 200), ('图3.2.25 青花杯', 230), ('1. 口沿（T1∶1）', 249),
+            ('（1/2） 2. 杯底（T1∶2）', 269), ('图3.2.26 下一张图', 290),
+            ('3. 不属于当前图（T3∶1）', 310),
         ], 1):
             session.add(AltoLine(canvas_id=canvas.id, block_id=block_id, alto_element_id=f'fig-line-{index}',
                                  line_index=index, x=135, y=y, w=15 if index == 1 else 120, h=15, content_text=text))
@@ -68,6 +69,27 @@ def test_caption_evidence_survives_crop_revision(library):
         updated = save_region(session, [directory], **{
             **payload, 'region_id': region['id'], 'expected_revision': 1, 'xywh': [96, 115, 100, 75]})
         assert updated['revision'] == 2 and updated['caption_link'] == region['caption_link']
+
+
+def test_isolated_glyph_search_handles_narrow_glyphs_between_separate_views():
+    image = Image.new('RGB', (190, 130), 'white')
+    draw = ImageDraw.Draw(image)
+    draw.rectangle((12, 25, 60, 80), outline='black', width=2)
+    draw.rectangle((80, 28, 128, 81), outline='black', width=2)
+    draw.line((68, 87, 68, 98), fill='black')
+    draw.line((68, 98, 69, 98), fill='black')
+    draw.line((163, 87, 163, 98), fill='black')
+    draw.line((163, 98, 164, 98), fill='black')
+    scope = [0, 0, 190, 130]
+    assert list(isolated_glyphs(image, scope, [])) == [([68, 87, 2, 12], [69, 93])]
+    assert not list(isolated_glyphs(image, scope, [{'point': [69, 93]}]))
+
+
+def test_caption_range_keeps_specimen_codes_in_printed_order():
+    entries = numbered_entries('2～4. F型（T21④∶311、T13H2∶395、T23④∶305）')
+    assert [(entry['number'], entry['artifact_no']) for entry in entries] == [
+        ('2', 'T21④∶311'), ('3', 'T13H2∶395'), ('4', 'T23④∶305'),
+    ]
 
 
 def test_photo_plate_uses_its_printed_subcaptions(library):
@@ -123,3 +145,23 @@ def test_ruler_requires_both_ticks_and_printed_units():
     assert scale['label'] == '0–10厘米'
     missing_unit = lambda *_args, **_kwargs: SimpleNamespace(boxes=recognized, txts=('0', '10'), scores=(.99, .99))
     assert ruler_labels(image, left, right, row, missing_unit) is None
+
+
+def test_infers_first_outline_only_with_unique_remaining_shape_and_all_other_numbers():
+    image = Image.new('RGB', (300, 180), 'white')
+    draw = ImageDraw.Draw(image)
+    for left in (20, 120, 220):
+        draw.rectangle((left, 30, left + 55, 95), outline='black', width=3)
+    scope = [0, 0, 300, 180]
+    reads = [{'number': '2', 'point': [147, 107]}, {'number': '3', 'point': [247, 107]}]
+    mark = infer_first_anchor(image, scope, reads, ['1', '2', '3'])
+    assert mark['method'] == 'inferred_first'
+    assert mark['outline'] == [20, 30, 56, 66]
+    assert match_number(mark['outline'], [*reads, mark]) == '1'
+    original = [{'xywh': mark['outline'], 'score': .4}]
+    result = apply_inferred_first(original, [*reads, mark], scope)
+    assert result[0]['source'] == 'inferred_number' and result[0]['score'] is None
+    assert not infer_first_anchor(image, scope, reads[:1], ['1', '2', '3'])
+    assert not infer_first_anchor(image, scope, reads + [{'number': '2', 'point': [47, 106]}], ['1', '2', '3'])
+    draw.rectangle((104, 130, 150, 177), outline='black', width=3)
+    assert not infer_first_anchor(image, scope, reads, ['1', '2', '3'])

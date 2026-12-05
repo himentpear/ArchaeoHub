@@ -252,7 +252,7 @@ def ground_artifacts(engine, library, roots, settings, *, canvas_id, expected_im
         if figure and figure.figure_category == 'line_drawing' and not (figure.figure_number or '').startswith('图版'):
             entries = caption_entries(session, figure)
             if entries:
-                number_guide = {'figure_id': figure.id, 'method': 'above_number_v2', 'caption': fingerprint(entries)}
+                number_guide = {'figure_id': figure.id, 'method': 'above_number_v4', 'caption': fingerprint(entries)}
                 identity['number_guidance'] = number_guide
         manifest_id = page.manifest_id
     identifier = fingerprint(identity)[:32]
@@ -291,7 +291,7 @@ def ground_artifacts(engine, library, roots, settings, *, canvas_id, expected_im
         supplemental = []
         number_warning = None
         if number_guide:
-            from src.numbered_crops import guided_line_candidates
+            from src.numbered_crops import apply_inferred_first, guided_line_candidates
             with get_session(engine) as session:
                 context = crop_context(session, roots, canvas_id=canvas_id, expected_image_hash=source_hash,
                                        figure_id=number_guide['figure_id'], read_numbers=True)
@@ -300,6 +300,7 @@ def ground_artifacts(engine, library, roots, settings, *, canvas_id, expected_im
             number_warning = context.get('number_warning')
             supplemental = guided_line_candidates(source_pixels, scope, context['anchors'], candidates)
             candidates.extend(supplemental)
+            candidates = apply_inferred_first(candidates, context['anchors'], scope)
         if file_hash(source) != source_hash:
             raise ValueError('定位期间原页图像已更新，请重新运行')
         result = {'id': identifier, **identity, 'model': endpoint.model, 'endpoint': endpoint.base_url,

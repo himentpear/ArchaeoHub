@@ -23,12 +23,16 @@
 .crop-candidate { fill: #1d67891a; stroke: #246989; stroke-width: 1.7; vector-effect: non-scaling-stroke; cursor: pointer; pointer-events: all; }
 .crop-candidate:hover, .crop-candidate:focus { fill: #1d67894a; outline: none; }
 .crop-number-candidate { stroke: #42754e; stroke-dasharray: 5 3; }
+.crop-inferred-candidate { stroke: #a6681b; stroke-dasharray: 5 3; }
 .crop-markers g { cursor: pointer; }
 .crop-markers circle { fill: #f6ffed; stroke: #27633c; stroke-width: 2; vector-effect: non-scaling-stroke; }
 .crop-markers text { font-weight: 700; fill: #174a2c; pointer-events: none; }
 .crop-markers g:is(:hover, :focus, .is-linked) circle { fill: #246341; stroke: #183e2a; }
 .crop-markers g:is(:hover, :focus, .is-linked) text { fill: white; }
 .crop-markers g circle.crop-number-hit { fill: transparent; stroke: transparent; stroke-width: 20px; }
+.crop-markers .crop-inferred-marker circle:not(.crop-number-hit) { fill: #fff3d5; stroke: #a6681b; stroke-dasharray: 3 2; }
+.crop-markers .crop-inferred-marker text { fill: #614213; }
+.crop-inference-label { color: #75490d; font-size: 12px; }
 .crop-candidate-list { display: flex; flex-wrap: wrap; max-height: 128px; overflow-y: auto; gap: 5px; }
 .crop-candidate-list[hidden] { display: none; }
 .crop-candidate-list button { min-height: 36px; padding: 5px 9px; }

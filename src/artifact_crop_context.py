@@ -14,6 +14,7 @@ from src.ingest.page_pipeline import file_hash
 
 NUMBER = re.compile(r'(?<!\S)([1-9]\d{0,2}(?:\s*[~～—–、,，-]\s*[1-9]\d{0,2})*)\s*[.．、)）]\s*(?!\d)')
 PLATE_NUMBER = re.compile(r'^([1-9]\d{0,2})\s+[\u3400-\u9fff]')
+CAPTION_CONTINUATION = re.compile(r'^\s*[（(]\s*\d+\s*[/／]\s*\d+\s*[）)]\s*')
 OCR_LOCK = threading.Lock()
 
 
@@ -28,18 +29,25 @@ def crop_figure(session, canvas_id, figure_id=None):
 
 
 def numbered_entries(text, line_id=None):
+    from src.numbered_figure import caption_entries as indexed_codes
+
     matches = list(NUMBER.finditer(text))
+    codes = indexed_codes(text)
     entries = []
     for index, match in enumerate(matches):
         end = matches[index + 1].start() if index + 1 < len(matches) else len(text)
-        description = text[match.end():end].strip(' \t；;')
+        description = text[match.end():end].strip().rstrip('；;').strip()
         if not description:
             continue
         numbers = [int(value) for value in re.findall(r'\d+', match[1])]
         if len(numbers) == 2 and re.search(r'[~～—–-]', match[1]) and 0 < numbers[1] - numbers[0] <= 50:
             numbers = range(numbers[0], numbers[1] + 1)
         for number in numbers:
-            entries.append({'number': str(number), 'text': description, 'line_id': line_id})
+            label = str(number)
+            entry = {'number': label, 'text': description, 'line_id': line_id}
+            if artifact_no := codes.get(label, {}).get('artifact_no'):
+                entry['artifact_no'] = artifact_no
+            entries.append(entry)
     return entries
 
 
@@ -90,7 +98,8 @@ def caption_entries(session, figure):
             continue
         if line.y - last_bottom > max(24, line.h * 1.2) and not same_caption:
             break
-        parsed = numbered_entries(text, line.id) if NUMBER.match(text) else []
+        numbered_text = CAPTION_CONTINUATION.sub('', text, count=1)
+        parsed = numbered_entries(numbered_text, line.id) if NUMBER.match(numbered_text) else []
         if not parsed:
             if same_caption:
                 last_bottom = line.y + line.h
@@ -157,7 +166,7 @@ def ocr_numbers(path, digest, size, scope, allowed):
         for top in tile_offsets(panel.height, 470):
             for left in tile_offsets(panel.width, 500):
                 tile = panel.crop((left, top, min(left + 500, panel.width), min(top + 470, panel.height)))
-                result = reader(np.asarray(tile.resize((tile.width * 2, tile.height * 2))), use_cls=False)
+                result = reader(np.asarray(tile.resize((tile.width * 2, tile.height * 2))), use_det=True, use_cls=False)
                 if result.txts is None:
                     continue
                 for points, text, score in zip(result.boxes, result.txts, result.scores):
@@ -174,6 +183,60 @@ def ocr_numbers(path, digest, size, scope, allowed):
                                and abs(mark['point'][1] - center[1]) < 8 for mark in found):
                         found.append({'number': number, 'point': center, 'method': 'ocr'})
     return found
+
+
+def isolated_glyphs(image, scope, anchors):
+    import cv2
+    import numpy as np
+    from src.numbered_crops import line_components
+
+    left, top, width, height = scope
+    patch = image.crop((left, top, left + width, top + height)).convert('L')
+    ink = (np.asarray(patch) < 190).astype('uint8')
+    joined = cv2.morphologyEx(ink, cv2.MORPH_CLOSE, np.ones((3, 7), np.uint8))
+    _, _, stats, _ = cv2.connectedComponentsWithStats(joined)
+    _, outlines = line_components(image, scope)
+    for x, y, w, h, area in stats[1:]:
+        if not (8 <= h <= 22 and 2 <= w <= 31 and .12 <= area / (w * h) <= .98):
+            continue
+        if x < 3 or y < 3 or x + w + 3 >= width or y + h + 3 >= height:
+            continue
+        glyph = ink[y:y + h, x:x + w]
+        surround = ink[y - 3:y + h + 3, x - 3:x + w + 3]
+        if surround.sum() - glyph.sum() > max(5, .17 * area):
+            continue
+        cx, cy = int(left + x + w // 2), int(top + y + h // 2)
+        if any(abs(cx - mark['point'][0]) <= 12 and abs(cy - mark['point'][1]) <= 10 for mark in anchors):
+            continue
+        if not any(-2 <= cy - (oy + oh) <= max(18, min(40, .43 * oh))
+                   and ox - 24 <= cx <= ox + ow + 24 for ox, oy, ow, oh in outlines):
+            continue
+        yield [int(left + x), int(top + y), int(w), int(h)], [cx, cy]
+
+
+@lru_cache(maxsize=32)
+def recover_isolated_numbers(path, digest, size, scope, missing, confirmed):
+    import numpy as np
+
+    with Image.open(path) as source:
+        image = source.convert('RGB').resize(size)
+    anchors = [{'point': point} for point in confirmed]
+    found = {}
+    with OCR_LOCK:
+        reader = number_reader()
+        for index, ((x, y, width, height), point) in enumerate(isolated_glyphs(image, scope, anchors)):
+            if index >= 48:
+                break
+            patch = image.crop((x - 3, y - 3, x + width + 3, y + height + 3))
+            patch = patch.resize((patch.width * 4, patch.height * 4), Image.Resampling.BICUBIC)
+            result = reader(np.asarray(patch), use_det=False, use_cls=False)
+            if not result.txts or not result.scores:
+                continue
+            label = unicodedata.normalize('NFKC', result.txts[0]).strip()
+            if label in missing and result.scores[0] >= .97:
+                found.setdefault(label, []).append(point)
+    return [{'number': label, 'point': points[0], 'method': 'ocr_isolated'}
+            for label, points in found.items() if len(points) == 1]
 
 
 @lru_cache(maxsize=32)
@@ -197,7 +260,7 @@ def recover_numbers(path, digest, size, scope, missing):
             if x1 - x0 < 12 or y1 - y0 < 14:
                 continue
             patch = image.crop((x0, y0, x1, y1))
-            result = reader(np.asarray(patch.resize((patch.width * 3, patch.height * 3))), use_cls=False)
+            result = reader(np.asarray(patch.resize((patch.width * 3, patch.height * 3))), use_det=True, use_cls=False)
             for points, raw, score in zip(result.boxes if result.boxes is not None else (), result.txts or (), result.scores or ()):
                 number = unicodedata.normalize('NFKC', raw).strip()
                 if number not in missing or score < .96:
@@ -219,6 +282,11 @@ def match_number(box, anchors):
     x, y, w, h = box
     candidates = []
     for mark in anchors:
+        if outline := mark.get('outline'):
+            from src.artifact_grounding import intersection_over_union
+            if intersection_over_union(box, outline) >= .55:
+                candidates.append((.05, mark['number']))
+            continue
         px, py = mark['point']
         gap = py - (y + h)
         offset = abs(px - (x + w / 2))
@@ -279,7 +347,21 @@ def crop_context(session, roots, *, canvas_id, expected_image_hash, figure_id=No
                 anchors.extend(ocr_numbers(source, expected_image_hash, (canvas.width, canvas.height), padded, remaining))
                 missing = tuple(number for number in remaining if number not in {mark['number'] for mark in anchors})
                 if missing and not (figure.figure_number or '').startswith('图版'):
+                    confirmed = tuple(tuple(mark['point']) for mark in anchors)
+                    anchors.extend(recover_isolated_numbers(
+                        source, expected_image_hash, (canvas.width, canvas.height), tuple(scope), missing, confirmed))
+                    missing = tuple(number for number in missing if number not in {mark['number'] for mark in anchors})
+                if missing and not (figure.figure_number or '').startswith('图版'):
                     anchors.extend(recover_numbers(source, expected_image_hash, (canvas.width, canvas.height), tuple(scope), missing))
+                unread = set(allowed) - {mark['number'] for mark in anchors}
+                if (unread == {'1'} and figure.figure_category == 'line_drawing'
+                        and not (figure.figure_number or '').startswith('图版')):
+                    from src.numbered_crops import infer_first_anchor
+                    with Image.open(source) as original:
+                        image = original.convert('RGB').resize((canvas.width, canvas.height))
+                    inferred = infer_first_anchor(image, scope, anchors, allowed)
+                    if inferred:
+                        anchors.append(inferred)
         except (ImportError, OSError, RuntimeError, ValueError):
             result['number_warning'] = '图中编号暂时无法识别，可按图注手动指定。'
         result['anchors'] = anchors

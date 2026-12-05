@@ -1558,7 +1558,9 @@
       const saved = JSON.parse(localStorage.getItem('archaeohub-comparison-v1') || '[]');
       if (Array.isArray(saved)) compareList = saved.filter(item =>
         item && typeof item.id === 'string' && typeof item.image_url === 'string'
-        && item.image_url.startsWith('/api/')).slice(0, 100);
+        && !item.is_figure_scale && !item.id.startsWith('figure-scale:')
+        && (item.image_url.startsWith('/api/') ||
+          /^\/iiif\/image\/[^/]+\/\d+\/(?:full|\d+,\d+,\d+,\d+)\/max\/0\/default\.jpg$/.test(item.image_url))).slice(0, 100);
     } catch { /* A browser with disabled storage can still use the workbench. */ }
     let wbActiveMode = 'canvas';
     let draggedCardPayload = null;

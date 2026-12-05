@@ -35,7 +35,7 @@ def ruler_labels(image, left, right, row, reader):
     x0, y0 = max(0, left - 18), max(0, row - 36)
     x1 = min(image.width, right + 75)
     patch = image.crop((x0, y0, x1, row + 1))
-    result = reader(np.asarray(patch.resize((patch.width * 3, patch.height * 3))), use_cls=False)
+    result = reader(np.asarray(patch.resize((patch.width * 3, patch.height * 3))), use_det=True, use_cls=False)
     start = None
     endpoints = []
     for points, raw, score in zip(result.boxes if result.boxes is not None else (), result.txts or (), result.scores or ()):

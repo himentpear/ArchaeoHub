@@ -39,13 +39,20 @@ function normalizedCode(text) {
 }
 
 function specimenMatches(record, entry) {
-  const codes = normalizedCode(entry.text).match(/[A-Z0-9\u3400-\u9fff①-⑳Ⅰ-Ⅻ]+:[A-Z0-9.~～—-]+/g) || [];
+  const codes = entry.artifact_no ? [normalizedCode(entry.artifact_no)]
+    : normalizedCode(entry.text).match(/[A-Z0-9\u3400-\u9fff①-⑳Ⅰ-Ⅻ]+:[A-Z0-9.~～—-]+/g) || [];
   return [record.artifact_no, record.original_artifact_no].some(number => codes.includes(normalizedCode(number)));
 }
 
 function matchNumber(box, anchors) {
   const [x, y, w, h] = box;
-  const eligible = anchors.flatMap(({number, point: [px, py]}) => {
+  const eligible = anchors.flatMap(({number, point: [px, py], outline}) => {
+    if (outline) {
+      const [ox, oy, ow, oh] = outline;
+      const overlap = Math.max(0, Math.min(x + w, ox + ow) - Math.max(x, ox))
+        * Math.max(0, Math.min(y + h, oy + oh) - Math.max(y, oy));
+      return overlap / (w * h + ow * oh - overlap) >= .55 ? [{number, score: .05}] : [];
+    }
     const gap = py - (y + h);
     const offset = Math.abs(px - (x + w / 2));
     if (gap < -Math.min(h * .24, 30) || gap > Math.max(20, Math.min(h * .65, 62)) || offset > w * .48 + 5) return [];
@@ -181,6 +188,9 @@ export async function mountArtifactCrop(root, fig, {request, reviewer, onSave, o
     evidence.replaceChildren();
     if (entry) {
       evidence.append(element('strong', entry.number + ' 号', 'crop-number-chip'), element('span', entry.text));
+      if (anchors.some(mark => mark.number === entry.number && mark.method === 'inferred_first')) {
+        evidence.append(element('span', ' 版面反推，待核对', 'crop-inference-label'));
+      }
     } else evidence.append(element('span', '选择编号以关联本图图注'));
     for (const button of entryList.querySelectorAll('button')) {
       button.setAttribute('aria-pressed', String(button.value === number.value));
@@ -300,36 +310,16 @@ export async function mountArtifactCrop(root, fig, {request, reviewer, onSave, o
       xywh: region.xywh.join(','), title: label, caption: region.caption_link?.text || fig.caption};
   }
 
-  function scaleComparison() {
-    if (!figureScale) return null;
-    const xywh = figureScale.xywh.join(',');
-    return {id: 'figure-scale:' + page.id + ':' + page.image_hash + ':' + xywh, is_figure_scale: true,
-      title: '原图比例尺 ' + figureScale.label, caption: fig.figure_number || fig.title,
-      canvas_id: page.id, manifest_id: page.manifest_id, scan_index: page.scan_index,
-      xywh, image_url: page.image_url.replace('/full/max/', '/' + xywh + '/max/')};
-  }
-
   function addCropComparison(item) {
-    const ruler = scaleComparison();
-    if (ruler && (!item.parent_figure_id || item.parent_figure_id === figure)) {
+    if (figureScale && (!item.parent_figure_id || item.parent_figure_id === figure)) {
       onCompare({...item, figure_scale: figureScale});
-      onCompare(ruler, false);
     } else onCompare(item);
   }
 
   function renderScale(result) {
     figureScale = result.figure_scale || null;
-    scaleControl.replaceChildren();
-    const ruler = scaleComparison();
-    if (!ruler) {
-      scaleControl.textContent = result.scale_warning || '未核实本图比例尺';
-      return;
-    }
-    const label = element('span', ruler.title);
-    const add = element('button', '比例尺加入比对');
-    add.type = 'button';
-    add.onclick = () => { onCompare(ruler); onOpenCompare(); };
-    scaleControl.append(label, add);
+    scaleControl.textContent = figureScale ? '本图已校准：' + figureScale.label
+      : result.scale_warning || '未核实本图比例尺';
   }
 
   function draftComparison() {
@@ -440,11 +430,13 @@ export async function mountArtifactCrop(root, fig, {request, reviewer, onSave, o
       const radius = Math.max(14, scope[2] / 47);
       const cx = Math.max(scope[0] + radius, Math.min(scope[0] + scope[2] - radius, x));
       const cy = Math.max(scope[1] + radius, Math.min(scope[1] + scope[3] - radius, y));
+      const inferred = marker.method === 'inferred_first';
       const ring = svgNode('g', {'data-number': marker.number, role: 'button', tabindex: '0',
-        'aria-label': '查看图注 ' + marker.number});
+        class: inferred ? 'crop-inferred-marker' : '',
+        'aria-label': '查看图注 ' + marker.number + (inferred ? '（版面反推）' : '')});
       ring.append(svgNode('circle', {cx, cy, r:radius, class:'crop-number-hit'}), svgNode('circle', {cx, cy, r:radius}));
       const text = svgNode('text', {x:cx, y:cy, 'font-size':radius * 1.05, 'text-anchor':'middle', 'dominant-baseline':'central'});
-      text.textContent = marker.number;
+      text.textContent = marker.number + (inferred ? '?' : '');
       ring.append(text);
       ring.onclick = () => { manualNumber = true; selectNumber(marker.number); suggestNumber(); };
       ring.onkeydown = event => {
@@ -546,9 +538,11 @@ export async function mountArtifactCrop(root, fig, {request, reviewer, onSave, o
     candidateList.replaceChildren();
     candidateList.hidden = !result.candidates?.length;
     for (const [index, candidate] of (result.candidates || []).entries()) {
-      const guided = candidate.source === 'printed_number';
-      const detail = guided ? '编号补检' : '检测得分 ' + Math.round(candidate.score * 100) + '%';
-      const overlay = svgNode('rect', {class: guided ? 'crop-candidate crop-number-candidate' : 'crop-candidate',
+      const inferred = candidate.source === 'inferred_number';
+      const guided = candidate.source === 'printed_number' || inferred;
+      const detail = inferred ? '版面反推' : guided ? '编号补检' : '检测得分 ' + Math.round(candidate.score * 100) + '%';
+      const typeClass = inferred ? 'crop-inferred-candidate' : guided ? 'crop-number-candidate' : '';
+      const overlay = svgNode('rect', {class: 'crop-candidate ' + typeClass,
         'data-candidate': '', tabindex: '0', role: 'button', 'aria-label': candidate.label + ' · ' + detail});
       overlay.append(svgNode('title', {}));
       overlay.firstChild.textContent = candidate.label + ' · ' + detail;
@@ -567,7 +561,8 @@ export async function mountArtifactCrop(root, fig, {request, reviewer, onSave, o
         if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); overlay.onclick(); }
       };
       const numberHint = candidate.number || matchNumber(candidate.xywh, anchors);
-      const listItem = element('button', numberHint ? numberHint + ' 号 · 裁框 ' + (index + 1) : '候选裁框 ' + (index + 1));
+      const listItem = element('button', inferred ? '1 号 · 版面反推'
+        : numberHint ? numberHint + ' 号 · 裁框 ' + (index + 1) : '候选裁框 ' + (index + 1));
       listItem.type = 'button';
       listItem.onclick = () => {
         setMode('select');

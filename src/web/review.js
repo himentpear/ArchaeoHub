@@ -308,7 +308,8 @@ export function createReviewWorkbench({root, request, documents, openReader, ope
       const sourceId = item.source_id || item.cell_id || item.cell_ids?.[0];
       const unit = detail.units.find(value => value.id === sourceId);
       const card = node('article', 'rw-proposal');
-      if (Array.isArray(item.xywh)) card.append(node('p', 'rw-meta', item.figure_label
+      if (Array.isArray(item.xywh)) card.append(node('p', 'rw-meta', item.source === 'inferred_number'
+        ? '1 号线稿 · 版面反推，待核对' : item.figure_label
         ? `图下 ${item.figure_label} · ${item.artifact_no || '标本号待核对'} · ${item.views.length} 个视图`
         : item.source === 'printed_number'
           ? `${item.number} 号线稿 · 编号补检`
