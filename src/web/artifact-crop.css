@@ -1,0 +1,85 @@
+#figureModal .modal-box { max-width: 1220px; }
+#figureModal .modal-img-area[hidden], #modalCropWorkspace[hidden] { display: none; }
+#modalCropWorkspace { margin-top: 14px; }
+.crop-workspace { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(255px, 1fr); gap: 18px; }
+.crop-surface { min-width: 0; }
+.crop-surface > svg { display: block; width: 100%; max-height: 65vh; touch-action: none; cursor: default;
+  border: 1px solid #d6ddd6; border-radius: 6px; background: #f8f8f2; }
+.crop-surface > svg[data-mode="draw"] { cursor: crosshair; }
+.crop-mode-tools { display: flex; gap: 4px; margin-bottom: 8px; }
+.crop-mode-tools button { display: inline-flex; align-items: center; gap: 5px; padding: 5px 9px; }
+.crop-mode-tools button[aria-pressed="true"] { background: #e4efe5; color: #234538; border-color: #638b74; }
+.crop-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.crop-actions button { padding: 5px 10px; }
+.crop-helper, .crop-status { margin: 7px 0; font-size: 13px; color: #415851; }
+.crop-status { min-height: 1.4em; }
+.crop-selection { fill: #dd8d3f42; stroke: #a84227; stroke-width: 2; vector-effect: non-scaling-stroke; cursor: grab; }
+[data-mode="select"][data-dragging="true"], [data-mode="select"][data-dragging="true"] .crop-selection { cursor: grabbing; }
+[data-mode="draw"] :is(.crop-selection, .crop-handle, .crop-markers g, .crop-markers g *, .crop-candidate) { pointer-events: none; cursor: inherit; }
+[data-mode="draw"] .crop-handle { visibility: hidden; }
+.crop-handle { fill: white; stroke: #a84227; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.crop-handle[data-handle="nw"], .crop-handle[data-handle="se"] { cursor: nwse-resize; }
+.crop-handle[data-handle="ne"], .crop-handle[data-handle="sw"] { cursor: nesw-resize; }
+.crop-candidate { fill: #1d67891a; stroke: #246989; stroke-width: 1.7; vector-effect: non-scaling-stroke; cursor: pointer; pointer-events: all; }
+.crop-candidate:hover, .crop-candidate:focus { fill: #1d67894a; outline: none; }
+.crop-number-candidate { stroke: #42754e; stroke-dasharray: 5 3; }
+.crop-inferred-candidate { stroke: #a6681b; stroke-dasharray: 5 3; }
+.crop-markers g { cursor: pointer; }
+.crop-markers circle { fill: #f6ffed; stroke: #27633c; stroke-width: 2; vector-effect: non-scaling-stroke; }
+.crop-markers text { font-weight: 700; fill: #174a2c; pointer-events: none; }
+.crop-markers g:is(:hover, :focus, .is-linked) circle { fill: #246341; stroke: #183e2a; }
+.crop-markers g:is(:hover, :focus, .is-linked) text { fill: white; }
+.crop-markers g circle.crop-number-hit { fill: transparent; stroke: transparent; stroke-width: 20px; }
+.crop-markers .crop-inferred-marker circle:not(.crop-number-hit) { fill: #fff3d5; stroke: #a6681b; stroke-dasharray: 3 2; }
+.crop-markers .crop-inferred-marker text { fill: #614213; }
+.crop-inference-label { color: #75490d; font-size: 12px; }
+.crop-candidate-list { display: flex; flex-wrap: wrap; max-height: 128px; overflow-y: auto; gap: 5px; }
+.crop-candidate-list[hidden] { display: none; }
+.crop-candidate-list button { min-height: 36px; padding: 5px 9px; }
+.crop-sidebar { min-width: 0; }
+.crop-evidence { padding: 9px 12px; margin-bottom: 10px; border-left: 3px solid #638b74; background: #eff5ee; }
+.crop-number-chip { display: inline-block; margin-right: 8px; padding: 2px 8px; background: #246341; color: white; border-radius: 12px; }
+.crop-evidence-links { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 4px; }
+.crop-caption-source { flex-basis: 100%; }
+.crop-caption-source img { display: block; max-width: 100%; height: auto; margin: 3px 0; background: white; }
+.crop-evidence-links button { min-height: 32px; padding: 3px 0; border: 0; background: transparent; color: #18547a; text-decoration: underline; }
+.crop-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.crop-fields label { display: grid; gap: 3px; min-width: 0; font-size: 12px; color: #415851; }
+.crop-fields label:nth-child(-n+2) { grid-column: 1/-1; }
+.crop-fields input, .crop-fields select { width: 100%; min-width: 0; }
+.crop-saved, .crop-caption-list { display: grid; gap: 5px; margin-top: 14px; }
+.crop-saved-item { display: flex; align-items: center; gap: 5px; }
+.crop-saved-item button:first-child { display: flex; align-items: center; gap: 7px; flex: 1; text-align: left; }
+.crop-saved-item img { width: 44px; height: 37px; object-fit: contain; background: white; }
+.crop-compare-tray { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px;
+  position: sticky; top: 0; z-index: 2; padding: 8px; margin: 0 0 12px; background: #f4f8f3; border: 1px solid #bbd0bd; border-radius: 6px; }
+.crop-draft-preview { grid-column: 1/-1; display: flex; align-items: center; gap: 8px; min-height: 48px; font-size: 13px; }
+.crop-draft-preview[draggable="true"] { cursor: grab; }
+.crop-draft-preview img { width: 54px; height: 46px; object-fit: contain; background: white; pointer-events: none; }
+.crop-draft-preview span { flex: 1; }
+.crop-compare-drop { display: grid; place-items: center; min-height: 52px; padding: 7px; text-align: center;
+  border: 2px dashed #638a71; border-radius: 4px; color: #294c35; background: #fff; }
+.crop-compare-tray.drag-ready .crop-compare-drop { background: #e7f2e6; }
+.crop-compare-tray .crop-compare-drop.drag-over { background: #c9e7c8; border-color: #246341; }
+.crop-scale-control { grid-column: 1/-1; display: flex; align-items: center; justify-content: space-between;
+  flex-wrap: wrap; gap: 5px; font-size: 13px; color: #294c35; }
+.crop-caption-list button { text-align: left; }
+.crop-caption-list button[aria-pressed="true"], .crop-saved-item button[aria-pressed="true"] {
+  background: #e4efe5; border-color: #638b74;
+}
+@media (max-width: 760px) {
+  .crop-workspace { grid-template-columns: minmax(0, 1fr); }
+  .crop-surface > svg { max-height: 56vh; }
+}
+
+
+.crop-multiview { border: 1px solid var(--hairline, #ded5ca); border-radius: 8px; padding: .65rem; }
+.crop-multiview h4 { margin: 0 0 .35rem; }
+.crop-multiview-cards { display: grid; gap: .4rem; }
+.crop-multiview-card { min-width: 0; padding: .45rem; background: var(--paper-bright, #fffaf4); border-radius: 6px; overflow-wrap: anywhere; }
+.crop-multiview-controls { display: flex; gap: .35rem; flex-wrap: wrap; }
+.crop-multiview button { max-width: 100%; }
+.crop-multiview button:focus-visible { outline: 2px solid var(--terracotta, #8f2d24); outline-offset: 2px; }
+@media (max-width: 600px) {
+  .crop-multiview button { min-height: 44px; }
+}

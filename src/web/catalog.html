@@ -1,0 +1,40 @@
+<div id="catalog-workbench">
+<div class="catalog-toolbar">
+  <form id="filters" class="catalog-filter-bar" aria-label="正式档案筛选">
+    <input id="query" type="search" maxlength="128" hidden aria-hidden="true" tabindex="-1">
+    <label class="catalog-inline-field"><span>类别</span><select id="kind-filter"></select></label>
+    <label class="catalog-inline-field"><span>状态</span><select id="status-filter"><option value="">全部状态</option><option value="draft">待审校</option><option value="reviewed">已审校</option></select></label>
+    <button type="submit" hidden>检索</button>
+    <div class="actions">
+      <button type="button" class="primary" id="new-record">新建档案</button>
+      <details class="legacy-popover">
+        <summary>接入旧库</summary>
+        <div class="legacy-popover-body">
+          <p id="legacy-count" class="muted"></p>
+          <button id="import-legacy" type="button">接入现有考古报告与器物</button>
+        </div>
+      </details>
+    </div>
+  </form>
+  <p id="catalog-status" role="status" aria-live="polite"></p>
+</div>
+<div class="layout">
+  <section class="card index-pane" aria-label="正式档案列表">
+    <div class="index-pane-head">
+      <h2>正式档案</h2>
+      <p id="pager-info" class="muted"></p>
+    </div>
+    <ul id="catalog-results"></ul>
+    <div class="pager"><button id="catalog-previous" type="button">上一页</button><button id="catalog-next" type="button">下一页</button></div>
+  </section>
+  <section class="card detail-pane" id="detail" aria-label="档案详情" tabindex="-1">
+    <h2>选择一条档案</h2>
+    <p class="muted">也可以新建遗址、出土语境、无编号遗物批次或数字资源；右侧可直接查看或跳转来源原页。</p>
+  </section>
+</div>
+<dialog id="source-preview" aria-labelledby="preview-title">
+  <div class="preview-bar"><div><div class="eyebrow">SOURCE / 来源证据</div><h2 id="preview-title">来源预览</h2></div><form method="dialog"><button id="preview-close" type="button" autofocus>关闭 <kbd>Esc</kbd></button></form></div>
+  <div class="image-stage"><img id="preview-image" alt=""><p id="preview-state" role="status"></p></div>
+  <div class="preview-footer"><button id="preview-zoom" type="button" aria-pressed="false" disabled>放大影像</button><button id="preview-retry" type="button" hidden>重新加载</button><a id="preview-link" target="_blank" rel="noopener">在新窗口打开原图</a></div>
+</dialog>
+</div>
