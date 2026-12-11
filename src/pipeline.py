@@ -46,7 +46,8 @@ def _backup_database(output: Path) -> Path:
 def run_document(pdf: Path, output: Path, *, max_pages: int | None = None,
                  dpi: int = 180, threads: int = 4, base_url: str = "http://127.0.0.1:8000/iiif",
                  stop_after: int | None = None, settings_path: Path | None = None,
-                 rebuild_index: bool = False, skip_models: bool = False, graphics_front_dir: Path | None = None) -> dict:
+                 rebuild_index: bool = False, skip_models: bool = False, graphics_front_dir: Path | None = None,
+                 ocr_settings_override: dict | None = None, on_progress=None) -> dict:
     import pymupdf
     pdf, output = pdf.resolve(), output.resolve()
     if max_pages is not None and max_pages < 1:
@@ -54,11 +55,11 @@ def run_document(pdf: Path, output: Path, *, max_pages: int | None = None,
     if not 72 <= dpi <= 400:
         raise ValueError("dpi must be between 72 and 400")
     sha256 = file_hash(pdf)
-    from src.ocr_api import PaddleOcrClient
+    from src.ingest.page_pipeline import ocr_cache_identity
     from src.settings import load_settings
-    ocr_settings = load_settings(settings_path)
+    ocr_settings = load_settings(settings_path) if ocr_settings_override is None else ocr_settings_override
     config = {"version": PIPELINE_VERSION, "dpi": dpi, "max_pages": max_pages,
-              "ocr": PaddleOcrClient(ocr_settings).identity}
+              "ocr": ocr_cache_identity(ocr_settings)}
     config_hash = hashlib.sha256(json.dumps(config, sort_keys=True).encode()).hexdigest()[:12]
     run_id = f"{sha256[:16]}-{config_hash}"
     run_dir = output / run_id
@@ -137,6 +138,8 @@ def run_document(pdf: Path, output: Path, *, max_pages: int | None = None,
                         raise
                     state["completed_pages"] = index+1
                     atomic_json(state_file, state)
+                    if on_progress is not None:
+                        on_progress(index+1, total, "scanning")
                     if (index+1) % 10 == 0 or index == total-1:
                         print(json.dumps({"run_id": run_id, "stage": "extracting", "pages": index+1,
                                           "total": total, "method": pages[-1].method}), flush=True)
@@ -146,6 +149,8 @@ def run_document(pdf: Path, output: Path, *, max_pages: int | None = None,
                         return state
             state["status"] = "ingesting"
             atomic_json(state_file, state)
+            if on_progress is not None:
+                on_progress(total, total, "indexing")
             # A failed commit leaves no partially indexed document. Page OCR caches
             # remain available, so retries do not repeat costly page recognition.
             with get_session(engine) as session:

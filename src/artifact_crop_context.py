@@ -8,13 +8,12 @@ from functools import lru_cache
 from PIL import Image
 from sqlalchemy import select
 
+from src.caption_lines import HEADING, NUMBER, caption_rows, ordinal_spans, without_heading_number
 from src.db.models import AltoLine, Canvas, PlateFigure
 from src.ingest.page_pipeline import file_hash
 
 
-NUMBER = re.compile(r'(?<!\S)([1-9]\d{0,2}(?:\s*[~～—–、,，-]\s*[1-9]\d{0,2})*)\s*[.．、)）]\s*(?!\d)')
 PLATE_NUMBER = re.compile(r'^([1-9]\d{0,2})\s+[\u3400-\u9fff]')
-CAPTION_CONTINUATION = re.compile(r'^\s*[（(]\s*\d+\s*[/／]\s*\d+\s*[）)]\s*')
 OCR_LOCK = threading.Lock()
 
 
@@ -28,15 +27,18 @@ def crop_figure(session, canvas_id, figure_id=None):
     return figures[0] if len(figures) == 1 else None
 
 
-def numbered_entries(text, line_id=None):
+def numbered_entries(text, line_id=None, source_spans=()):
     from src.numbered_figure import caption_entries as indexed_codes
 
-    matches = list(NUMBER.finditer(text))
+    text = without_heading_number(text)
     codes = indexed_codes(text)
     entries = []
-    for index, match in enumerate(matches):
-        end = matches[index + 1].start() if index + 1 < len(matches) else len(text)
-        description = text[match.end():end].strip().rstrip('；;').strip()
+    for match, end in ordinal_spans(text):
+        raw = text[match.end():end]
+        description = ' '.join(raw.strip().rstrip('；;').split())
+        evidence_end = match.end()+len(raw.rstrip())
+        sources = [source for start, stop, source in source_spans
+                   if start < evidence_end and stop > match.start()]
         if not description:
             continue
         numbers = [int(value) for value in re.findall(r'\d+', match[1])]
@@ -44,7 +46,9 @@ def numbered_entries(text, line_id=None):
             numbers = range(numbers[0], numbers[1] + 1)
         for number in numbers:
             label = str(number)
-            entry = {'number': label, 'text': description, 'line_id': line_id}
+            entry = {'number': label, 'text': description, 'line_id': sources[0]['line_id'] if sources else line_id}
+            if sources:
+                entry['source_lines'] = sources
             if artifact_no := codes.get(label, {}).get('artifact_no'):
                 entry['artifact_no'] = artifact_no
             entries.append(entry)
@@ -86,27 +90,38 @@ def caption_entries(session, figure):
                 entries.extend(numbered_entries(text, line.id))
             elif (match := PLATE_NUMBER.match(text)):
                 entries.append({'number': match[1], 'text': text[len(match[1]):].strip(), 'line_id': line.id})
-    last_bottom = bottom
-    for line in lines:
-        text = line.content_text.strip()
-        same_caption = figure.caption_block_id is not None and line.block_id == figure.caption_block_id
-        if text.startswith('图') and not same_caption:
-            figure_number = (figure.figure_number or '').strip()
-            if not figure_number or not text.startswith(figure_number) or text[len(figure_number):len(figure_number) + 1].isdigit():
-                break
-            last_bottom = line.y + line.h
-            continue
-        if line.y - last_bottom > max(24, line.h * 1.2) and not same_caption:
-            break
-        numbered_text = CAPTION_CONTINUATION.sub('', text, count=1)
-        parsed = numbered_entries(numbered_text, line.id) if NUMBER.match(numbered_text) else []
-        if not parsed:
-            if same_caption:
-                last_bottom = line.y + line.h
-                continue
-            break
+    # Prefer the source heading and its physical neighbors over the caption
+    # snapshot, which can contain only the first line of a long OCR block.
+    x0, x1 = figure.crop_x, figure.crop_x + figure.crop_w
+    title_at = next((i for i,line in enumerate(lines)
+        if HEADING.match(line.content_text) and line.x < x1 and line.x + line.w > x0
+        and ((figure.caption_block_id is not None and line.block_id == figure.caption_block_id
+              and line.content_text.strip() == (figure.caption_text or '').strip())
+             or (figure.figure_number and re.match(
+                '^'+re.escape(figure.figure_number.strip())+r'(?![一二三四五六七八九十百〇零\d.．])',
+                line.content_text.strip())))),None)
+    title = lines[title_at] if title_at is not None else None
+    following = lines[title_at+1:] if title_at is not None else lines
+    rows = [((line.x,line.y,line.x+line.w,line.y+line.h),line.content_text,line.id)
+            for line in following]
+    if title is None:
+        # Without a verified heading don't jump down to a different caption.
+        rows = [row for row in rows if row[0][1] >= bottom]
+    found = caption_rows(rows,x0,x1,title.y+title.h if title else bottom,
+                         initial_text=title.content_text if title else '')
+    if title is not None:
+        found = [((title.x,title.y,title.x+title.w,title.y+title.h),title.content_text.strip(),title.id),*found]
+    chunks, spans, offset = [], [], 0
+    for box,text,key in found:
+        chunks.append(text)
+        spans.append((offset,offset+len(text),{'line_id':key,'xywh':[box[0],box[1],box[2]-box[0],box[3]-box[1]]}))
+        offset += len(text)+1
+    parsed = numbered_entries(' '.join(chunks),source_spans=spans)
+    if parsed:
+        # A verified wrapped item can be more complete than a stale snapshot.
+        live = {entry['number'] for entry in parsed}
+        entries = [entry for entry in entries if entry.get('line_id') or entry['number'] not in live]
         entries.extend(parsed)
-        last_bottom = line.y + line.h
     by_number = {}
     for entry in entries:
         by_number.setdefault(entry['number'], {})[entry['text']] = entry

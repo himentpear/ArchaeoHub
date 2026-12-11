@@ -63,7 +63,44 @@ def job_lock(path: Path):
                 fcntl.flock(stream, fcntl.LOCK_UN)
 
 
+def ocr_cache_identity(settings):
+    if settings.get("OCR_ENGINE") == "rapidocr-cpu":
+        from importlib.metadata import version
+        return {"engine": "rapidocr-cpu", "version": version("rapidocr"), "profile": "onnx-cpu-v1"}
+    from src.ocr_api import PaddleOcrClient
+    return PaddleOcrClient(settings).identity
+
+
+class RapidCpuOcr:
+    method = "RapidOCR-CPU"
+
+    def __init__(self, threads):
+        from rapidocr import RapidOCR
+        self.regions = []
+        self.engine = RapidOCR(params={
+            "Global.use_cls": False,
+            "EngineConfig.onnxruntime.intra_op_num_threads": min(4, max(1, threads)),
+            "EngineConfig.onnxruntime.inter_op_num_threads": 1,
+        })
+
+    def recognize(self, image_path, scale):
+        data = self.engine(str(image_path), use_cls=False)
+        if data.boxes is None or data.txts is None:
+            return []
+        lines = []
+        for polygon, text in zip(data.boxes.tolist(), data.txts):
+            if not text.strip():
+                continue
+            xx, yy = zip(*polygon)
+            w, h = (max(xx)-min(xx))/scale, (max(yy)-min(yy))/scale
+            if w > 0 and h > 0:
+                lines.append(ExtractedLine(text, min(xx)/scale, min(yy)/scale, w, h, min(14.,h*.75),
+                                           layout_label="text"))
+        return order_lines(lines)
+
+
 class LocalOcr:
+    method = "PaddleOCR-VL-v1.6"
     def __init__(self, threads: int = 4, settings=None):
         from src.ocr_api import PaddleOcrClient
         self.client = PaddleOcrClient(settings)
@@ -141,8 +178,11 @@ class PageExtractor:
         self.ocr = None
         self.graphics_front_dir=graphics_front_dir
         from src.ocr_api import PaddleOcrClient
-        self.ocr_settings = settings
-        self.ocr_identity = PaddleOcrClient(settings).identity
+        from src.ingest.text_retry import LocalTextRetry
+        from src.settings import load_settings
+        self.ocr_settings = load_settings() if settings is None else settings
+        self.ocr_identity = ocr_cache_identity(self.ocr_settings)
+        self.text_retry = LocalTextRetry(self.ocr_settings, self.run_dir)
 
     def attach_regions(self,page):
         if self.graphics_front_dir is None:return page
@@ -175,7 +215,8 @@ class PageExtractor:
                     # source lines remain authoritative; derive hints again.
                     payload["detected_page_no_raw"], payload["layout_hint"] = DigitalPdfIngestor._detect_page_number_and_domain_hint(
                         index, payload["lines"], payload["height_pt"])
-                    return self.attach_regions(refine_graphic_page(ExtractedPageData(**payload)))
+                    result = self.attach_regions(refine_graphic_page(ExtractedPageData(**payload)))
+                    return self.text_retry.annotate(result)
             except (KeyError, ValueError, TypeError):
                 pass
         import pymupdf
@@ -188,13 +229,16 @@ class PageExtractor:
         ocr_regions = []
         if route == "ocr":
             if self.ocr is None:
-                self.ocr = LocalOcr(self.threads, self.ocr_settings)
+                self.ocr = (RapidCpuOcr(self.threads) if self.ocr_settings.get('OCR_ENGINE') == 'rapidocr-cpu'
+                            else LocalOcr(self.threads, self.ocr_settings))
             lines = self.ocr.recognize(image, scale)
             ocr_regions = self.ocr.regions
             issues.append("ocr_geometry_is_block_level")
             if not lines:
                 issues.append("ocr_no_text_review_image")
-            method = "PaddleOCR-VL-v1.6"
+            method = self.ocr.method
+            if method == "RapidOCR-CPU":
+                issues.remove("ocr_geometry_is_block_level")
         else:
             method = "pymupdf" if route == "native" else "blank"
         # Normal page/figure images are useful graphic regions. A full-page scan
@@ -215,4 +259,4 @@ class PageExtractor:
         result=self.attach_regions(result)
         atomic_json(cache, {"signature": signature, "page": asdict(result), "route": route,
                             "image_sha256": file_hash(image), "elapsed_seconds": round(time.perf_counter()-started,3)})
-        return result
+        return self.text_retry.annotate(result)

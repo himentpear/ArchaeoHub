@@ -1,4 +1,5 @@
 const STATUS = {pending:'待复审', in_review:'复审中', approved:'已通过', rejected:'已排除'};
+const VERDICTS = {same_object:'同一器物', different_object:'不同器物', insufficient:'证据不足'};
 const ORIGIN = {ai:'AI建议', system:'系统检测', manual:'人工新增'};
 const SUGGESTION_LABELS = {
   verify_header_rows:'核对表头行与层级关系', verify_unit_scope:'核对计量单位的适用范围',
@@ -27,7 +28,7 @@ export function createReviewWorkbench({root, request, documents, openReader, ope
       <aside class="rw-queue" aria-label="复审任务队列">
         <div class="rw-filters">
           <select id="rw-document" class="rw-wide" aria-label="复审报告"><option value="all">全部报告</option></select>
-          <select id="rw-scope" aria-label="复审类型"><option value="ocr">OCR与表格</option><option value="all">全部类型</option><option value="attributes">器物属性</option><option value="footnotes">脚注</option><option value="mapping">页码对应</option><option value="figures">图件裁片</option><option value="toc">目录</option></select>
+          <select id="rw-scope" aria-label="复审类型"><option value="all">全部类型</option><option value="identifiers">器号冲突</option><option value="figures">图版与裁片</option><option value="tables">表格</option><option value="ocr">OCR与表格</option><option value="attributes">器物属性</option><option value="footnotes">脚注</option><option value="mapping">页码对应</option><option value="toc">目录</option></select>
           <select id="rw-status" aria-label="复审状态"><option value="pending">待复审</option><option value="in_review">复审中</option><option value="approved">已通过</option><option value="rejected">已排除</option><option value="all">全部状态</option></select>
           <select id="rw-origin" class="rw-wide" aria-label="复审来源"><option value="all">全部来源</option><option value="ai">AI建议</option><option value="system">系统检测</option><option value="manual">人工新增</option></select>
           <input id="rw-query" class="rw-wide" type="search" aria-label="搜索复审事项" placeholder="搜索复审说明或任务ID">
@@ -42,7 +43,7 @@ export function createReviewWorkbench({root, request, documents, openReader, ope
           <select id="rw-page" aria-label="复审来源页"></select>
           <button id="rw-zoom-out" aria-label="缩小原图">−</button><span id="rw-zoom-label" class="rw-meta">100%</span><button id="rw-zoom-in" aria-label="放大原图">＋</button><button id="rw-locate">定位</button>
         </div>
-        <div id="rw-source-empty" class="rw-empty-context"><h3>选择一项开始复审</h3><p>对照原页核查文字、表格与AI建议。</p></div>
+        <div id="rw-source-empty" class="rw-empty-context"><h3>选择一项开始复审</h3><p>对照原页核查器号、图版、表格和正文。</p></div>
         <div id="rw-viewport" class="rw-scan-viewport" hidden><div id="rw-sheet" class="rw-scan-sheet"><img id="rw-image" alt="复审来源原页"><svg id="rw-overlay" aria-hidden="true"></svg></div></div>
         <iframe id="rw-table" class="rw-table-frame" title="来源结构表" sandbox="allow-same-origin" hidden></iframe>
         <div id="rw-source-caption" class="rw-source-caption" hidden><span id="rw-page-caption"></span><span id="rw-geometry"></span></div>
@@ -55,6 +56,13 @@ export function createReviewWorkbench({root, request, documents, openReader, ope
           <div id="rw-source-warning" class="rw-warning" hidden>该来源已有更新版本或暂不可用，请在阅览器中核对当前来源。</div>
           <div class="rw-link-row"><button id="rw-reader">打开原页阅览</button><button id="rw-advanced" hidden>打开专用审校</button></div>
           <div id="rw-proposal-section" class="rw-section" hidden><h4 id="rw-proposal-heading">复审建议</h4><div id="rw-suggestions"></div></div>
+          <section id="rw-identifier-section" class="rw-section" hidden>
+            <h4>逐条对照器号证据</h4><p class="rw-hint">同号不等于同一器物。此处只记录审校判断，不合并档案。</p>
+            <div id="rw-identifier-evidence" class="rw-identifier-evidence"></div>
+            <label class="rw-label" for="rw-verdict">复审结论</label><select id="rw-verdict">
+              <option value="">请选择</option><option value="same_object">同一器物</option><option value="different_object">不同器物</option><option value="insufficient">证据不足，保留复审</option>
+            </select>
+          </section>
           <div id="rw-text-section" class="rw-section">
             <h4>人工核对</h4>
             <label id="rw-unit-label" class="rw-label" for="rw-unit">来源文字行或单元格</label><select id="rw-unit"></select>
@@ -79,13 +87,15 @@ export function createReviewWorkbench({root, request, documents, openReader, ope
   try { savedActor = localStorage.getItem('archaeology-review-actor') || ''; } catch {}
   el('actor').value = savedActor;
 
+  const isTable = detail => detail?.object_id && (!detail.object_category || detail.object_category === 'table');
+  const isIdentifier = () => state.detail?.target_type === 'identifier_conflict';
   const pending = () => state.detail && ['pending','in_review'].includes(state.detail.status);
-  const dirty = () => pending() && ((state.unit && el('correction').value !== state.unit.text) || el('note').value.trim());
+  const dirty = () => pending() && ((state.unit && el('correction').value !== state.unit.text) || el('note').value.trim() || (isIdentifier() && el('verdict').value !== (state.detail.identifier_verdict || '')));
   const discardDraft = () => !dirty() || window.confirm('放弃当前未保存的更正与说明并切换？');
   const post = (url, body) => request(url, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)});
   const feedback = (message, error=false) => { el('feedback').textContent = message; el('feedback').classList.toggle('error', error); };
   const run = action => async event => { try { await action(event); } catch (error) { feedback(error.message, true); } };
-  const context = () => !state.detail ? null : state.detail.object_id
+  const context = () => !state.detail || isIdentifier() || (state.detail.object_id && !isTable(state.detail)) ? null : state.detail.object_id
     ? {target_type:'graphic_object', target_id:state.detail.object_id, expected_revision:state.detail.object_revision}
     : state.detail.canvas_id ? {target_type:'canvas', target_id:state.detail.canvas_id, expected_revision:state.detail.page_revision} : null;
   const contextKey = () => { const value = context(); return value ? value.target_type + '/' + value.target_id : ''; };
@@ -160,21 +170,22 @@ export function createReviewWorkbench({root, request, documents, openReader, ope
     el('state').textContent = STATUS[detail.status] || detail.status;
     el('state').className = 'rw-status ' + detail.status;
     el('meta').textContent = `${detail.document}${detail.scan_index ? ' · 物理页 ' + detail.scan_index : ''} · ${ORIGIN[detail.origin]}`
-      + (detail.object_revision !== null ? ' · 表格修订 ' + detail.object_revision : detail.page_revision !== null ? ' · 页面修订 ' + detail.page_revision : '');
+      + (detail.object_revision !== null ? (isTable(detail) ? ' · 表格修订 ' : ' · 图版修订 ') + detail.object_revision : detail.page_revision !== null ? ' · 页面修订 ' + detail.page_revision : '');
     el('description').textContent = detail.description;
     el('description').hidden = detail.risk === 'manual_ocr_review';
     el('source-warning').hidden = detail.source_available;
     el('reader').disabled = !detail.canvas_id;
     el('advanced').hidden = !detail.object_id && (!detail.special_action || (detail.special_action.type === 'reader' && !detail.canvas_id));
-    el('advanced').textContent = detail.object_id ? '表格与高级审校' : detail.special_action?.type === 'attribute' ? '器物属性审校'
+    el('advanced').textContent = detail.object_id ? (isTable(detail) ? '表格与高级审校' : '图版与高级审校') : detail.special_action?.type === 'attribute' ? '器物属性审校'
       : detail.special_action?.type === 'grounding' ? '核对器物裁框' : '打开专用审校';
     el('text-section').hidden = !detail.units.length;
-    el('ai-section').hidden = detail.special_action?.type === 'grounding';
+    el('ai-section').hidden = isIdentifier() || (detail.object_id && !isTable(detail)) || detail.special_action?.type === 'grounding';
+    renderIdentifierEvidence();
     el('unit').replaceChildren(...detail.units.map(unit => new Option(unit.label, unit.id)));
     el('unit-label').textContent = detail.editor_kind === 'cell' ? '来源单元格' : '来源文字行';
     el('page').replaceChildren(...detail.pages.map(page => new Option(
       '物理页 ' + page.scan_index + (page.printed_page ? ' · 印刷页 ' + page.printed_page : ''), page.id)));
-    el('table-tab').hidden = !detail.object_id;
+    el('table-tab').hidden = !isTable(detail);
     el('table').removeAttribute('src');
     el('note').value = pending() ? '' : detail.resolution_note || '';
     el('note').disabled = !pending();
@@ -184,6 +195,7 @@ export function createReviewWorkbench({root, request, documents, openReader, ope
     for (const item of detail.history) {
       const entry = node('div', 'rw-history-entry');
       entry.append(node('div', 'rw-meta', `${item.actor} · ${new Date(item.created_at).toLocaleString('zh-CN')}`), node('p', '', item.note || '审校记录'));
+      if (item.after?.verdict) entry.append(node('p', '', VERDICTS[item.after.verdict] || item.after.verdict));
       if (item.after?.text !== undefined) entry.append(node('p', 'rw-original', item.after.text));
       el('history').append(entry);
     }
@@ -199,9 +211,51 @@ export function createReviewWorkbench({root, request, documents, openReader, ope
       el('source-empty').replaceChildren(node('h3', '', '文献级复审事项'), node('p', '', '请查看右侧任务依据，填写审校结论。'));
       el('viewport').hidden = el('source-controls').hidden = el('source-caption').hidden = true;
     }
-    showSourceView(preferredView === 'table' && detail.object_id ? 'table' : 'page');
+    showSourceView(preferredView === 'table' && isTable(detail) ? 'table' : 'page');
+    el('approve').textContent = isIdentifier() ? '保存判断' : '保存并通过';
+    el('reject').hidden = isIdentifier();
     el('reject').textContent = detail.origin === 'ai' ? '拒绝建议' : '排除此项';
     updateActions(); feedback(''); renderAI();
+  }
+
+  function renderIdentifierEvidence() {
+    const detail = state.detail;
+    el('identifier-section').hidden = !isIdentifier();
+    const evidence = el('identifier-evidence');
+    evidence.replaceChildren();
+    if (!isIdentifier()) return;
+    el('verdict').value = detail.identifier_verdict || '';
+    el('verdict').disabled = !pending();
+    for (const candidate of detail.identifier_candidates || []) {
+      const card = node('article', 'rw-identifier-card');
+      const name = candidate.label && candidate.label !== candidate.number ? ' · ' + candidate.label : '';
+      card.append(node('strong', '', (candidate.number || '编号未录') + name));
+      if (!candidate.sources?.length) card.append(node('p', 'rw-hint', '未找到可定位的原页证据'));
+      for (const source of candidate.sources || []) {
+        const ref = node('div', 'rw-identifier-source');
+        if (source.canvas_id && detail.pages.some(page => page.id === source.canvas_id)) {
+          const jump = node('button', '', '物理页 ' + source.scan_index
+            + (source.printed_page ? ' · 印刷页 ' + source.printed_page : ''));
+          jump.type = 'button';
+          jump.onclick = () => { showSourceView('page'); showPage(source.canvas_id); };
+          ref.append(jump);
+        }
+        if (source.role) {
+          const role = {mentioned:'正文记载', illustrated:'线图', photographed:'照片', tabulated:'表格', captioned:'图注', excavation_context:'出土语境'}[source.role];
+          if (role) ref.append(node('span', 'rw-meta', role));
+        }
+        if (source.figure_number || source.caption) ref.append(node('p', 'rw-hint', [source.figure_number, source.caption].filter(Boolean).join(' · ')));
+        if (source.snippet && source.snippet !== source.caption) ref.append(node('p', 'rw-hint', source.snippet));
+        if (source.crop_url?.startsWith('/iiif/') || source.crop_url?.startsWith('/api/artifact_region_image?')) {
+          const crop = node('img', 'rw-identifier-crop');
+          crop.src = source.crop_url; crop.alt = '器号来源裁片'; crop.loading = 'lazy';
+          crop.addEventListener('error', () => { crop.hidden = true; });
+          ref.append(crop);
+        }
+        card.append(ref);
+      }
+      evidence.append(card);
+    }
   }
 
   function chooseUnit(identifier, force=false) {
@@ -247,6 +301,7 @@ export function createReviewWorkbench({root, request, documents, openReader, ope
         const evidence = (xywh, isNumber=false) => {
           const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
           for (const [index, key] of ['x','y','width','height'].entries()) rect.setAttribute(key, xywh[index]);
+          rect.classList.add('rw-evidence-reveal');
           if (isNumber) rect.classList.add('rw-figure-number');
           el('overlay').append(rect);
         };
@@ -260,6 +315,7 @@ export function createReviewWorkbench({root, request, documents, openReader, ope
     const [x0, y0, x1, y1] = unit.bbox;
     const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
     for (const [key, value] of Object.entries({x:x0, y:y0, width:x1-x0, height:y1-y0})) rect.setAttribute(key, value);
+    rect.classList.add('rw-evidence-reveal');
     el('overlay').append(rect);
   }
 
@@ -358,8 +414,11 @@ export function createReviewWorkbench({root, request, documents, openReader, ope
     if (!actor) { el('actor').focus(); throw Error('请填写审校人。'); }
     if (!note) { el('note').focus(); throw Error('请填写原图依据与说明。'); }
     const detail = state.detail;
+    const verdict = isIdentifier() ? el('verdict').value : null;
+    if (isIdentifier() && !verdict) { el('verdict').focus(); throw Error('请选择复审结论。'); }
     const body = {task_id:detail.id, token:detail.token, actor, note, status,
       expected_revision:detail.page_revision, expected_object_revision:detail.object_revision};
+    if (verdict) body.verdict = verdict;
     if (status === 'approved' && state.unit && el('correction').value !== state.unit.text) {
       body.source_id = state.unit.id; body.text = el('correction').value;
     }
@@ -369,7 +428,8 @@ export function createReviewWorkbench({root, request, documents, openReader, ope
       try { localStorage.setItem('archaeology-review-actor', actor); } catch {}
       await selectTask(detail.id, {force:true});
       await loadQueue({selectFirst:false});
-      feedback(saved.export_errors?.length ? '审校已保存，导出同步待处理。' : status === 'approved' ? '已保存并通过，修订记录已更新。' : '已记录本次排除意见。', Boolean(saved.export_errors?.length));
+      if (verdict) feedback(verdict === 'insufficient' ? '已记录，事项仍保留在复审中。' : '判断已保存，原档案未合并。');
+      else feedback(saved.export_errors?.length ? '审校已保存，导出同步待处理。' : status === 'approved' ? '已保存并通过，修订记录已更新。' : '已记录本次排除意见。', Boolean(saved.export_errors?.length));
     } finally { state.saving = false; updateActions(); }
   }
 
@@ -724,9 +784,9 @@ export function createReviewWorkbench({root, request, documents, openReader, ope
   el('provider-settings').onclick = run(showProviderSettings); el('create').onclick = run(createManual);
   el('reader').onclick = run(async () => {
     const page = state.detail.pages.find(item => item.id === state.imagePage) || state.detail.pages[0];
-    if (page) await openReader(state.detail.manifest_id, page.id, page.scan_index, {
+    if (page) await openReader(page.manifest_id || state.detail.manifest_id, page.id, page.scan_index, {
       taskId:state.detail.id, actor:el('actor').value, note:el('note').value,
-      openEditor:state.detail.editor_kind !== 'cell',
+      openEditor:!isIdentifier() && state.detail.editor_kind !== 'cell',
     });
   });
   el('advanced').onclick = run(async () => {
@@ -751,6 +811,16 @@ export function createReviewWorkbench({root, request, documents, openReader, ope
       else if (identifier && !canReload) feedback('关联审校已有更新，请刷新后核对当前更正。', true);
     }).catch(error => feedback(error.message, true));
   });
+
+  el('viewport').addEventListener('wheel', event => {
+    if (!event.ctrlKey && !event.metaKey) return;
+    event.preventDefault();
+    const delta = event.deltaY < 0 ? 15 : -15;
+    state.zoom = Math.max(50, Math.min(260, state.zoom + delta));
+    el('sheet').style.transition = 'none';
+    el('sheet').style.width = state.zoom + '%';
+    el('zoom-label').textContent = state.zoom + '%';
+  }, { passive: false });
 
   return {
     async activate() {
@@ -780,6 +850,32 @@ export function createReviewWorkbench({root, request, documents, openReader, ope
             }
           }
         }
+      }
+    },
+    async openTableQueue({ manifestId = 'all', objectId = null, query = '' } = {}) {
+      await this.activate();
+      if (manifestId && [...el('document').options].some(o => o.value === manifestId)) {
+        el('document').value = manifestId;
+      } else {
+        el('document').value = 'all';
+      }
+      el('scope').value = 'tables';
+      el('origin').value = 'all';
+      el('status').value = 'pending';
+      el('query').value = query || '';
+      state.offset = 0;
+      await loadQueue({ keepSelection: false, selectFirst: false });
+      const tableMatch = state.items.find(item =>
+        (objectId && item.target_id === objectId)
+        || ['graphic_object', 'graphic_cell', 'table'].includes(item.target_type)
+      );
+      if (tableMatch) {
+        await selectTask(tableMatch.id, { force: true });
+      } else if (state.items.length) {
+        await selectTask(state.items[0].id, { force: true });
+      } else if (el('status').value === 'pending') {
+        el('status').value = 'all';
+        await loadQueue({ keepSelection: false, selectFirst: true });
       }
     },
     deactivate() { state.active = false; clearTimeout(state.timer); },

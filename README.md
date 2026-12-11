@@ -1,5 +1,8 @@
 <a id="top"></a>
 
+> **Windows 桌面版**：[安装与首次启动](docs/windows-preview.md) · [GitHub Releases](https://github.com/himentpear/ArchaeoHub/releases)
+
+
 <div align="center">
 
 <picture>

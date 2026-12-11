@@ -40,6 +40,8 @@
 .crop-evidence { padding: 9px 12px; margin-bottom: 10px; border-left: 3px solid #638b74; background: #eff5ee; }
 .crop-number-chip { display: inline-block; margin-right: 8px; padding: 2px 8px; background: #246341; color: white; border-radius: 12px; }
 .crop-evidence-links { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 4px; }
+.crop-caption-source { flex-basis: 100%; }
+.crop-caption-source img { display: block; max-width: 100%; height: auto; margin: 3px 0; background: white; }
 .crop-evidence-links button { min-height: 32px; padding: 3px 0; border: 0; background: transparent; color: #18547a; text-decoration: underline; }
 .crop-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .crop-fields label { display: grid; gap: 3px; min-width: 0; font-size: 12px; color: #415851; }
@@ -68,4 +70,16 @@
 @media (max-width: 760px) {
   .crop-workspace { grid-template-columns: minmax(0, 1fr); }
   .crop-surface > svg { max-height: 56vh; }
+}
+
+
+.crop-multiview { border: 1px solid var(--hairline, #ded5ca); border-radius: 8px; padding: .65rem; }
+.crop-multiview h4 { margin: 0 0 .35rem; }
+.crop-multiview-cards { display: grid; gap: .4rem; }
+.crop-multiview-card { min-width: 0; padding: .45rem; background: var(--paper-bright, #fffaf4); border-radius: 6px; overflow-wrap: anywhere; }
+.crop-multiview-controls { display: flex; gap: .35rem; flex-wrap: wrap; }
+.crop-multiview button { max-width: 100%; }
+.crop-multiview button:focus-visible { outline: 2px solid var(--terracotta, #8f2d24); outline-offset: 2px; }
+@media (max-width: 600px) {
+  .crop-multiview button { min-height: 44px; }
 }

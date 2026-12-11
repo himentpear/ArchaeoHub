@@ -14,7 +14,7 @@ function createComparisonBoard({items, saveItems, replaceItems, close, openSourc
   const key = 'archaeohub-comparison-board-v1';
   const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
   const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-  const colors = {arrow: '#a73e30', pen: '#245c4a', highlight: '#efb524'};
+  const colors = {arrow: '#8F2D24', pen: '#292321', highlight: '#D89B3C'};
   const imageDefaults = {scale: 1, rotation: 0, flipX: false, flipY: false, invert: false,
     opacity: 100, brightness: 100, contrast: 100, crop: [0, 0, 0, 0]};
   const uid = () => globalThis.crypto?.randomUUID?.() || Date.now() + '-' + Math.random().toString(36).slice(2);

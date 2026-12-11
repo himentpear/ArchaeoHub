@@ -106,6 +106,13 @@ export async function mountArtifactCrop(root, fig, {request, reviewer, onSave, o
   numberWarning.hidden = true;
   const entryList = element('div', '', 'crop-caption-list');
   const saved = element('div', '', 'crop-saved');
+  const multiview = element('section', '', 'crop-multiview');
+  multiview.hidden = true;
+  multiview.setAttribute('aria-label', '多视图归组建议');
+  const multiviewStatus = element('p', '', 'crop-helper');
+  multiviewStatus.setAttribute('role', 'status');
+  const multiviewCards = element('div', '', 'crop-multiview-cards');
+  multiview.append(element('h4', '多视图归组建议'), multiviewStatus, multiviewCards);
   const fields = element('div', '', 'crop-fields');
   const number = field(fields, '图注编号', 'select');
   const artifacts = field(fields, '器物档案', 'select');
@@ -130,7 +137,7 @@ export async function mountArtifactCrop(root, fig, {request, reviewer, onSave, o
   selection.append(rect, ...handles);
   source.append(image, candidates, selection, markers);
   left.append(modeTools, tools, instructions, source, status, candidateList);
-  sidebar.append(evidence, numberWarning, tray, fields, saved, entryList);
+  sidebar.append(evidence, numberWarning, tray, multiview, fields, saved, entryList);
   workspace.append(left, sidebar);
   panel.append(workspace);
   root.replaceChildren(panel);
@@ -140,7 +147,8 @@ export async function mountArtifactCrop(root, fig, {request, reviewer, onSave, o
   let draggingComparison = null;
   let figureScale = null;
   let editVersion = 0, manualNumber = false, manualMedia = false, previousAutoArtifact = '';
-  let ai, refine, groundingBusy = false, saving = false;
+  let ai, refine, multiviewButton, groundingBusy = false, saving = false;
+  let groundingId = null, groupingBusy = false;
   let regions = data.regions;
   const initialArtifact = (fig.artifact_records || []).length === 1 ? fig.artifact_records[0].id : '';
   artifacts.value = initialArtifact;
@@ -198,14 +206,39 @@ export async function mountArtifactCrop(root, fig, {request, reviewer, onSave, o
     for (const badge of markers.children) badge.classList.toggle('is-linked', badge.dataset.number === number.value);
     if (entry) {
       const links = element('div', '', 'crop-evidence-links');
-      const caption = element('button', '定位第 ' + entry.number + ' 条图注');
+      const frames = (entry.source_lines || []).flatMap(line => {
+        if (!Array.isArray(line.xywh) || line.xywh.length !== 4 || !line.xywh.every(Number.isFinite)) return [];
+        const [x,y,w,h] = line.xywh;
+        const left = Math.max(0, Math.floor(x)-6), top = Math.max(0, Math.floor(y)-3);
+        const right = Math.min(page.width, Math.ceil(x+w)+6), bottom = Math.min(page.height, Math.ceil(y+h)+3);
+        return right>left && bottom>top ? [[left,top,right-left,bottom-top]] : [];
+      });
+      const caption = element('button', frames.length ? '查看原页图注' : '定位第 ' + entry.number + ' 条图注');
       caption.type = 'button';
-      caption.onclick = () => {
-        const item = [...entryList.querySelectorAll('button')].find(button => button.value === entry.number);
-        item?.scrollIntoView({block:'nearest'});
-        item?.focus({preventScroll:true});
-      };
-      links.append(caption);
+      if (frames.length) {
+        const original = element('div', '', 'crop-caption-source');
+        original.hidden = true;
+        caption.setAttribute('aria-expanded', 'false');
+        caption.onclick = () => {
+          original.hidden = !original.hidden;
+          caption.setAttribute('aria-expanded', String(!original.hidden));
+          if (original.hidden || original.childElementCount) return;
+          for (const [index, frame] of frames.entries()) {
+            const row = element('img');
+            row.alt = '原页图注第 ' + (index + 1) + ' 段';
+            row.src = page.image_url.replace('/full/max/', '/' + frame.join(',') + '/max/');
+            original.append(row);
+          }
+        };
+        links.append(caption, original);
+      } else {
+        caption.onclick = () => {
+          const item = [...entryList.querySelectorAll('button')].find(button => button.value === entry.number);
+          item?.scrollIntoView({block:'nearest'});
+          item?.focus({preventScroll:true});
+        };
+        links.append(caption);
+      }
       const matches = records.filter(record => specimenMatches(record, entry));
       if (matches.length === 1) {
         const match = matches[0];
@@ -534,6 +567,12 @@ export async function mountArtifactCrop(root, fig, {request, reviewer, onSave, o
   };
 
   function showGrounding(result, refining = false) {
+    if (!refining) {
+      groundingId = result.candidates?.length && result.id ? result.id : null;
+      multiview.hidden = true;
+      multiviewCards.replaceChildren();
+      syncGroundingButtons();
+    }
     candidates.replaceChildren();
     candidateList.replaceChildren();
     candidateList.hidden = !result.candidates?.length;
@@ -586,8 +625,124 @@ export async function mountArtifactCrop(root, fig, {request, reviewer, onSave, o
   }
   action('新建裁片', () => { setMode('draw'); startDraft(); });
   function syncGroundingButtons() {
-    if (ai) ai.disabled = groundingBusy || saving;
-    if (refine) refine.disabled = groundingBusy || saving || !asBox(box);
+    if (ai) ai.disabled = groundingBusy || saving || groupingBusy;
+    if (refine) refine.disabled = groundingBusy || saving || groupingBusy || !asBox(box);
+    if (multiviewButton) {
+      multiviewButton.disabled = !groundingId || groundingBusy || saving || groupingBusy || !(figure || figureId);
+      multiviewButton.title = multiviewButton.disabled ? '先对有编号图注的整张图版运行 AI 定位' : '查看同一件器物的多个视图；不会保存';
+    }
+  }
+
+  const roles = {side: '侧视', front: '正视', back: '背面', bottom: '底视', top: '顶视', section: '剖面', unknown: '待辨视图'};
+  function openSuggestedView(bounds, groupNumber) {
+    const xywh = asBox(bounds);
+    if (!xywh || saving) return;
+    setMode('select');
+    startDraft(xywh);
+    // A displayed suggestion never writes a record. Binding still uses the printed caption controls.
+    manualNumber = true;
+    if (groupNumber != null && entries.some(entry => entry.number === String(groupNumber))) {
+      selectNumber(String(groupNumber));
+    } else {
+      artifacts.value = '';
+      previousAutoArtifact = '';
+      selectNumber('', false);
+    }
+    coordinates.focus();
+  }
+
+  function renderMultiview(result) {
+    multiviewCards.replaceChildren();
+    const groups = Array.isArray(result.groups) ? result.groups : [];
+    const unassigned = Array.isArray(result.unassigned) ? result.unassigned : [];
+    const mode = result.model_status === 'used' ? '已用本机视觉模型辅助。'
+      : result.model_status === 'unconfigured' || result.model_status === 'unavailable'
+        ? '视觉模型未返回结果，以下仅为规则建议。' : '没有需要调用模型的冲突。';
+    const outlines = result.dense_pairs ? '其中 ' + result.dense_pairs + ' 组已用原图拓印轮廓交叉核对。' : '';
+    const reread = result.recovered_numbers ? ' 小窗复读补到 ' + result.recovered_numbers + ' 个编号。' : '';
+    multiviewStatus.textContent = mode + outlines + reread + ' 选中裁片只会填入草稿，人工确认后才保存。';
+    if (result.status === 'no_ambiguity' && !groups.length && !unassigned.length) {
+      multiviewCards.append(element('p', '没有发现需要归组的候选。', 'crop-helper'));
+    }
+    for (const group of groups) {
+      if (!Array.isArray(group.views) || !group.views.length) continue;
+      const card = element('article', '', 'crop-multiview-card');
+      const title = element('strong', group.number != null
+        ? String(group.number) + ' 号' + (group.artifact_no ? ' · ' + group.artifact_no : '')
+        : '器号待核对');
+      const reason = element('p', group.reason || '', 'crop-helper');
+      const controls = element('div', '', 'crop-multiview-controls');
+      card.append(title, reason, controls);
+      const drawViews = (orderedViews, keepIdentity) => {
+        controls.replaceChildren();
+        orderedViews.forEach((view, i) => {
+          const b = element('button', (roles[view.role] || roles.unknown) + ' ' + (i + 1));
+          b.type = 'button';
+          b.onclick = () => openSuggestedView(view.xywh, keepIdentity ? group.number : null);
+          controls.append(b);
+        });
+      };
+      drawViews(group.views, true);
+      if (group.views.length > 1) {
+        const split = element('button', '拆开查看');
+        split.type = 'button';
+        split.onclick = () => {
+          drawViews(group.views, false);
+          title.textContent = '已拆开 · 器号待核对';
+          reason.textContent = '逐个查看原始裁框，不继承归组器号。';
+          split.remove();
+          controls.querySelector('button')?.focus();
+        };
+        controls.append(split);
+      }
+      multiviewCards.append(card);
+    }
+    if (unassigned.length) {
+      const pending = element('details', '', 'crop-multiview-card');
+      pending.append(element('summary', '未归组 · ' + unassigned.length + ' 个候选'));
+      for (const [i, v] of unassigned.entries()) {
+        const b = element('button', '查看候选 ' + (i + 1));
+        b.type = 'button';
+        b.title = v.reason || '编号或视图归属需要核对';
+        b.onclick = () => openSuggestedView(v.xywh, null);
+        pending.append(b);
+      }
+      multiviewCards.append(pending);
+    }
+    if (Array.isArray(result.missing_numbers) && result.missing_numbers.length) {
+      multiviewCards.append(element('p', '尚无可靠裁框的编号：' + result.missing_numbers.join('、'), 'crop-helper'));
+    }
+    for (const warning of (Array.isArray(result.warnings) ? result.warnings : [])) {
+      if (typeof warning === 'string') multiviewCards.append(element('p', warning, 'crop-helper'));
+    }
+  }
+
+  async function requestMultiview() {
+    const knownFigure = figure || figureId, run = groundingId;
+    if (!knownFigure || !run || groupingBusy || groundingBusy || saving) return;
+    groupingBusy = true;
+    syncGroundingButtons();
+    multiview.hidden = false;
+    multiview.setAttribute('aria-busy', 'true');
+    multiviewCards.replaceChildren();
+    multiviewStatus.textContent = '正在核对同件器物的多个视图…';
+    try {
+      const result = await request('/api/artifact_multiview', {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({...base, figure_id: knownFigure, grounding_id: run}),
+      });
+      if (root.isConnected && groundingId === run) renderMultiview(result);
+    } catch (error) {
+      if (root.isConnected && groundingId === run) {
+        multiviewStatus.textContent = '无法取得归组建议，可重试或继续手工框选。' + (error?.message ? ' ' + error.message : '');
+      }
+    } finally {
+      groupingBusy = false;
+      if (root.isConnected) {
+        multiview.removeAttribute('aria-busy');
+        syncGroundingButtons();
+      }
+    }
   }
 
   async function runGrounding(refining) {
@@ -611,6 +766,7 @@ export async function mountArtifactCrop(root, fig, {request, reviewer, onSave, o
   }
   ai = action('AI 定位器物', () => runGrounding(false));
   refine = action('AI 进一步裁切', () => runGrounding(true));
+  multiviewButton = action('核对多视图', requestMultiview);
   refine.title = '先拖出裁框，或选择一个已保存的裁片';
   syncGroundingButtons();
   const save = async state => {
@@ -647,6 +803,9 @@ export async function mountArtifactCrop(root, fig, {request, reviewer, onSave, o
   if (fig.grounding_result?.image_hash === page.image_hash) showGrounding(fig.grounding_result);
   try {
     const result = await context({read_numbers: true, read_scale: true});
-    if (root.isConnected) renderContext(result);
+    if (root.isConnected) {
+      renderContext(result);
+      syncGroundingButtons();
+    }
   } catch (error) { if (root.isConnected) status.textContent = error.message; }
 }

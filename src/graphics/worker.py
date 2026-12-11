@@ -25,10 +25,13 @@ import numpy as np
 from src.graphics.geometry import rotation_matrix, transform_points, box_polygon
 from src.graphics.vision import (grid_regions,combine_regions,recover_grid_cells,parse_structure,classify_ink,header_rows)
 from src.graphics.grouping import caption_for,table_signature,data_table_regions,box_coverage,boxes_coverage
-from src.graphics.tables import table_row_bands
+from src.graphics.tables import table_row_bands, verified_trailing_cell_boxes
 from src.io_utils import atomic_write
 from src.ocr_api import PaddleOcrClient, OCR_MODEL,save_ocr_result
 from src.settings import load_settings
+from src.model_api import ModelEndpointUnavailable
+
+FIGURE_OCR_TIMEOUT_SECONDS = 60
 
 
 def save_json(path,value):
@@ -68,9 +71,9 @@ class Models:
         return self.loaded[name]
     def predict(self,name,image,**kwargs):
         return result_json(self.get(name).predict(image,**kwargs)[0])
-    def recognize(self,image,*,task='ocr',output_dir=None):
+    def recognize(self,image,*,task='ocr',output_dir=None,timeout_cap=None):
         data=cv2.imencode('.png',image)[1].tobytes()
-        return self.ocr_client.recognize(data,task=task,output_dir=output_dir)
+        return self.ocr_client.recognize(data,task=task,output_dir=output_dir,timeout_cap=timeout_cap)
 
 
 def orientation(models,image):
@@ -243,6 +246,43 @@ def symbol_matrix_cells(models,image,cells,crop_dir):
     return result
 
 
+
+def recover_measured_trailing_cells(models, image, decoded, measured, directory):
+    """Keep regional OCR values, replacing only independently verified evidence boxes."""
+    if not any(c.get('geometry_level') == 'table' for c in decoded):
+        return
+    review_at = directory/'trailing-cell-check'
+    deadline = time.monotonic() + 95
+    checks = {}
+
+    def verify(cell, raw_box):
+        remaining = deadline - time.monotonic()
+        if remaining < 2:
+            return None
+        x0, y0, x1, y1 = [int(round(v)) for v in raw_box]
+        if not (0 <= x0 < x1 <= image.shape[1] and 0 <= y0 < y1 <= image.shape[0]):
+            return None
+        path = review_at/f"r{cell['row']:03d}-c{cell['column']:03d}"
+        try:
+            result = models.recognize(image[y0:y1, x0:x1], task='text', output_dir=path,
+                                      timeout_cap=min(15, remaining))
+        except (TimeoutError, ModelEndpointUnavailable, ValueError):
+            return None
+        checks[id(cell)] = path
+        return '\n'.join(b['text'].strip() for b in result['blocks'] if b['text'].strip())
+
+    for cell, box, candidate in verified_trailing_cell_boxes(decoded, measured, verify):
+        box = [int(round(v)) for v in box]
+        x0, y0, x1, y1 = box
+        dest = checks[id(cell)]/'source-cell.png'
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        cv2.imencode('.png', image[y0:y1, x0:x1])[1].tofile(dest)
+        cell.setdefault('ocr_candidates', []).append(dict(scope='measured_cell_crop', text=candidate,
+                                                           result=str(dest.parent/'result.json')))
+        cell.update(bbox=box, crop_path=str(dest.resolve()), geometry_level='cell',
+                    method=OCR_MODEL+'_measured_cell_recheck', requires_review=True)
+
+
 def cell_content(models,image,cells,crop_dir,recognized_result=None):
     """Read a complete table with VL, retaining source-supported cell geometry."""
     matrix=symbol_matrix_cells(models,image,cells,crop_dir)
@@ -264,6 +304,7 @@ def cell_content(models,image,cells,crop_dir,recognized_result=None):
                 cell['source_band']={'start_row':start,'end_row':stop,'bbox':[0,y0,image.shape[1],y1],
                                      'row_count_matches':count==stop-start}
             combined.extend(decoded);row_offset+=count
+        recover_measured_trailing_cells(models,image,combined,cells,crop_dir)
         return combined
     result=recognized_result or models.recognize(image,task='table',output_dir=crop_dir/'paddleocr-vl')
     if recognized_result:
@@ -282,6 +323,10 @@ def cell_content(models,image,cells,crop_dir,recognized_result=None):
     extent=lambda values:(max((cell['row']+cell.get('row_span',1) for cell in values),default=0),
                           max((cell['column']+cell.get('column_span',1) for cell in values),default=0))
     compatible=bool(cells) and extent(cells)==extent(recognized)
+    recovered_grid={}
+    if not compatible:
+        from src.graphics.table_grid_recovery import corroborated_regular_grid
+        recovered_grid=corroborated_regular_grid(image,recognized,cells)
     axes=[{},{}]
     if compatible and not aligned:
         for cell in cells:
@@ -293,6 +338,9 @@ def cell_content(models,image,cells,crop_dir,recognized_result=None):
         level='table';box=[0,0,image.shape[1],image.shape[0]]
         if (aligned or compatible) and key(cell) in geometry:
             box=geometry[key(cell)];level=geometry_levels[key(cell)]
+        elif (cell['row'],cell['column']) in recovered_grid:
+            # Each box is an actual closed contour; only the phantom index is repaired.
+            box=recovered_grid[cell['row'],cell['column']];level='cell'
         elif compatible:
             left,right=cell['column'],cell['column']+cell['column_span']
             top,bottom=cell['row'],cell['row']+cell['row_span']
@@ -311,6 +359,8 @@ def cell_content(models,image,cells,crop_dir,recognized_result=None):
                     confidence=0.,confidence_available=False,crop_path=str(path.resolve()),line_results=[],
                     method=OCR_MODEL,ocr_engine=OCR_MODEL,geometry_level=level,requires_review=True,
                     ocr_result=str(crop_dir/'paddleocr-vl/result.json'))
+        if (cell['row'],cell['column']) in recovered_grid:
+            cell['method']=OCR_MODEL+'_closed_grid_recovery'
         for symbol in cell.get('symbols',[]):symbol['status']='candidate' if symbol['text']!=cell['text'] else 'supported_by_ocr'
     # A header phrase describing depth can leak into its adjacent area column
     # during whole-table decoding. Re-read the measured source cells together.
@@ -431,7 +481,21 @@ def process_page(models,request,out_dir):
                 structure['orientation_ambiguous']=len(attempts)>1 and attempts[0][0]<attempts[1][0]*1.1
                 to_page=unrotated_to_source@np.linalg.inv(rotation_matrix(crop.shape[1],crop.shape[0],angle))@np.linalg.inv(deskew_matrix)
                 cv2.imencode('.png',upright)[1].tofile(crop_path)
-            cells=cell_content(models,upright,cells,directory,recognized_result)
+            measured=cells
+            cells=cell_content(models,upright,measured,directory,recognized_result)
+            if caption.get('continuation'):
+                from src.graphics.diagonal_table import repair_diagonal_continuation
+                cells,diagonal_evidence=repair_diagonal_continuation(
+                    upright,cells,continuation=True,measured=measured)
+                if diagonal_evidence is not None:
+                    structure['diagonal_continuation_repair']=diagonal_evidence
+                    for cell in cells:
+                        if not cell.get('structure_repair'):
+                            continue
+                        ux0,uy0,ux1,uy1=map(int,cell['bbox'])
+                        dest=directory/f"diagonal-r{cell['row']:03d}-c{cell['column']:03d}.png"
+                        cv2.imencode('.png',upright[uy0:uy1,ux0:ux1])[1].tofile(dest)
+                        cell['crop_path']=str(dest.resolve())
             for cell in cells:cell['polygon_source']=transform_points(box_polygon(cell['bbox']),to_page)
             hr=header_rows(cells)
             for cell in cells:
@@ -445,10 +509,19 @@ def process_page(models,request,out_dir):
                 cell_geometry=next(iter({cell['geometry_level'] for cell in cells})) if len({cell['geometry_level'] for cell in cells})==1 else 'mixed',
                 symbol_matrix=any(cell.get('source_matrix') for cell in cells),needs_review=True)
         else:
-            text=models.recognize(upright,task='text',output_dir=directory/'paddleocr-vl')
-            structure['labels']=[{'text':block['text'],'confidence':0.,'confidence_available':False,
-                'polygon_source':transform_points(box_polygon(block['bbox']),to_page)} for block in text['blocks']]
-            structure['ocr_engine']=OCR_MODEL
+            structure.update(labels=[],ocr_engine=OCR_MODEL)
+            try:
+                text=models.recognize(upright,task='text',output_dir=directory/'paddleocr-vl',
+                                      timeout_cap=FIGURE_OCR_TIMEOUT_SECONDS)
+            except (TimeoutError,ModelEndpointUnavailable) as error:
+                # The crop and source transform are already saved. Do not invent text
+                # or conflate failed recognition with a successful empty result.
+                structure.update(needs_review=True,ocr_status='needs_review',
+                    ocr_issue='timeout' if isinstance(error,TimeoutError) else 'service_unavailable')
+            else:
+                structure['ocr_status']='complete'
+                structure['labels']=[{'text':block['text'],'confidence':0.,'confidence_available':False,
+                    'polygon_source':transform_points(box_polygon(block['bbox']),to_page)} for block in text['blocks']]
         if caption_evidence:structure['caption_ocr']=caption_evidence
         margin=max(3,min(image.shape[:2])*.005)
         touches=[side for side,yes in [('left',x0<=margin),('top',y0<=margin),
@@ -483,7 +556,11 @@ def main():
             save_json(args.output/'failure.json',{'page':item['page'],'error_type':type(error).__name__,'retry':'rerun the same command; completed page caches are retained'})
             raise
         timings.append({'page':item['page'],'seconds':value['elapsed_seconds'],'wall_seconds':time.perf_counter()-wall,'cache_hit':value['cache_hit']})
-        print(json.dumps({'stage':'graphics','page':item['page'],'regions':len(value['regions']),'seconds':value['elapsed_seconds'],'cache_hit':value['cache_hit']}),flush=True)
+        warnings=[{'region':r['key'],'issue':r['structure']['ocr_issue']} for r in value['regions']
+                  if r.get('structure',{}).get('ocr_status')=='needs_review']
+        timings[-1]['ocr_warnings']=warnings
+        print(json.dumps({'stage':'graphics','page':item['page'],'regions':len(value['regions']),'seconds':value['elapsed_seconds'],
+                          'cache_hit':value['cache_hit'],'ocr_warnings':warnings}),flush=True)
     weights=Path(os.environ['PADDLE_PDX_CACHE_HOME'])/'official_models'
     files={str(p.relative_to(weights)):digest(p) for p in weights.rglob('*') if p.is_file() and p.suffix in {'.json','.pdiparams','.yml','.yaml'}}
     done.set();monitor.join(timeout=1)

@@ -36,6 +36,73 @@ def graphic_regions(image_path: str, lines, width_pt: float) -> list[list[float]
     return regions
 
 
+PHOTO_CAPTION = re.compile(
+    r"^\s*(?P<number>照片\s*[一二三四五六七八九十百零〇两\d]+(?:[.．-]\d+)*)"
+    r"(?:\s+|[：:、.．]\s*)(?P<title>\S[^\n]*)$"
+)
+
+
+def recover_captioned_photos(session, canvas, *, source_image=None):
+    """Add one crop per proven caption, preserving existing photographs and text."""
+    if canvas.page_domain not in {"body", "plate", "appendix"}:
+        return []
+    existing = list(session.scalars(select(PlateFigure).where(PlateFigure.canvas_id == canvas.id)))
+    numbers = {f.figure_number for f in existing}
+    lines = list(session.scalars(select(AltoLine).where(AltoLine.canvas_id == canvas.id)
+                                 .order_by(AltoLine.y, AltoLine.x)))
+    captions = []
+    for line in lines:
+        text = (line.normalized_ocr or line.raw_ocr or "").strip()
+        match = PHOTO_CAPTION.fullmatch(text)
+        if match and not re.search(r"…|[.．]{4,}", text):
+            number = re.sub(r"\s+", "", match["number"])
+            if number not in numbers:
+                captions.append((line, text, number))
+    if not captions:
+        return []
+    source_image = source_image or canvas.image_storage_path
+    if not source_image or not Path(source_image).is_file():
+        return []
+    from types import SimpleNamespace
+    geometry = [SimpleNamespace(x_pt=l.x/2, y_top_pt=l.y/2, w_pt=l.w/2, h_pt=l.h/2)
+                for l in lines if None not in (l.x,l.y,l.w,l.h)]
+    regions = [tuple(round(2*v) for v in rect)
+               for rect in graphic_regions(str(source_image), geometry, canvas.width/2)]
+    added = []
+    for line, text, number in captions:
+        if number in numbers or None in (line.x,line.y,line.w,line.h):
+            continue
+        center = line.x + line.w / 2
+        candidates = []
+        for x, y, w, h in regions:
+            gap = line.y - (y+h)
+            if not (-4 <= gap <= min(65, canvas.height * .035)
+                    and x <= center <= x+w and w >= canvas.width*.06
+                    and h >= canvas.height*.045 and w <= canvas.width*.86
+                    and 0 <= x < x+w <= canvas.width and 0 <= y < y+h <= canvas.height):
+                continue
+            # Never attach a second caption to a crop already indexed on this page.
+            if any(f.crop_x is not None and f.crop_y is not None and f.crop_w and f.crop_h and
+                   min(x+w,f.crop_x+f.crop_w)-max(x,f.crop_x) >= .8*min(w,f.crop_w) and
+                   min(y+h,f.crop_y+f.crop_h)-max(y,f.crop_y) >= .8*min(h,f.crop_h)
+                   for f in [*existing,*added]):
+                continue
+            candidates.append((max(0,gap),abs(x+w/2-center),x,y,w,h))
+        if not candidates:
+            continue
+        _, _, x, y, w, h = min(candidates)
+        figure = PlateFigure(manifest_id=canvas.manifest_id, canvas_id=canvas.id,
+                             caption_block_id=line.block_id, figure_category="photo",
+                             figure_number=number, caption_text=text,
+                             artifact_codes=AltoIngestor.extract_artifact_codes(text),
+                             crop_x=x,crop_y=y,crop_w=w,crop_h=h)
+        session.add(figure)
+        added.append(figure)
+        numbers.add(number)
+    session.flush()
+    return added
+
+
 def extract_tables(pdf_page, page, run_dir: Path) -> list[dict]:
     """Native ruled/borderless tables plus scanned ruled-cell recovery."""
     tables=[]
@@ -77,7 +144,7 @@ def enrich_document(session, manifest_id: str, pages, run_dir: Path, base_url: s
     import pymupdf
     manifest=session.get(Manifest,manifest_id)
     canvases=list(session.scalars(select(Canvas).where(Canvas.manifest_id==manifest_id).order_by(Canvas.scan_index)))
-    entities={}; entity_count=0; image_count=0; table_count=0; chunk_count=0
+    entities={}; entity_count=0; image_count=0; photo_count=0; table_count=0; chunk_count=0
     with pymupdf.open(manifest.source_pdf_path) as document:
         for canvas,page in zip(canvases,pages):
             if canvas.page_domain == "source_note":
@@ -140,6 +207,7 @@ def enrich_document(session, manifest_id: str, pages, run_dir: Path, base_url: s
                 image_count+=1
             if image is not None:
                 image.close()
+            photo_count += len(recover_captioned_photos(session, canvas, source_image=page.image_path))
             blocks=list(session.scalars(select(AltoBlock).where(AltoBlock.canvas_id==canvas.id).order_by(AltoBlock.reading_order)))
             for block in blocks:
                 text=block.resolve_display_text() or ""
@@ -171,5 +239,5 @@ def enrich_document(session, manifest_id: str, pages, run_dir: Path, base_url: s
                         session.add(EntityMention(entity_id=entities[key].id,canvas_id=canvas.id,block_id=block.id,
                             line_id=line.id,surface_text=name,char_start=span["start"],char_end=span["end"],confidence=1.0))
                         entity_count+=1
-    return {"image_assets_count":image_count,"table_candidates_count":table_count,
+    return {"image_assets_count":image_count,"captioned_photo_count":photo_count,"table_candidates_count":table_count,
             "entity_mentions_count":entity_count,"rag_chunks_count":chunk_count}

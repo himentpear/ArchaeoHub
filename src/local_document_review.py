@@ -14,6 +14,7 @@ from src.db.session import get_session
 from src.graphics.models import GraphicCell, GraphicFragment
 from src.ingest.page_pipeline import atomic_json, file_hash, job_lock
 from src.ocr_review import fingerprint
+from src.review_evidence_fields import drawing_fields, drawing_groups, specimen_context
 from src.source_types import numbered_caption
 
 FAMILIES = ("ocr", "figure", "attributes", "table")
@@ -41,13 +42,33 @@ def collect_followups(session, manifest_id):
                             .join(AltoBlock, AltoBlock.id == AltoLine.block_id)
                             .where(Canvas.manifest_id == manifest_id)
                             .order_by(Canvas.scan_index, AltoBlock.reading_order, AltoLine.line_index)).all()
-    for line, page in lines:
+    for index, (line, page) in enumerate(lines):
         value = line.content_text or ""
         if line.raw_ocr and line.normalized_ocr and line.raw_ocr != line.normalized_ocr:
             source("ocr", line.id, page, line.raw_ocr, bbox=line.xywh, normalized=line.normalized_ocr)
         if page.page_domain == "plate" and numbered_caption(value) and AltoIngestor.extract_artifact_codes(value):
             source("figure", line.id, page, value, bbox=line.xywh,
                    codes=AltoIngestor.extract_artifact_codes(value), evidence_kind="printed_caption")
+        # Non-plate archaeological line drawings use their own heading and numbered rows.
+        # Include only the exact, source-bound pairings as first-round candidates.
+        if not value.lstrip().startswith("图") or value.lstrip().startswith("图版"):
+            continue
+        window = [{"text": other.content_text or "", "id": other.id,
+                   "manifest_id": anchor.manifest_id, "pdf": anchor.scan_index,
+                   "printed": anchor.printed_page_label, "xywh": [other.x, other.y, other.w, other.h]}
+                  for other, anchor in lines[max(0, index - 3):index + 3] if anchor.id == page.id]
+        heading_pos = next(i for i, row in enumerate(window) if row["id"] == line.id)
+        candidates = window[heading_pos + 1:]
+        codes = sorted({code for row in candidates for code, _ in drawing_groups(row["text"])})
+        by_id = {row["id"]: row for row in candidates}
+        for code in codes:
+            fields = drawing_fields(code, window)
+            if fields.get("线图证据ID") not in by_id:
+                continue
+            linked = by_id[fields["线图证据ID"]]
+            source("figure", f"{linked['id']}:{code}", page, linked["text"], bbox=",".join(map(str, linked["xywh"])),
+                   code=code, evidence_kind="numbered_line_drawing", drawing_heading=value,
+                   source_fields={**specimen_context(code), **fields})
 
     attributes = session.execute(select(ArtifactAttributeCandidate, Artifact, Canvas)
                                  .join(Artifact, Artifact.id == ArtifactAttributeCandidate.artifact_id)
@@ -122,7 +143,7 @@ def run_local_followups(engine, manifest_id, output, endpoint, *, model_identity
             prompts = []
             for alias, entry in aliases.items():
                 snippet = {"id": alias, "quote": entry["quote"][:180]}
-                snippet.update({key: entry[key] for key in ("code", "codes", "field", "value", "header") if key in entry})
+                snippet.update({key: entry[key] for key in ("code", "codes", "field", "value", "header", "source_fields", "drawing_heading") if key in entry})
                 if family == "ocr":
                     snippet["normalized"] = entry["normalized"][:180]
                 if family == "attributes":

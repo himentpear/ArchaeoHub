@@ -33,7 +33,14 @@ def collect_snapshot(session, manifest_id):
         raise LookupError("Manifest not found")
     ranges = list(session.scalars(select(IiifRange).where(
         IiifRange.manifest_id == manifest_id)))
-    by_block = {r.heading_block_id: r for r in ranges if r.heading_block_id}
+    from src.toc_navigation import EXCLUDED_TYPE, VERIFIED_SPANS
+    ignored_blocks = {r.heading_block_id for r in ranges if r.range_type == EXCLUDED_TYPE and r.heading_block_id}
+    # Independent verified appendices can land inside the source-reading order
+    # of an archived printed TOC subtree. Keep that archive intact; independent
+    # verified ranges are appended by toc_view instead of changing model order.
+    detached_verified = {r.id for r in ranges if r.range_type == 'verified_appendix' and not r.children}
+    by_block = {r.heading_block_id: r for r in ranges if r.heading_block_id
+                and r.range_type != EXCLUDED_TYPE and r.id not in detached_verified}
     reviewed = set(session.scalars(select(Revision.entity_id).where(
         Revision.entity_type == "iiif_range", Revision.entity_id.in_([r.id for r in ranges])
     ))) if ranges else set()
@@ -48,6 +55,8 @@ def collect_snapshot(session, manifest_id):
                         canvas.page_domain, canvas.printed_page_label,
                         block.page_zone, block.block_type, block.xywh, _hash(text)])
         original = by_block.get(block.id)
+        if block.id in ignored_blocks:
+            continue
         if not text.strip() or block.page_zone != "print_space":
             continue
         if block.block_type in {"running_header", "running_footer", "footnote", "footnote_candidate", "table", "graphic_text"}:
@@ -77,6 +86,11 @@ def collect_snapshot(session, manifest_id):
             "section_number": original.section_number if original else None,
             "locked": bool(original and (original.source_method != "auto_heading" or original.id in reviewed)),
         }
+        if original and original.range_type in VERIFIED_SPANS:
+            destination = session.get(Canvas, original.start_canvas_id)
+            if destination is not None and destination.manifest_id == manifest_id:
+                node["navigation_target"] = {"canvas_id": destination.id, "scan_index": destination.scan_index,
+                    "printed_page": destination.printed_page_label, "xywh": original.start_xywh}
         nodes.append(node)
         if original:
             by_range[original.id] = key
@@ -99,7 +113,7 @@ def collect_snapshot(session, manifest_id):
         "source_digest": _hash({
             "version": VERSION, "sources": sources,
             "ranges": sorted([[r.id, r.heading_block_id, r.parent_id, r.level,
-                               r.title, r.source_method, r.id in reviewed] for r in ranges]),
+                               r.title, r.source_method, r.range_type, r.id in reviewed] for r in ranges]),
         }),
     }
     _, levels = _tree(frame, {})
@@ -560,9 +574,25 @@ def toc_view(session, manifest_id, source="auto"):
             "review_status": "pending" if key in decisions else "baseline",
             "rule_level": node["rule_level"],
         }
+        if node.get("navigation_target"):
+            item.update(node["navigation_target"], review_status="source_verified")
         if key in decisions:
             item["model_reason"] = decisions[key]["reason"]
         items.append(item)
+    from src.toc_navigation import VERIFIED_SPANS
+    included = {item["id"] for item in items}
+    for node in session.scalars(select(IiifRange).where(
+            IiifRange.manifest_id == manifest_id, IiifRange.range_type.in_(VERIFIED_SPANS)).order_by(IiifRange.sort_order)):
+        if node.id in included:
+            continue
+        canvas = session.get(Canvas, node.start_canvas_id)
+        if canvas is None or canvas.manifest_id != manifest_id:
+            continue
+        items.append({"id": node.id, "parent_id": None, "level": 1, "title": node.title,
+                      "section_number": node.section_number, "canvas_id": canvas.id,
+                      "scan_index": canvas.scan_index, "printed_page": canvas.printed_page_label,
+                      "xywh": node.start_xywh, "source_method": node.source_method,
+                      "review_status": "source_verified", "rule_level": 1})
     if meta:
         meta["suggestions"] = [{
             "title": frame["catalog"][key]["title"], "scan_index": frame["catalog"][key]["scan_index"],

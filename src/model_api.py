@@ -9,6 +9,10 @@ from urllib.parse import urlsplit
 import httpx
 
 
+class ModelEndpointUnavailable(RuntimeError):
+    """Transient endpoint or transport failure; callers may degrade safely."""
+
+
 @dataclass
 class OpenAIEndpoint:
     base_url: str
@@ -60,6 +64,8 @@ class OpenAIEndpoint:
                 if response.status_code in {429, 500, 502, 503, 504} and attempt + 1 < self.attempts:
                     time.sleep(2 ** attempt)
                     continue
+                if response.status_code in {429, 500, 502, 503, 504}:
+                    raise ModelEndpointUnavailable(f"Model endpoint returned HTTP {response.status_code}")
                 if response.status_code != 200:
                     raise RuntimeError(f"Model endpoint returned HTTP {response.status_code}")
                 value = response.json()
@@ -76,9 +82,9 @@ class OpenAIEndpoint:
             except httpx.TimeoutException:
                 if attempt + 1 == self.attempts:
                     raise TimeoutError("Model endpoint exceeded its time limit") from None
-            except httpx.NetworkError:
+            except httpx.TransportError:
                 if attempt + 1 == self.attempts:
-                    raise RuntimeError("Model endpoint unavailable") from None
+                    raise ModelEndpointUnavailable("Model endpoint unavailable") from None
             except (KeyError, IndexError, json.JSONDecodeError):
                 raise ValueError("Malformed model response") from None
             time.sleep(2 ** attempt)

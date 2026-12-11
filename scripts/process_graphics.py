@@ -26,6 +26,7 @@ if __name__=='__main__':
     parser.add_argument('--layout-model',default=DEFAULT_LAYOUT_MODEL,choices=['PP-DocLayoutV3','PP-DocLayout_plus-L','PP-DocLayout-S'])
     parser.add_argument('--skip-worker',action='store_true',help='Import existing source-hash-checked worker cache')
     parser.add_argument('--no-complex-review',action='store_true')
+    parser.add_argument('--with-figure-parts', action='store_true', help='Generate source-backed figure item candidates in staging')
     parser.add_argument('--tables-only',action='store_true',help='Recognize data tables discovered on the selected pages')
     parser.add_argument('--layout-cache',type=Path,help='Reuse source-checked layout discovery pages')
     parser.add_argument('--skip-vl',action='store_true',help='Skip optional local VLM second opinions during model benchmarking')
@@ -44,5 +45,5 @@ if __name__=='__main__':
         result=run_graphics(args.library,args.manifest_id,args.output,args.pages,runtime=args.runtime,layout_model=args.layout_model,
             complex_review=not args.no_complex_review,skip_worker=args.skip_worker,with_vl=not args.skip_vl,
             allow_api_review=args.allow_api_review,settings_path=args.settings,tables_only=args.tables_only,layout_cache=args.layout_cache,
-            deploy_to=args.library if args.deploy else None)
+            deploy_to=args.library if args.deploy else None,with_figure_parts=args.with_figure_parts)
     print(json.dumps(result,ensure_ascii=False,indent=2))

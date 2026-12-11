@@ -9,26 +9,29 @@ import numpy as np
 from PIL import Image, ImageOps
 
 from src.alto.parser import AltoIngestor
+from src.caption_lines import caption_rows, ordinal_spans, without_heading_number
 from src.graphics.geometry import coverage
 
-ENTRY = re.compile(
-    r"(?:^|\s)([1-9]\d?(?:\s*[、,，~～–-]\s*[1-9]\d?)*)"
-    r"\s*[.．、]\s*[^()（）\n]{1,55}[（(]([^）)]+)[）)]"
-)
+ENTRY_CODE = re.compile(r"^[^()（）]{1,55}[（(]([^（()）]+)[）)]\s*[；;]?$")
 FIGURE_TITLE = re.compile(r"^\s*图\s*[一二三四五六七八九十百〇零0-9]+")
 
 
 def caption_entries(text):
     entries = {}
-    for match in ENTRY.finditer(text):
+    text = without_heading_number(text)
+    for match,end in ordinal_spans(text):
+        description = text[match.end():end].strip()
+        code = ENTRY_CODE.match(description)
+        if not code and not description:
+            continue
         labels = list(map(int, re.findall(r"\d+", match[1])))
-        if re.search(r"[~～–-]", match[1]):
+        if re.search(r"[~～—–-]", match[1]):
             if len(labels) != 2 or not 0 < labels[1] - labels[0] <= 30:
                 continue
             labels = list(range(labels[0], labels[1] + 1))
         codes = []
-        for part in re.split(r"[、,，]", match[2]):
-            part = part.strip()
+        for part in re.split(r"[、,，]", code[1]) if code else ():
+            part = ' '.join(part.split())
             full = AltoIngestor.extract_artifact_codes(part)
             if len(full) == 1 and full[0] == part:
                 codes.append(part)
@@ -40,7 +43,7 @@ def caption_entries(text):
         for index, label in enumerate(labels):
             key = str(label)
             evidence = {"artifact_no": codes[index] if len(codes) == len(labels) else None,
-                        "caption": match[0].strip()}
+                        "caption": text[match.start():end].strip().rstrip("；;")}
             entries[key] = evidence if key not in entries else {"artifact_no": None, "caption": None}
     return entries
 
@@ -56,11 +59,10 @@ def numbered_scope(lines, scope, page_size):
     if len(titles) != 1:
         return None
     title, title_text = titles[0]
-    entries = {}
-    for box, text in lines:
-        if title[1] <= box[1] <= title[3] + gap and not FIGURE_TITLE.match(text) and box[0] < x + width and box[2] > x:
-            for key, evidence in caption_entries(text).items():
-                entries[key] = evidence if key not in entries else {"artifact_no": None, "caption": None}
+    rows = [(box,text,None) for box,text in sorted(lines,key=lambda item:(item[0][1],item[0][0]))
+            if title[1] < box[1] <= title[3]+2*gap]
+    continuation = caption_rows(rows,x,x+width,title[3],initial_text=title_text)
+    entries = caption_entries(' '.join([title_text,*[text for _,text,_ in continuation]]))
     if not entries:
         return None
     return {"title": title_text, "entries": entries,

@@ -15,6 +15,7 @@ from sqlalchemy.exc import OperationalError
 from src.db.models import (
     AltoBlock,
     AltoLine,
+    AltoPage,
     Artifact,
     ArtifactOccurrence,
     Canvas,
@@ -433,8 +434,21 @@ def _build_index_cache(engine, toc_source: str = "auto", region_roots=None) -> d
                 pf.crop_h is not None and pf.crop_h <= 80 and ("图版" in raw_cap or raw_cap.startswith("彩版"))
             )
 
+            is_photo = pf.figure_category == "photo" and fig_num.startswith("照片")
             sub_figs = []
-            if is_plate:
+            if is_photo:
+                display_title = full_caption = raw_cap or fig_num
+                xywh = f"{pf.crop_x},{pf.crop_y},{pf.crop_w},{pf.crop_h}"
+                for code_match in _SPECIMEN_EXTRACT_RE.findall(raw_cap):
+                    specimen_fig_map[(m_info["namespace"], normalize_code(code_match))].append({
+                        "manifest_id": pf.manifest_id, "work_title": m_info["title"],
+                        "short_title": m_info["short_title"], "canvas_id": pf.canvas_id,
+                        "scan_index": c_info["scan_index"], "printed_page": c_info["printed_page"],
+                        "role": "plate", "source_type": "caption", "media_type": "photo",
+                        "figure_number": fig_num, "snippet": raw_cap, "xywh": xywh,
+                        "thumb_url": f"/api/figure_image?id={pf.id}",
+                    })
+            elif is_plate:
                 plate_title, sub_figs_raw = _compute_plate_subfigures(
                     cw, ch, print_blocks
                 )
@@ -532,7 +546,7 @@ def _build_index_cache(engine, toc_source: str = "auto", region_roots=None) -> d
                         }
                     )
 
-            fig_cat = "plate" if is_plate else "line_drawing"
+            fig_cat = "plate" if is_plate or is_photo else "line_drawing"
             group_name = _classify_figure_group(
                 fig_cat, fig_num, f"{display_title} {full_caption}"
             )
@@ -554,7 +568,7 @@ def _build_index_cache(engine, toc_source: str = "auto", region_roots=None) -> d
                 "title": display_title,
                 "caption": full_caption,
                 "xywh": xywh,
-                "has_crop": pf.id in cropped_fig_ids or is_plate,
+                "has_crop": pf.id in cropped_fig_ids or is_plate or is_photo,
                 "image_url": f"/api/figure_image?id={pf.id}",
                 "sub_figures": sub_figs,
                 "_norm": _norm_text(
@@ -1157,19 +1171,58 @@ def make_server(library: Path, host: str = "127.0.0.1", port: int = 8000, source
             parsed = urlparse(self.path)
             path = parsed.path
             query = parse_qs(parsed.query)
-            if path == "/":
-                return self.send(
-                    (Path(__file__).parent / "web/library.html").read_bytes(),
-                    mime="text/html; charset=utf-8",
-                )
+            if path == "/api/toc" and "scan" in query:
+                from src.toc_navigation import chapter_for_page
+                with get_session(engine) as session:
+                    return self.send(chapter_for_page(session, query.get("manifest", [""])[0], int(query["scan"][0])))
+            if path == "/api/report_scan":
+                job_id = query.get("id", [""])[0]
+                return self.send(scan_jobs.get(job_id) if job_id else {"active": scan_jobs.active()})
+            if path == "/api/catalog_graph":
+                from src.catalog_graph import build_catalog_graph
+                with get_session(engine) as session:
+                    return self.send(build_catalog_graph(session,
+                        limit=int(query.get("limit", ["900"])[0]),
+                        offset=int(query.get("offset", ["0"])[0]),
+                        report=query.get("report", [""])[0], q=query.get("q", [""])[0]))
+            if path == "/api/catalog":
+                from src.catalog import get_detail, list_records
+                with get_session(engine) as session:
+                    id=query.get("id",[""])[0]
+                    if id:
+                        return self.send(get_detail(session,id))
+                    return self.send(list_records(session,kind=query.get("kind",[""])[0],
+                        q=query.get("q",[""])[0],status=query.get("status",[""])[0],
+                        limit=int(query.get("limit",["30"])[0]),offset=int(query.get("offset",["0"])[0])))
+            if path in {"/", "/catalog"}:
+                web = Path(__file__).parent / "web"
+                shell = (web / "library.html").read_bytes()
+                catalog = (web / "catalog.html").read_bytes()
+                return self.send(shell.replace(b"<!-- CATALOG_WORKBENCH -->", catalog, 1),
+                                 mime="text/html; charset=utf-8")
             if path in {
+                '/static/theme.css',
                 '/static/review.css', '/static/review.js',
                 '/static/comparison.css', '/static/comparison.js',
+                '/static/catalog.js', '/static/catalog-desktop.css',
+                '/static/report-scan.js', '/static/report-scan.css',
                 '/static/artifact-crop.css', '/static/artifact-crop.js',
             }:
                 asset = Path(__file__).parent / 'web' / path.rsplit('/', 1)[1]
                 mime = 'text/css; charset=utf-8' if asset.suffix == '.css' else 'text/javascript; charset=utf-8'
                 return self.send(asset.read_bytes(), mime=mime)
+            if path in {
+                '/favicon.ico', '/static/favicon.svg', '/static/logo-mark.svg',
+                '/static/logo-horizontal-compact-dark.svg',
+                '/static/logo-horizontal-light.svg',
+                '/static/logo-vertical-dark.svg', '/static/logo-wordmark-dark.svg',
+                '/static/archaeohub-light.svg', '/static/archaeohub-dark.svg',
+            }:
+                asset_name = 'favicon.ico' if path == '/favicon.ico' else path.rsplit('/', 1)[1]
+                asset = Path(__file__).parent.parent / 'assets' / asset_name
+                if asset.exists():
+                    mime = 'image/x-icon' if asset.suffix == '.ico' else 'image/svg+xml; charset=utf-8'
+                    return self.send(asset.read_bytes(), mime=mime)
             if path == "/health":
                 return self.send({"status": "ok", "database": engine.dialect.name, 'startup_integrity': 'ok'})
             if path == "/api/agent_run":
@@ -1315,11 +1368,179 @@ def make_server(library: Path, host: str = "127.0.0.1", port: int = 8000, source
                 builder = IiifBuilder(session, base_url)
 
                 if path == "/api/documents":
+                    from src.review_workbench import AI_RISKS
+                    from src.table_jobs import list_table_jobs
+                    from src.toc_models import TocStructureRun
+
+                    def build_pipeline_progress(doc_entry: dict) -> dict:
+                        mid = doc_entry["id"]
+                        scanned_pages = int(
+                            session.scalar(select(func.count(Canvas.id)).where(Canvas.manifest_id == mid)) or 0
+                        )
+                        ocr_pages = int(
+                            session.scalar(
+                                select(func.count(AltoPage.id))
+                                .join(Canvas, AltoPage.canvas_id == Canvas.id)
+                                .where(Canvas.manifest_id == mid)
+                            )
+                            or 0
+                        )
+                        expected_pages = max(int(doc_entry.get("pages") or 0), scanned_pages)
+                        scan_done = min(scanned_pages, ocr_pages) if ocr_pages > 0 else scanned_pages
+                        scan_pct = round(100 * scan_done / expected_pages) if expected_pages > 0 else 0
+                        if expected_pages > 0 and ocr_pages >= expected_pages:
+                            scan_status = "completed"
+                            scan_detail = f"{ocr_pages} / {expected_pages} 页 · 已入库"
+                        elif scanned_pages > 0:
+                            scan_status = "in_progress"
+                            scan_detail = f"已扫描 {scanned_pages} / {expected_pages} 页"
+                        else:
+                            scan_status = "pending"
+                            scan_detail = "尚未开始本地扫描"
+
+                        # Stage 2: AI Review (document review runs + TOC model runs + table semantic review + AI tasks)
+                        recent_doc = document_review.recent(mid) if document_review is not None else None
+                        doc_runs = [recent_doc] if isinstance(recent_doc, dict) else (recent_doc if isinstance(recent_doc, list) else [])
+                        toc_runs = list(
+                            session.scalars(
+                                select(TocStructureRun)
+                                .where(TocStructureRun.manifest_id == mid)
+                                .order_by(TocStructureRun.created_at.desc())
+                            )
+                        )
+                        ai_task_count = int(
+                            session.scalar(
+                                select(func.count(ReviewTask.id)).where(
+                                    ReviewTask.manifest_id == mid,
+                                    ReviewTask.risk_type.in_(AI_RISKS),
+                                )
+                            )
+                            or 0
+                        )
+                        table_jobs = list_table_jobs(library, mid)
+                        sem_done, sem_total = 0, 0
+                        for tj in table_jobs:
+                            sr = tj.get("semantic_review") or {}
+                            sem_done += int(sr.get("completed") or 0)
+                            sem_total += int(sr.get("total") or 0)
+
+                        ai_running = any(r.get("status") == "running" for r in doc_runs) or any(
+                            r.status == "running" for r in toc_runs
+                        )
+                        latest_doc_run = doc_runs[0] if doc_runs else None
+                        latest_toc_run = toc_runs[0] if toc_runs else None
+                        ai_done, ai_total = 0, 0
+                        if latest_doc_run:
+                            items = latest_doc_run.get("items") or []
+                            ai_total += len(items)
+                            ai_done += sum(1 for it in items if it.get("suggestion") or it.get("local") or it.get("provider"))
+                        if sem_total > 0:
+                            ai_total += sem_total
+                            ai_done += sem_done
+                        if latest_toc_run and latest_toc_run.summary_json:
+                            ai_total += int(latest_toc_run.summary_json.get("total") or 0)
+                            ai_done += int(latest_toc_run.summary_json.get("processed") or 0)
+
+                        if ai_running:
+                            ai_status = "in_progress"
+                            ai_pct = max(10, min(95, round(100 * ai_done / ai_total))) if ai_total > 0 else 35
+                            ai_detail = f"AI 复审运行中（已完成 {ai_done} 项）" if ai_done else "AI 复审运行中…"
+                        elif latest_doc_run and latest_doc_run.get("status") == "completed":
+                            ai_status = "completed"
+                            ai_pct = 100
+                            ai_detail = f"已完成 AI 复核 · 共 {max(ai_done, ai_task_count)} 项建议"
+                        elif latest_doc_run or latest_toc_run or sem_done > 0 or ai_task_count > 0:
+                            ai_status = "in_progress"
+                            ai_pct = max(15, min(95, round(100 * ai_done / ai_total))) if ai_total > 0 else 50
+                            ai_detail = f"已完成部分 AI 复核 · {max(ai_done, ai_task_count)} 项建议"
+                        else:
+                            ai_status = "pending"
+                            ai_pct = 0
+                            ai_detail = "尚未发起 AI 复审"
+
+                        # Stage 3: Human Review (ReviewTask resolution progress)
+                        task_rows = session.execute(
+                            select(ReviewTask.status, func.count(ReviewTask.id))
+                            .where(ReviewTask.manifest_id == mid)
+                            .group_by(ReviewTask.status)
+                        ).all()
+                        t_counts = {st: int(cnt) for st, cnt in task_rows}
+                        resolved = t_counts.get("approved", 0) + t_counts.get("rejected", 0)
+                        in_review = t_counts.get("in_review", 0)
+                        pending = t_counts.get("pending", 0)
+                        total_tasks = resolved + in_review + pending
+
+                        if total_tasks == 0 and scan_status == "completed":
+                            human_status = "completed"
+                            human_pct = 100
+                            human_detail = "无待审事项"
+                        elif total_tasks > 0 and resolved >= total_tasks:
+                            human_status = "completed"
+                            human_pct = 100
+                            human_detail = f"已全部审结 · {resolved:,} / {total_tasks:,} 项"
+                        elif resolved > 0 or in_review > 0:
+                            human_status = "in_progress"
+                            human_pct = round(100 * resolved / total_tasks)
+                            human_detail = f"已审 {resolved:,} / {total_tasks:,} 项 · 待审 {pending + in_review:,}"
+                        else:
+                            human_status = "pending"
+                            human_pct = 0
+                            human_detail = f"待复审 {total_tasks:,} 项"
+
+                        overall_pct = round((scan_pct + ai_pct + human_pct) / 3)
+                        if scan_status != "completed":
+                            cur_stage, cur_label = "scan", "本地扫描中"
+                        elif ai_status == "in_progress":
+                            cur_stage, cur_label = "ai_review", "AI 复审中"
+                        elif ai_status == "pending" and human_status == "pending":
+                            cur_stage, cur_label = "ai_review", "待 AI 复审"
+                        elif human_status != "completed":
+                            cur_stage = "human_review"
+                            cur_label = "人工复审中" if resolved > 0 or in_review > 0 else "待人工复审"
+                        else:
+                            cur_stage, cur_label = "done", "全链路已完成"
+
+                        return {
+                            "overall_percent": overall_pct,
+                            "current_stage": cur_stage,
+                            "current_stage_label": cur_label,
+                            "stages": [
+                                {
+                                    "key": "scan",
+                                    "label": "本地扫描",
+                                    "status": scan_status,
+                                    "percent": scan_pct,
+                                    "done": scan_done,
+                                    "total": expected_pages,
+                                    "detail": scan_detail,
+                                },
+                                {
+                                    "key": "ai_review",
+                                    "label": "AI 复审",
+                                    "status": ai_status,
+                                    "percent": ai_pct,
+                                    "done": ai_done,
+                                    "total": ai_total,
+                                    "detail": ai_detail,
+                                },
+                                {
+                                    "key": "human_review",
+                                    "label": "人工复审",
+                                    "status": human_status,
+                                    "percent": human_pct,
+                                    "done": resolved,
+                                    "total": total_tasks,
+                                    "detail": human_detail,
+                                },
+                            ],
+                        }
+
                     return self.send(
                         [
                             {
                                 **doc,
                                 "manifest": f"{base_url}/manifest/{doc['id']}/manifest.json",
+                                "pipeline_progress": build_pipeline_progress(doc),
                             }
                             for doc in idx["documents"]
                         ]
@@ -1706,7 +1927,10 @@ def make_server(library: Path, host: str = "127.0.0.1", port: int = 8000, source
                             r"\d+,\d+,\d+,\d+", custom_xywh
                         ):
                             x, y, w, h = map(int, custom_xywh.split(","))
-                        elif pf.crop_w and pf.crop_h and pf.crop_w > 100 and pf.crop_h > 80:
+                        elif pf.crop_w and pf.crop_h and (
+                            (pf.figure_number or "").startswith("照片") and pf.figure_category == "photo"
+                            or pf.crop_w > 100 and pf.crop_h > 80
+                        ):
                             x, y, w, h = pf.crop_x, pf.crop_y, pf.crop_w, pf.crop_h
                         else:
                             x = int(cw * 0.10)
@@ -1745,6 +1969,14 @@ def make_server(library: Path, host: str = "127.0.0.1", port: int = 8000, source
                 match = re.fullmatch(r"/iiif/manifest/([^/]+)/manifest.json", path)
                 if match:
                     return self.send(builder.build_manifest(match[1]))
+                range_match = re.fullmatch(r"/iiif/manifest/([^/]+)/range/([^/]+)", path)
+                if range_match:
+                    from src.toc_navigation import EXCLUDED_TYPE
+                    from src.db.models import IiifRange
+                    range_node = session.get(IiifRange, range_match[2])
+                    if not range_node or range_node.manifest_id != range_match[1] or range_node.range_type == EXCLUDED_TYPE:
+                        raise LookupError()
+                    return self.send(builder._build_range_dict(range_match[1], range_node))
                 match = re.fullmatch(
                     r"/iiif/manifest/([^/]+)/canvas/([^/]+)(/annotations/ocr.json)?",
                     path,
@@ -1838,7 +2070,28 @@ def make_server(library: Path, host: str = "127.0.0.1", port: int = 8000, source
 
         def do_POST(self):
             post_path=urlparse(self.path).path
-            if post_path not in {"/api/review", "/api/graphic_review", "/api/table_semantic_review", "/api/artifact_identity", "/api/artifact_regions", "/api/artifact_crop_context", "/api/agent_check", "/api/ocr_review", '/api/artifact_grounding', '/api/review_workbench/create', '/api/review_workbench/resolve',
+            if post_path == "/api/report_scan":
+                from src.report_scan import MAX_BYTES, UploadBusy
+                self.close_connection = True
+                expected = base_url.removesuffix("/iiif")
+                if self.headers.get("Origin") not in {expected, expected.replace("127.0.0.1", "localhost")}:
+                    return self.send({"error": "仅可从本机工作台提交 PDF。"}, 403)
+                if self.headers.get("Content-Type") != "application/pdf":
+                    return self.send({"error": "请选择 PDF 文件。"}, 415)
+                try:
+                    length = int(self.headers.get("Content-Length", "0"))
+                    if not 0 < length <= MAX_BYTES:
+                        return self.send({"error": "请选择不超过 128 MB 的 PDF。"}, 413)
+                    self.connection.settimeout(25)
+                    result = scan_jobs.start(self.rfile, length, self.headers.get("X-Report-Name", ""))
+                    return self.send(result, 202)
+                except UploadBusy as error:
+                    return self.send({"error": str(error)}, 409)
+                except ValueError as error:
+                    return self.send({"error": str(error)}, 400)
+                except OSError:
+                    return self.send({"error": "传输中断或本机存储不足，请重试。"}, 400)
+            if post_path not in {"/api/catalog", "/api/review", "/api/graphic_review", "/api/table_semantic_review", "/api/artifact_identity", "/api/artifact_regions", "/api/artifact_crop_context", "/api/agent_check", "/api/ocr_review", '/api/artifact_grounding', '/api/artifact_multiview', '/api/review_workbench/create', '/api/review_workbench/resolve',
                                  "/api/review_provider", "/api/review_provider/test", "/api/document_review"}:
                 return self.send({"error": "Not found"}, 404)
             origin = self.headers.get("Origin")
@@ -1853,6 +2106,28 @@ def make_server(library: Path, host: str = "127.0.0.1", port: int = 8000, source
                 body = json.loads(self.rfile.read(length))
                 if not isinstance(body, dict):
                     raise ValueError("JSON object required")
+                if post_path == "/api/catalog":
+                    from sqlalchemy.exc import IntegrityError
+                    from src import catalog
+                    action=body.pop("action",None)
+                    if not isinstance(action,str):
+                        raise ValueError("请选择总库操作")
+                    actions={"record":catalog.edit_record,"identifier":catalog.add_identifier,
+                             "relation":catalog.add_relation,"evidence":catalog.add_evidence,
+                             "import":catalog.import_legacy}
+                    if action not in actions:
+                        raise ValueError("不支持的总库操作")
+                    try:
+                        with get_session(engine) as session:
+                            result=actions[action](session,**body)
+                            if action == 'import':
+                                from src.review_workbench import seed_identifier_reviews
+                                seed_identifier_reviews(session)
+                    except (TypeError,RecursionError):
+                        raise ValueError("总库表单字段不符") from None
+                    except IntegrityError:
+                        return self.send({"error":"记录已存在或被其他操作更新，请刷新核对"},409)
+                    return self.send(result)
                 if post_path == "/api/review_provider":
                     return self.send(document_review.save(body))
                 if post_path == "/api/review_provider/test":
@@ -1868,6 +2143,11 @@ def make_server(library: Path, host: str = "127.0.0.1", port: int = 8000, source
                     roots = [library] + ([source_library] if source_library else [])
                     with get_session(engine) as session:
                         return self.send(crop_context(session, roots, **body))
+                if post_path == '/api/artifact_multiview':
+                    from src.artifact_multiview import suggest_multiview
+                    from src.settings import load_settings
+                    roots = [library] + ([source_library] if source_library else [])
+                    return self.send(suggest_multiview(engine, library, roots, load_settings(), **body))
                 if post_path == '/api/artifact_grounding':
                     from src.artifact_grounding import ground_artifacts
                     from src.settings import load_settings
@@ -1883,9 +2163,12 @@ def make_server(library: Path, host: str = "127.0.0.1", port: int = 8000, source
                     from src.review_workbench import resolve_workbench
                     with get_session(engine) as session:
                         result = resolve_workbench(session, **body)
-                        task = session.get(ReviewTask, body['task_id'])
-                        manifest = session.get(Manifest, task.manifest_id)
-                        export_id, export_slug = manifest.id, manifest.work.slug
+                        if 'verdict' not in result:
+                            task = session.get(ReviewTask, body['task_id'])
+                            manifest = session.get(Manifest, task.manifest_id)
+                            export_id, export_slug = manifest.id, manifest.work.slug
+                    if 'verdict' in result:
+                        return self.send(result)
                     from src.pipeline import _export
                     try:
                         with get_session(engine) as session:
@@ -1945,6 +2228,9 @@ def make_server(library: Path, host: str = "127.0.0.1", port: int = 8000, source
                 from src.review import resolve_review
 
                 with get_session(engine) as session:
+                    task = session.get(ReviewTask, body.get("task_id")) if body.get("task_id") else None
+                    if task is not None and task.target_type == 'identifier_conflict':
+                        raise ValueError('器号冲突请在复审工作台记录明确结论')
                     result = resolve_review(session, **body)
                     task = session.get(ReviewTask, body["task_id"])
                     manifest = session.get(Manifest, task.manifest_id)
@@ -1965,9 +2251,19 @@ def make_server(library: Path, host: str = "127.0.0.1", port: int = 8000, source
                 self.send({"error": "Review failed"}, 500)
 
     server = LibraryHTTPServer((host, port), Handler)
+    try:
+        from src.review_workbench import seed_identifier_reviews
+        with get_session(engine) as session:
+            seed_identifier_reviews(session)
+    except Exception:
+        server.server_close()
+        engine.dispose()
+        raise
     ocr_review_jobs = OCRReviewJobs(engine, library, [library] + ([source_library] if source_library else []))
     document_review = DocumentReviewService(engine, library)
     base_url = f"http://127.0.0.1:{server.server_address[1]}/iiif"
+    from src.report_scan import ReportScanJobs
+    scan_jobs = ReportScanJobs(engine, library, base_url, invalidate_index)
     server.engine = engine
     server.agent_runs = agent_runs
     server.ocr_review_jobs = ocr_review_jobs

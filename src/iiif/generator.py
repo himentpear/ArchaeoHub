@@ -43,7 +43,8 @@ class IiifBuilder:
 
         items = [self._build_canvas_dict(manifest.id, canvas) for canvas in manifest.canvases]
 
-        top_ranges = [r for r in manifest.ranges if r.parent_id is None]
+        from src.toc_navigation import EXCLUDED_TYPE
+        top_ranges = [r for r in manifest.ranges if r.parent_id is None and r.range_type != EXCLUDED_TYPE]
         structures = [self._build_range_dict(manifest.id, r) for r in top_ranges]
         from src.toc_structure import toc_view
         toc = toc_view(self.session, manifest_id, source=toc_source)
@@ -178,8 +179,10 @@ class IiifBuilder:
                 target = f"{target}#xywh={range_node.start_xywh}"
             range_items.append({"id": target, "type": "Canvas"})
 
+        from src.toc_navigation import EXCLUDED_TYPE
         for child in range_node.children:
-            range_items.append(self._build_range_dict(manifest_id, child))
+            if child.range_type != EXCLUDED_TYPE:
+                range_items.append(self._build_range_dict(manifest_id, child))
 
         return {
             "id": range_uri,

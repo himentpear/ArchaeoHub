@@ -15,7 +15,7 @@ from __future__ import annotations
 import re
 import statistics
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any, Optional
 
@@ -59,11 +59,18 @@ RUNNING_HEADER_PAGE_RE = re.compile(
     r"(?:^[·•\-\s]*(\d{1,4})\s*[·•\-]+)|(?:[·•\-]+\s*(\d{1,4})\s*[·•\-\s]*$)"
 )
 ROMAN_PAGE_RE = re.compile(r"^[·•\-\s]*([IVXLCDMⅠⅡⅢⅣⅤⅥⅦⅧⅨⅩ]+)[·•\-\s]*$", re.IGNORECASE)
-OCR_LAYER_MARKUP = re.compile(r"第[ \t]*\$[ \t]*\^[ \t]*\{([①-⑳])\}[ \t]*\$[ \t]*层")
+_CIRCLED_INDEX_WRAPPER = r"\$[ \t]*\^[ \t]*\{[ \t]*(?P<index>[①-⑳])[ \t]*\}[ \t]*\$"
+OCR_LAYER_MARKUP = re.compile(r"第[ \t]*" + _CIRCLED_INDEX_WRAPPER + r"[ \t]*层")
+OCR_SPECIMEN_MARKUP = re.compile(
+    r"(?P<prefix>(?<![A-Za-z0-9])(?:BY\d+(?:[ \t]*T\d*)?|[THYMJGFCQ]\d+[扩采a-zA-Z0-9]*))"
+    r"[ \t]*" + _CIRCLED_INDEX_WRAPPER + r"(?=[ \t]*[:：∶︰][ \t]*\d)"
+)
 
 
 def normalize_layer_markup(text: str) -> str:
-    return OCR_LAYER_MARKUP.sub(r"第\1层", text)
+    """Unwrap OCR math markup only in circled stratum and specimen indices."""
+    text = OCR_LAYER_MARKUP.sub(r"第\g<index>层", text)
+    return OCR_SPECIMEN_MARKUP.sub(lambda m: m['prefix'] + m['index'], text)
 
 # Heading hierarchy patterns for archaeological reports
 HEADING_PATTERNS: list[tuple[int, re.Pattern[str]]] = [
@@ -177,6 +184,7 @@ class ExtractedLine:
     font_size: float
     confidence: Optional[float] = None
     layout_label: Optional[str] = None
+    retry_evidence: dict | None = None
 
 
 @dataclass
@@ -407,8 +415,16 @@ class DigitalPdfIngestor:
                 for r in ep.regions:
                     if coverage(line_box,r['bbox_pt'])>=.8:
                         graphic_groups[i]=(r['category'],r['key']);break
-            footnote_plan = detect_footnotes(ep,excluded_indices=set(graphic_groups))
             line_indices = {id(line): i for i,line in enumerate(ep.lines)}
+            normalized_lines = ([normalize_layer_markup(line.text) for line in ep.lines]
+                                if ep.method.startswith("PaddleOCR") else [line.text for line in ep.lines])
+            # Footnote references must use offsets in normalized display text,
+            # without reclassifying a wrapped specimen index as a footnote.
+            footnote_page = ep
+            if any(line.text != value for line, value in zip(ep.lines, normalized_lines)):
+                footnote_page = replace(ep, lines=[replace(line, text=value) if line.text != value else line
+                                                   for line, value in zip(ep.lines, normalized_lines)])
+            footnote_plan = detect_footnotes(footnote_page, excluded_indices=set(graphic_groups))
             grouped_blocks = self._group_lines_into_blocks(ep.lines, ep.width_pt, ep.height_pt, footnote_plan.groups,graphic_groups)
             footnote_lines = {}
             indexed_figures = set()
@@ -430,7 +446,7 @@ class DigitalPdfIngestor:
                 ch = max(1, int(round((max_y - min_y) * c_scale_y)))
 
                 raw_block_text = "\n".join(ln.text for ln in b_lines)
-                block_text = normalize_layer_markup(raw_block_text) if ep.method.startswith("PaddleOCR") else raw_block_text
+                block_text = "\n".join(normalized_lines[line_indices[id(ln)]] for ln in b_lines)
                 prot_spans = AltoIngestor.extract_protected_spans(block_text)
 
                 alto_block = AltoBlock(
@@ -512,7 +528,7 @@ class DigitalPdfIngestor:
                     lcw = max(1, int(round(ln.w_pt * c_scale_x)))
                     lch = max(1, int(round(ln.h_pt * c_scale_y)))
 
-                    line_text = normalize_layer_markup(ln.text) if ep.method.startswith("PaddleOCR") else ln.text
+                    line_text = normalized_lines[line_indices[id(ln)]]
                     l_spans = AltoIngestor.extract_protected_spans(line_text)
                     start_pos = char_cursor
                     end_pos = start_pos + len(line_text)
@@ -540,6 +556,9 @@ class DigitalPdfIngestor:
                     self.session.add(alto_line)
                     footnote_lines[line_indices[id(ln)]] = alto_line
                     total_lines_count += 1
+                    if ln.retry_evidence and ln.retry_evidence.get('status') != 'agree':
+                        from src.ingest.text_retry import queue_review
+                        queue_review(self.session, manifest, canvas, alto_line, ln.retry_evidence)
 
                     if self.include_annotations:
                         self.session.add(

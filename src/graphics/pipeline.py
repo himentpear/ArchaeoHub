@@ -43,7 +43,7 @@ def clone_database(source,target):
 
 def implementation_hash():
     h=hashlib.sha256()
-    paths=[*(ROOT/'src/graphics').glob('*.py'),ROOT/'src/ocr_api.py']
+    paths=[*(ROOT/'src/graphics').glob('*.py'),ROOT/'src/ocr_api.py',ROOT/'src/model_api.py']
     for path in sorted(paths):h.update(path.read_bytes().replace(b'\r\n',b'\n'))
     return h.hexdigest()
 
@@ -78,6 +78,109 @@ def prepare_request(engine,manifest_id,pages,config):
         return {'config':config,'pages':items}
 
 
+
+def stage_figure_item_groups(session, run, canvas, data, cache, scale, asset_root):
+    """Store item-level visual proposals without creating or merging artifacts."""
+    bundle = data.get('figure_parts') or {}
+    groups = bundle.get('groups', [])
+    if not groups:
+        return
+    from io import BytesIO
+    from math import ceil, floor, isfinite
+    from PIL import Image, ImageDraw
+    expected = tuple(data['image_size'])
+    parent_hash = data['signature']['source_hash']
+    for index, group in enumerate(groups):
+        views = group.get('views', [])
+        slots = [str(slot) for slot in group.get('slots', [])]
+        if not views or not slots or len(views) > 40:
+            continue
+        prepared = []
+        for view in views:
+            raw = view.get('bbox_source', [])
+            if len(raw) != 4 or not all(isinstance(v, (int, float)) and isfinite(v) for v in raw):
+                break
+            x0, y0, x1, y1 = floor(raw[0]), floor(raw[1]), ceil(raw[2]), ceil(raw[3])
+            if not (0 <= x0 < x1 <= expected[0] and 0 <= y0 < y1 <= expected[1]):
+                break
+            points = view.get('polygon_source')
+            if points and (len(points) < 3 or not all(
+                    len(point) == 2 and x0 <= point[0] <= x1 and y0 <= point[1] <= y1 for point in points)):
+                break
+            prepared.append(((x0, y0, x1, y1), points))
+        if len(prepared) != len(views):
+            continue
+        from src.graphics.figure_parts import proven_artifact_code
+        caption = str(group.get('caption') or '')
+        proposed_code = group.get('artifact_no')
+        code = proven_artifact_code(group)
+        parent_title = str(bundle.get('title') or '')
+        slot_label = '、'.join(slots)
+        title = ' · '.join(part for part in (parent_title, slot_label, code) if part)
+        evidence = {'kind': 'artifact_figure_candidate', 'source_page': canvas.scan_index,
+                    'printed_artifact_no_candidate': code, 'rejected_artifact_no_proposal': proposed_code if not code else None,
+                    'figure_slots': slots, 'source_canvas_id': canvas.id, 'source_image_hash': parent_hash,
+                    'caption': caption, 'source_conflict': bool(group.get('source_conflict')),
+                    'artifact_code_evidence': group.get('artifact_code_evidence'),
+                    'body_reference_evidence': group.get('body_reference_evidence', []),
+                    'caption_artifact_no': group.get('caption_artifact_no'),
+                    'method': group.get('method'), 'requires_review': True}
+        obj = GraphicObject(run_id=run.id, manifest_id=run.manifest_id, category='figure',
+                            label=slot_label[:128], title=title, status='candidate', evidence=evidence)
+        session.add(obj)
+        session.flush()
+        crop_dir = Path(cache)/'figure-item-crops'/f"{canvas.scan_index:05d}"
+        crop_dir.mkdir(parents=True, exist_ok=True)
+        with Image.open(canvas.image_storage_path) as full:
+            if full.size != expected:
+                raise ValueError('Figure item source dimensions changed')
+            for part, (box, points) in enumerate(prepared):
+                x0, y0, x1, y1 = box
+                key = f'item-{index:03d}-{part:02d}'
+                path = crop_dir/(key+'.png')
+                tile = full.crop(box).convert('RGB')
+                if points:
+                    mask = Image.new('L', tile.size)
+                    ImageDraw.Draw(mask).polygon([(x-x0, y-y0) for x, y in points], fill=255)
+                    tile.putalpha(mask)
+                stream = BytesIO()
+                tile.save(stream, format='PNG')
+                from src.io_utils import atomic_write
+                atomic_write(path, stream.getvalue())
+                page_polygon = points or box_polygon(box)
+                polygon = transform_points(page_polygon, scale)
+                xy0, yy0 = min(p[0] for p in polygon), min(p[1] for p in polygon)
+                xy1, yy1 = max(p[0] for p in polygon), max(p[1] for p in polygon)
+                session.add(GraphicFragment(object_id=obj.id, canvas_id=canvas.id, source_key=key, part_index=part,
+                     bbox=[xy0, yy0, xy1-xy0, yy1-yy0], polygon=polygon, rotation=0,
+                     transform={'crop_to_source': [[1,0,x0],[0,1,y0],[0,0,1]], 'source_to_canvas':scale},
+                     source_hash=parent_hash, crop_path=publish_asset(path, Path(asset_root)/run.id) if asset_root else str(path.resolve()),
+                     confidence=0, evidence={'figure_slots':slots, 'requires_review':True, 'crop_size':[x1-x0,y1-y0]}))
+        session.add(ReviewTask(manifest_id=run.manifest_id, canvas_id=canvas.id, target_type='graphic_object', target_id=obj.id,
+                      risk_type='graphic_structure_candidate', priority_score=.8 if not code or evidence['source_conflict'] else .65,
+                      description='器物裁片候选：核对图位、器号及多视图归组；不自动合并档案。'))
+
+
+
+def corroborate_figure_bundle(session, data, manifest_id, page):
+    bundle = data.get('figure_parts') or {}
+    title = bundle.get('title', '')
+    if not bundle.get('groups') or not title.startswith('图') or title.startswith('图版'):
+        return
+    from src.graphics.figure_parts import TITLE, reconcile_body_figure_numbers
+    match = TITLE.match(title)
+    if not match:
+        return
+    rows = session.execute(select(Canvas.scan_index, AltoLine.id, AltoLine.content_text).join(
+        AltoLine, AltoLine.canvas_id == Canvas.id).where(
+        Canvas.manifest_id == manifest_id, Canvas.scan_index.between(max(1,page-12),page+12),
+        Canvas.scan_index != page, AltoLine.content_text.contains('标本'),
+        AltoLine.content_text.contains(match.group().strip())).order_by(Canvas.scan_index, AltoLine.id))
+    reconcile_body_figure_numbers(bundle, [
+        {'scan_index': n, 'line_id': identifier, 'text': text} for n, identifier, text in rows
+    ])
+
+
 def import_pages(engine,manifest_id,cache,pages,config,guard,*,incremental=False,published=False,asset_root=None):
     fingerprint=hashlib.sha256(json.dumps(config,sort_keys=True).encode()).hexdigest()
     with get_session(engine) as session:
@@ -96,6 +199,7 @@ def import_pages(engine,manifest_id,cache,pages,config,guard,*,incremental=False
         descriptors=[];new_fragments=set()
         classification_pending=run.metrics.get('classification_pending',0)
         illustration_grids=run.metrics.get('illustration_grids',0)
+        figure_ocr_pending=run.metrics.get('figure_ocr_pending',0)
         namespace=manifest.work.metadata_json.get('source_namespace') or manifest.work_id
         for part,obj,canvas in session.execute(select(GraphicFragment,GraphicObject,Canvas).join(
                 GraphicObject,GraphicFragment.object_id==GraphicObject.id).join(Canvas,GraphicFragment.canvas_id==Canvas.id).where(
@@ -119,7 +223,12 @@ def import_pages(engine,manifest_id,cache,pages,config,guard,*,incremental=False
             if data['signature']['source_hash']!=file_hash(Path(canvas.image_storage_path)):raise ValueError('Page image changed')
             sx=canvas.width/data['image_size'][0];sy=canvas.height/data['image_size'][1]
             scale=[[sx,0,0],[0,sy,0],[0,0,1]]
+            corroborate_figure_bundle(session, data, manifest_id, n)
+            stage_figure_item_groups(session, run, canvas, data, cache, scale, asset_root)
             for r in data['regions']:
+                model_structure=r.get('structure',{})
+                ocr_pending=model_structure.get('ocr_status')=='needs_review'
+                if ocr_pending:figure_ocr_pending+=1
                 obj=GraphicObject(run_id=run.id,manifest_id=manifest_id,category=r['category'],label=r.get('label',''),title=r.get('title',''),
                     evidence={'provider':config['layout_model'],'source_region':r['key'],'source_page':n,'model_structure':r.get('structure',{})})
                 session.add(obj);session.flush()
@@ -130,7 +239,8 @@ def import_pages(engine,manifest_id,cache,pages,config,guard,*,incremental=False
                     crop_path=publish_asset(r['crop_path'],Path(asset_root)/run.id) if asset_root else r['crop_path'],confidence=r['score'],
                     evidence={'header_rows':r.get('structure',{}).get('header_rows',0),'signature':r.get('structure',{}).get('signature',{}),
                         'continuation':r.get('continuation',False),'appendix':r.get('appendix',False),'method':r['method'],
-                        'completeness':r.get('completeness',{}),'crop_size':r.get('crop_size')})
+                        'completeness':r.get('completeness',{}),'crop_size':r.get('crop_size'),
+                        **({'ocr_status':'needs_review','ocr_issue':model_structure['ocr_issue']} if ocr_pending else {})})
                 session.add(fragment);session.flush();new_fragments.add(fragment.id)
                 for c in r.get('cells',[]):
                     visible_polygon=cell_source_polygon(c,r,data['image_size'])
@@ -146,12 +256,15 @@ def import_pages(engine,manifest_id,cache,pages,config,guard,*,incremental=False
                             'geometry_level':c.get('geometry_level','cell'),'requires_review':bool(clipping) or c.get('requires_review',True),
                             'bbox':c.get('bbox'),'header':c.get('header',False),'header_section':c.get('header_section'),'scope':c.get('scope'),
                             'ocr_candidates':c.get('ocr_candidates',[]),'ocr_result':c.get('ocr_result'),'source_band':c.get('source_band'),
-                            'source_matrix':c.get('source_matrix',False)}))
+                            'source_matrix':c.get('source_matrix',False),'structure_repair':c.get('structure_repair')}))
                 descriptors.append({'object_id':obj.id,'fragment_id':fragment.id,'manifest_id':manifest_id,'namespace':manifest.work.metadata_json.get('source_namespace') or manifest.work_id,
                     'page':n,'label':obj.label,'category':obj.category,'signature':fragment.evidence['signature'],'appendix':r.get('appendix',False),
                     'section_id':'appendix_tables' if r.get('appendix') else None,'continuation':r.get('continuation',False)})
                 session.add(ReviewTask(manifest_id=manifest_id,canvas_id=canvas.id,target_type='graphic_object',target_id=obj.id,
-                    risk_type='graphic_structure_candidate',priority_score=.65,description='图表结构候选；请核对分类、单元格、符号和边界。'))
+                    risk_type='figure_ocr_pending' if ocr_pending else 'graphic_structure_candidate',
+                    priority_score=.8 if ocr_pending else .65,
+                    description='图件 OCR 未完成；原图裁片和页码已保留，请核对图内文字。' if ocr_pending
+                    else '图表结构候选；请核对分类、单元格、符号和边界。'))
         session.flush()
         # Only explicit, structurally supported continuations are grouped. Raw
         # fragment rows remain unchanged, so header folding and undo are lossless.
@@ -189,6 +302,7 @@ def import_pages(engine,manifest_id,cache,pages,config,guard,*,incremental=False
                 target=session.get(GraphicObject,a['object_id']);source=session.get(GraphicObject,b['object_id'])
                 if target.id==source.id or target.status in {'superseded','rejected'} or source.status in {'superseded','rejected'}:continue
                 first=session.get(GraphicFragment,a['fragment_id']);second=session.get(GraphicFragment,b['fragment_id'])
+                if any(p.evidence.get('ocr_status')=='needs_review' for p in (first,second)):continue
                 first_path=target.structure.get('composite_path',first.crop_path)
                 im1=cv2.imdecode(np.fromfile(first_path,np.uint8),cv2.IMREAD_COLOR)
                 im2=cv2.imdecode(np.fromfile(second.crop_path,np.uint8),cv2.IMREAD_COLOR)
@@ -208,11 +322,31 @@ def import_pages(engine,manifest_id,cache,pages,config,guard,*,incremental=False
         completed=sorted(previous_pages|set(pending))
         run.config={**run.config,'pages':completed}
         run.status='complete';run.metrics={'pages':len(completed),'regions':len(descriptors),
-            'classification_pending':classification_pending,'illustration_grids':illustration_grids};session.flush();return run.id
+            'classification_pending':classification_pending,'illustration_grids':illustration_grids,
+            'figure_ocr_pending':figure_ocr_pending};session.flush();return run.id
+
+
+
+def attach_figure_item_candidates(data, item, cache):
+    """Optional CPU pass in the application environment, never the model worker."""
+    from PIL import Image
+    from src.graphics.figure_parts import figure_groups
+    source = Path(item['image_path'])
+    digest = file_hash(source)
+    if data['signature']['source_hash'] != digest:
+        raise ValueError('Figure OCR source image changed')
+    if not any(r.get('category') == 'figure' for r in data['regions']):
+        return
+    with Image.open(source) as page:
+        output = figure_groups(page.convert('RGB'), item['lines'], data['regions'], source, digest)
+    if output:
+        data['figure_parts'] = output
 
 
 def run_graphics(library,manifest_id,output,pages,*,runtime=DEFAULT_RUNTIME,layout_model=DEFAULT_LAYOUT_MODEL,complex_review=True,skip_worker=False,
-                 with_vl=True,allow_api_review=False,settings_path=None,max_vl_regions=12,tables_only=False,layout_cache=None,deploy_to=None):
+                 with_vl=True,allow_api_review=False,settings_path=None,max_vl_regions=12,tables_only=False,layout_cache=None,deploy_to=None,with_figure_parts=False):
+    if with_figure_parts and (deploy_to is not None or tables_only):
+        raise ValueError("Figure item extraction is only supported in isolated figure staging")
     library,output=Path(library).resolve(),Path(output).resolve();output.mkdir(parents=True,exist_ok=True)
     if library==output:raise ValueError('A separate staging library is required until benchmark gates pass')
     with job_lock(output/'graphics.lock'):
@@ -230,6 +364,7 @@ def run_graphics(library,manifest_id,output,pages,*,runtime=DEFAULT_RUNTIME,layo
                 'weights_lock_sha256':model_fingerprint(),
                 'selected_pages':sorted(set(pages)),'with_vl':with_vl,'allow_api_review':allow_api_review,'max_vl_regions':max_vl_regions}
             if tables_only:config['tables_only']=True
+            if with_figure_parts:config['with_figure_parts']=True
             if layout_cache:config['layout_cache']=str(Path(layout_cache).resolve())
             request=prepare_request(engine,manifest_id,pages,config)
             atomic_json(output/'request.json',request)
@@ -278,8 +413,10 @@ def run_graphics(library,manifest_id,output,pages,*,runtime=DEFAULT_RUNTIME,layo
                 settings['DEEPSEEK_MODEL']='deepseek-flash'
                 router=ModelRouter.from_settings(cache/'api-review',settings)
                 router.max_calls=min(20,router.max_calls)
+            request_by_page={item['page']:item for item in request['pages']}
             for n in pages:
                 data=json.loads((cache/f'{n:05d}.json').read_text(encoding='utf8'))
+                if with_figure_parts:attach_figure_item_candidates(data, request_by_page[n], cache)
                 for region in data['regions']:
                     if region['category']!='table' or not region.get('structure',{}).get('needs_review'):continue
                     if len(refinements)>=max_vl_regions:break

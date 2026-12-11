@@ -41,6 +41,16 @@ def resolve_review(session, task_id: str, *, actor: str, note: str, status: str,
             source = task.candidates_snapshot[0] if task.candidates_snapshot else {}
             if source.get('source_text') != line.content_text:
                 raise ValueError('OCR review source text changed; refresh the review proposal')
+            retry_hash = source.get('local_retry', {}).get('signature', {}).get('source_hash')
+            if retry_hash:
+                from pathlib import Path
+                from src.ingest.page_pipeline import file_hash
+                try:
+                    matches = file_hash(Path(canvas.image_storage_path or '')) == retry_hash
+                except OSError:
+                    matches = False
+                if not matches:
+                    raise ValueError('OCR retry source image changed; review the current source before editing')
         before.update(line_id=line.id,text=line.content_text)
         protected=AltoIngestor.extract_protected_spans(line.content_text)
         changed=[s["text"] for s in protected if s["text"] not in text]

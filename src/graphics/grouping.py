@@ -135,12 +135,18 @@ def continuation_evidence(a,b):
         return {"accepted":False,"reason":"different_label"}
     adjacent=0<b["page"]-a["page"]<=1
     appendix=a.get("appendix") and b.get("appendix") and a.get("section_id")==b.get("section_id")
-    if not adjacent and not appendix:return {"accepted":False,"reason":"outside_search_scope"}
+    if b['page']<=a['page'] or (not adjacent and not appendix):return {"accepted":False,"reason":"outside_search_scope"}
     sa,sb=a["signature"],b["signature"]
     if not sa["columns"] or sa["columns"]!=sb["columns"]:
         return {"accepted":False,"reason":"column_conflict"}
     ea,eb=sa.get("edges",[]),sb.get("edges",[])
-    agreement=sum(any(abs(x-y)<=.025 for y in eb) for x in ea)/max(1,len(ea))
+    # A shared left edge is not evidence for a multi-column alignment.
+    def usable(edges):
+        return (len(edges) == sa['columns'] and all(isinstance(v, (int, float)) and 0 <= v < 1 for v in edges)
+                and all(y - x >= .01 for x, y in zip(edges, edges[1:])))
+    if not usable(ea) or not usable(eb):
+        return {"accepted":False,"reason":"column_boundary_evidence_missing"}
+    agreement=sum(abs(x-y)<=.025 for x,y in zip(ea,eb))/len(ea)
     words=lambda s:set("".join(s.get("headers",[])))
     wa,wb=words(sa),words(sb);similarity=len(wa&wb)/max(1,len(wa|wb))
     accepted=agreement>=.85 and similarity>=.5 and b.get("continuation",False)

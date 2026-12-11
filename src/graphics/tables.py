@@ -1,6 +1,7 @@
 """Source-backed table headers, book layout and logical data records."""
 from collections import Counter, defaultdict
 from decimal import Decimal, InvalidOperation
+from math import atan2, degrees, isfinite
 import re
 from statistics import median
 import unicodedata
@@ -294,3 +295,134 @@ def build_table(detail):
             'issue_counts': dict(Counter(issue['code'] for issue in issues)),
             'semantic_review': {'enabled': False, 'recommended': bool(semantic_reasons), 'reasons': semantic_reasons,
                                 'source_cell_ids_required': True, 'status': 'pending' if semantic_reasons else 'rules_sufficient'}}
+
+
+
+def verified_trailing_cell_boxes(decoded, physical, verify, limit=8):
+    """Recover measured boxes for an OCR-compressed, ruled table's total column.
+
+    The number of columns in a band can differ from its source grid. Never shift
+    the full row by inference. Use a common measured outside edge and independently
+    read the exact crop; unmatched cells remain explicitly table-level.
+    """
+    def compact(text):
+        return ''.join(unicodedata.normalize('NFC', text or '').split())
+
+    totals = {'总片数', '总数', '合计', '小计', '总计', '总数量', '总件数', 'total'}
+    by_row = defaultdict(list)
+    source_rows = defaultdict(list)
+    for c in decoded:
+        by_row[c['row']].append(c)
+    for c in physical:
+        if c.get('method') == 'grid' and c.get('bbox'):
+            source_rows[c['row']].append(c)
+    if not by_row or not source_rows:
+        return []
+    header = max(by_row[min(by_row)], key=lambda c: c['column'] + c['column_span'])
+    if compact(header.get('text')).lower() not in totals:
+        return []
+    if set(by_row) != set(source_rows):
+        return []
+    rightmost = [max(cs, key=lambda c: c['bbox'][2]) for cs in source_rows.values()]
+    right_edge = median(c['bbox'][2] for c in rightmost)
+    if max(abs(c['bbox'][2] - right_edge) for c in rightmost) > max(4, right_edge * .005):
+        return []
+    results = []
+    attempts = 0
+    header_proven = False
+    for row, cs in sorted(by_row.items()):
+        c = max(cs, key=lambda v: v['column'] + v['column_span'])
+        actual = max(source_rows[row], key=lambda v: v['bbox'][2])
+        expected = compact(c.get('text'))
+        if c is not header and not (header_proven and re.fullmatch(r'[0-9]+(?:\.[0-9]+)?', expected)):
+            continue
+        if c.get('row_span', 1) != 1 or actual.get('row_span', 1) != 1 or actual['column_span'] != 1:
+            continue
+        band = c.get('source_band')
+        if band and (not band.get('row_count_matches') or not band['start_row'] <= row < band['end_row']):
+            continue
+        if attempts >= limit:
+            break
+        attempts += 1
+        candidate = verify(c, actual['bbox'])
+        if candidate is None or compact(candidate) != expected:
+            continue
+        if c is header:
+            header_proven = True
+        if c.get('geometry_level') == 'table':
+            results.append((c, list(actual['bbox']), candidate))
+    return results
+
+
+TABLE_KEY = re.compile(r'器号|标本|编号|典型地层|地层|单位|总片数|总件数|总数|总量|总计|合计|小计|total|quantity', re.I)
+
+
+def _anchored_cell(cell, fragments):
+    if cell.get('geometry_level') != 'cell':
+        return False
+    part = fragments.get(cell.get('fragment_id'))
+    if not part:
+        return False
+    for anchor in cell.get('anchors', []):
+        if (not part.get('source_hash') or anchor.get('source_hash') != part['source_hash']
+                or anchor.get('canvas_id') != part.get('canvas_id')):
+            continue
+        polygon = anchor.get('polygon') or []
+        if len(polygon) < 3 or not all(len(p) == 2 and all(isinstance(v, (int, float)) and isfinite(v)
+                                                          for v in p) for p in polygon):
+            continue
+        if abs(sum(p[0]*q[1] - p[1]*q[0] for p, q in zip(polygon, polygon[1:] + polygon[:1]))) > 1:
+            return True
+    return False
+
+
+def table_presentation(detail, table):
+    """Separate reviewable OCR drafts from values grounded in the physical source."""
+    fragments = {part['id']: part for part in detail.get('fragments', [])}
+    cells = {cell['id']: cell for cell in detail.get('cells', [])}
+    verified = {cell_id for cell_id, cell in cells.items() if _anchored_cell(cell, fragments)}
+    reasons = []
+    model = detail.get('evidence', {}).get('model_structure') or {}
+    def measured_rotation(part):
+        rotation = part.get('rotation', 0)
+        if not rotation:
+            return True
+        if rotation not in {90, 180, 270} or model.get('orientation_ambiguous') is not False:
+            return False
+        matrix = part.get('transform', {}).get('crop_to_source') or []
+        if len(matrix) != 3 or not all(len(row) == 3 and all(
+                isinstance(v, (int, float)) and isfinite(v) for v in row) for row in matrix):
+            return False
+        a, b = matrix[0][:2]
+        c, d = matrix[1][:2]
+        if a*d-b*c <= .01 or abs(matrix[2][0]) + abs(matrix[2][1]) > .0001 or matrix[2][2] <= 0:
+            return False
+        # The stored transform points from corrected crop back to original orientation.
+        measured = degrees(atan2(c, a))
+        return abs((measured + rotation + 180) % 360 - 180) <= 8
+    if not all(measured_rotation(part) for part in fragments.values()):
+        reasons.append('rotation_unverified')
+    if detail.get('evidence', {}).get('unresolved_continuation') or detail.get('structure', {}).get('table_structure_pending'):
+        reasons.append('continuation_unverified')
+    key_columns = {column['key'] for column in table['columns']
+                   if TABLE_KEY.search(' '.join(column.get('header_path', [])) or column.get('label', ''))}
+    key_unanchored = set()
+    usable = set()
+    for record in table['records']:
+        for key, value in record['values'].items():
+            ids = value.get('source_cell_ids') or ([value['cell_id']] if value.get('cell_id') else [])
+            value['source_anchored'] = bool(ids) and all(cell_id in verified for cell_id in ids)
+            if not value.get('text') or not value.get('text').strip():
+                continue
+            if value['source_anchored']:
+                usable.update(ids)
+            elif key in key_columns:
+                key_unanchored.update(ids)
+    if not usable:
+        reasons.append('no_usable_cell_mapping')
+    if key_unanchored:
+        reasons.append('key_values_need_cell_anchors')
+    return {'mode': 'source_image' if not usable else 'draft_structure' if reasons or len(verified) < len(cells)
+            else 'structured', 'reasons': reasons, 'anchored_cells': len(verified),
+            'usable_data_cells': len(usable), 'draft_cells': len(cells),
+            'unanchored_key_cells': sorted(key_unanchored)}

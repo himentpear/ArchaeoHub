@@ -1,5 +1,6 @@
 """PaddleOCR-VL document recognition through an independent OpenAI-compatible API."""
 import base64
+from dataclasses import replace
 import json
 import math
 import mimetypes
@@ -36,7 +37,7 @@ class PaddleOcrClient:
         return {"model": self.endpoint.model, "endpoint": self.endpoint.base_url,
                 "max_tokens": self.max_tokens, "max_pixels": self.max_pixels, "adapter_version": 1}
 
-    def recognize(self, image, *, task="ocr", output_dir=None, max_tokens=None):
+    def recognize(self, image, *, task="ocr", output_dir=None, max_tokens=None, timeout_cap=None):
         if task not in {"ocr", "text", "table", "spotting"}:
             raise ValueError("Unsupported OCR task")
         limit=self.max_tokens if max_tokens is None else max_tokens
@@ -49,7 +50,9 @@ class PaddleOcrClient:
             data, mime = image.read_bytes(), mimetypes.guess_type(image.name)[0] or "image/png"
         content = [{"type": "text", "text": "Recognize this document image."},
                    {"type": "image_url", "image_url": {"url": "data:" + mime + ";base64," + base64.b64encode(data).decode()}}]
-        response = self.endpoint.complete([{"role": "user", "content": content}], max_tokens=limit,
+        endpoint = self.endpoint if timeout_cap is None else replace(
+            self.endpoint, timeout=min(timeout_cap, self.endpoint.timeout))
+        response = endpoint.complete([{"role": "user", "content": content}], max_tokens=limit,
             extra={"metadata": {"ocr_task": task, "max_pixels": str(self.max_pixels)}})
         result = json.loads(response["choices"][0]["message"]["content"])
         self.validate(result)

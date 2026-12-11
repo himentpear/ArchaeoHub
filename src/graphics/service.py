@@ -8,7 +8,7 @@ from pathlib import Path
 from sqlalchemy import select,update
 from src.db.models import Canvas,Manifest,Revision
 from src.graphics.models import GraphicRun,GraphicObject,GraphicFragment,GraphicCell
-from src.graphics.tables import build_table, infer_header_rows
+from src.graphics.tables import build_table, infer_header_rows, table_presentation
 
 
 def object_detail(session,object_id):
@@ -41,6 +41,7 @@ def object_detail(session,object_id):
                 'header_section':cell.evidence.get('header_section'),'scope':cell.evidence.get('scope'),
                 'ocr_candidates':cell.evidence.get('ocr_candidates',[]),
                 'ocr_result':cell.evidence.get('ocr_result'),'source_band':cell.evidence.get('source_band'),
+                'structure_repair':cell.evidence.get('structure_repair'),
                 'crop_url':f'/api/graphic_asset?cell={cell.id}'})
         # Older runs retain source polygons and transforms, so their measured
         # column proportions are recoverable without rerunning OCR.
@@ -75,7 +76,9 @@ def object_detail(session,object_id):
     detail={'id':obj.id,'run_id':obj.run_id,'manifest_id':obj.manifest_id,'category':obj.category,'label':obj.label,'title':obj.title,
         'status':obj.status,'revision':obj.revision_no,'published':run.published,'evidence':obj.evidence,'structure':obj.structure,
         'fragments':parts,'cells':cells,'revisions':revisions,'composite_url':f'/api/graphic_asset?object={obj.id}' if obj.structure.get('composite_path') else None}
-    if obj.category=='table':detail['table']=build_table(detail)
+    if obj.category=='table':
+        detail['table'] = build_table(detail)
+        detail['table']['presentation'] = table_presentation(detail, detail['table'])
     return detail
 
 
@@ -93,6 +96,14 @@ def page_graphics(session,canvas_id,include_candidates=True):
         'published':session.get(GraphicRun,o.run_id).published,'url':f'/api/graphics?id={o.id}'} for o in objects if o.run_id==newest]
 
 
+def _render_source_text(text, symbols):
+    safe = escape(text)
+    if any(symbol.get('text') == text.strip() and symbol.get('variant') == 'underlined'
+           for symbol in (symbols or []) if isinstance(symbol, dict)):
+        return '<u>' + safe + '</u>'
+    return safe
+
+
 def render_html(detail):
     result=['<!doctype html><meta charset="utf-8"><title>'+escape(detail['title'] or detail['label'])+'</title>',
         '<style>body{margin:12px;color:#232823;background:#fff;font:14px/1.55 "Microsoft YaHei",sans-serif}'
@@ -102,6 +113,39 @@ def render_html(detail):
         'tbody th{font-weight:400;text-align:center}td{text-align:left}caption{padding:10px;font-weight:600}'
         '[data-cell-id]{cursor:pointer}[data-cell-id]:hover{background:#e8f2ea}'
         '@media print{thead{display:table-header-group}tr{break-inside:avoid}}</style>']
+    presentation = detail.get('table', {}).get('presentation', {})
+    fallback = presentation.get('mode') == 'source_image'
+    partial = presentation.get('mode') == 'draft_structure'
+    if partial:
+        by_cell = {cell['id']: cell for cell in detail['cells']}
+        result.append('<p role="status">仅下列值有单元格原图定位；并不表示整张表已核对。</p><ul aria-label="已定位数值">')
+        labels = {column['key']: column.get('label', column['key']) for column in detail['table']['columns']}
+        seen = set()
+        for record in detail['table']['records']:
+            for key, value in record['values'].items():
+                if not value.get('source_anchored') or not value.get('text', '').strip():
+                    continue
+                cid = value['cell_id']
+                if cid in seen:
+                    continue
+                seen.add(cid)
+                safe = escape(cid, quote=True)
+                label = escape(labels[key])
+                value_text = _render_source_text(value['text'], by_cell.get(cid, {}).get('symbols'))
+                result.append(f'<li>{label}：<a data-cell-id="{safe}" href="/api/graphic_asset?cell={safe}">{value_text}</a></li>')
+        result.append('</ul>')
+    if fallback or partial:
+        if fallback:
+            result.append('<p role="status">暂无可回到原图的单元格定位，仅展示原图；识别草稿已保留。</p>')
+        for fragment in detail['fragments']:
+            source = escape(fragment['source_image_url'], quote=True)
+            caption = '物理页 ' + str(fragment['scan_index'])
+            result.append(f'<figure><figcaption><a href="{source}">{caption} · 查看原页</a></figcaption>'
+                          f'<img src="{source}" alt="{caption}" style="max-width:100%;height:auto"></figure>')
+        if fallback:
+            return ''.join(result).encode('utf8')
+        result.append('<details><summary>展开未核对的结构草稿</summary>'
+                      '<p>暂不可用于确认未定位的关键值。</p>')
     tables=[detail]
     if detail.get('structure',{}).get('table_structure_pending'):
         tables=[{**detail,'title':detail['title']+' / '+str(fragment['scan_index']), 'structure':{},'fragments':[fragment],
@@ -138,19 +182,27 @@ def render_html(detail):
                     if cell['table_role']!='column_header':scope='rowgroup' if cell['row_span']>1 else 'row'
                     attributes=f' scope="{scope}"' if tag=='th' else ''
                     result.append(f'<{tag}{attributes} rowspan="{cell["row_span"]}" colspan="{cell["column_span"]}" data-cell-id="{escape(cell["id"],quote=True)}">'
-                                  +escape(cell['text'])+f'</{tag}>')
+                                  +_render_source_text(cell['text'], cell.get('symbols'))+f'</{tag}>')
                 elif (row,column) not in occupied:
                     result.append('<td aria-label="缺少单元格"></td>')
             result.append('</tr>')
         if section:result.append(f'</{section}>')
         result.append('</table>')
+    if partial:
+        result.append('</details>')
     return ''.join(result).encode('utf8')
 
 
+def _export_record_header(detail, table):
+    status = detail.get('table', {}).get('presentation', {}).get('mode')
+    banner = 'OCR DRAFT / 待复审 · ' if status in {'draft_structure', 'source_image'} else ''
+    return [banner + column['key']+' | '+column['label'] for column in table['columns']]+['source_pages','source_cell_ids']
+
+
 def render_csv(detail):
-    table=build_table(detail)
+    table=detail.get('table') or build_table(detail)
     output=io.StringIO(newline='');writer=csv.writer(output)
-    writer.writerow([column['key']+' | '+column['label'] for column in table['columns']]+['source_pages','source_cell_ids'])
+    writer.writerow(_export_record_header(detail, table))
     for record in table['records']:
         values=[record['values'][column['key']] for column in table['columns']]
         writer.writerow([value['text'] for value in values]+[','.join(map(str,record['pages'])),
@@ -162,11 +214,20 @@ def render_xlsx(detail):
     from openpyxl import Workbook
     from openpyxl.styles import Alignment,Border,Font,PatternFill,Side
     from openpyxl.utils import get_column_letter
-    table=build_table(detail)
+    table=detail.get('table') or build_table(detail)
     workbook=Workbook();sheet=workbook.active;sheet.title='Table';sources=workbook.create_sheet('Sources')
     issues=workbook.create_sheet('StructureIssues');issues.append(['cell','issue'])
     records=workbook.create_sheet('Records');columns=workbook.create_sheet('Columns')
-    records.append([column['key']+' | '+column['label'] for column in table['columns']]+['source_pages','source_cell_ids'])
+    records.append(_export_record_header(detail, table))
+    presentation = table.get('presentation', {})
+    if presentation.get('mode') in {'draft_structure', 'source_image'}:
+        notice = workbook.create_sheet('OCR DRAFT 待复审', 0)
+        notice.append(['OCR DRAFT / 待复审：未定位的值不是已确认数据'])
+        notice.append(['本文件保留原始草稿。请只凭可定位的单元格和原页证据核对关键值。'])
+        notice.append(['可定位的数据单元格', presentation['usable_data_cells'], '草稿单元格', presentation['draft_cells']])
+        notice.append(['物理页', ', '.join(str(part['scan_index']) for part in detail['fragments'])])
+        notice.column_dimensions['A'].width = 70
+        workbook.active = 0
     for record in table['records']:
         values=[record['values'][column['key']] for column in table['columns']]
         records.append([value['text'] for value in values]+[','.join(map(str,record['pages'])),
