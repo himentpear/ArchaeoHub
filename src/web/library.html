@@ -843,17 +843,20 @@
 
     .reader-zoom-fab {
       position: absolute;
-      right: 18px;
+      left: 50%;
       bottom: 18px;
+      transform: translateX(-50%);
       display: flex;
       align-items: center;
-      gap: 4px;
-      padding: 4px;
-      background: rgba(41, 35, 33, 0.92);
-      border: 1px solid rgba(215, 209, 198, 0.25);
-      border-radius: 9px;
-      box-shadow: var(--shadow-md);
+      gap: 3px;
+      padding: 5px 8px;
+      background: rgba(34, 29, 27, 0.94);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(247, 240, 229, 0.18);
+      border-radius: 99px;
+      box-shadow: 0 10px 28px rgba(14, 10, 8, 0.48);
       z-index: 20;
+      max-width: calc(100% - 24px);
     }
     .reader-zoom-fab button {
       background: transparent;
@@ -861,13 +864,25 @@
       color: #F7F0E5;
       min-width: 28px;
       height: 28px;
-      padding: 0 7px;
-      border-radius: 6px;
-      font-size: 13px;
+      padding: 0 9px;
+      border-radius: 99px;
+      font-size: 12px;
+      white-space: nowrap;
     }
     .reader-zoom-fab button:hover { background: rgba(255, 255, 255, 0.14); }
-    .reader-zoom-fab span {
-      color: #D7C8BA;
+    .reader-zoom-fab button.active {
+      background: var(--terracotta);
+      color: #FFFDF9;
+      font-weight: 600;
+    }
+    .reader-zoom-sep {
+      width: 1px;
+      height: 16px;
+      background: rgba(247, 240, 229, 0.18);
+      margin: 0 3px;
+    }
+    .reader-zoom-fab span#readerZoomVal {
+      color: #E7D8C9;
       font-size: 12px;
       font-variant-numeric: tabular-nums;
       min-width: 42px;
@@ -1136,10 +1151,10 @@
     }
   </style>
 </head>
-<body data-main-view="home">
+<body data-main-view="home" data-gallery-split="on" data-repo-tab="records">
 
-  <div class="app-shell">
-    <!-- Left Dark Ink Navigation Sidebar -->
+  <div id="appShell" class="app-shell sidebar-rail">
+    <!-- Left Dark Ink Navigation Sidebar (Default Collapsed Icon Rail) -->
     <aside class="app-sidebar" aria-label="主导航">
       <button type="button" class="sidebar-brand" id="sidebarBrandBtn" title="返回工作台">
         <img class="sidebar-brand-logo" src="/static/logo-mark.svg" alt="ArchaeoHub 考古智汇">
@@ -1150,25 +1165,61 @@
       </button>
 
       <nav class="sidebar-nav" aria-label="主功能视图">
-        <button type="button" class="nav-tab active" data-view="home" aria-current="page">
+        <button type="button" class="nav-tab active" data-view="home" aria-current="page" title="工作台">
           <svg class="ah-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/><path d="M9.5 21v-6h5v6"/></svg>
           <span class="nav-label-full">工作台</span>
           <span class="nav-label-short">工作台</span>
         </button>
-        <button type="button" class="nav-tab" data-view="catalog">
+        <button type="button" class="nav-tab" data-view="catalog" title="考古总库">
           <svg class="ah-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16m0-10h12m-12 5h12"/></svg>
           <span class="nav-label-full">考古总库</span>
           <span class="nav-label-short">总库</span>
         </button>
-        <button type="button" class="nav-tab" data-view="review">
+        <button type="button" class="nav-tab" data-view="reader" title="原页阅览">
+          <svg class="ah-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7V4h3M20 7V4h-3M4 17v3h3M20 17v3h-3"/><rect x="7" y="7" width="10" height="10" rx="1"/><path d="M9.5 11h5M9.5 14h3.5"/></svg>
+          <span class="nav-label-full">原页阅览</span>
+          <span class="nav-label-short">阅览</span>
+        </button>
+        <button type="button" class="nav-tab" id="sidebarCompareBtn" title="跨卷器物比对工作台">
+          <svg class="ah-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M5 21h14M4 8h16"/><path d="M6 8l-2.5 5a2.8 2.8 0 0 0 5 0zM18 8l-2.5 5a2.8 2.8 0 0 0 5 0z"/></svg>
+          <span class="nav-label-full">器物比对</span>
+          <span class="nav-label-short">比对</span>
+          <span id="sidebarCompareBadge" class="sidebar-badge" hidden>0</span>
+        </button>
+        <button type="button" class="nav-tab" data-view="review" title="复审工作台">
           <svg class="ah-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 13l2 2 4-4"/></svg>
           <span class="nav-label-full">复审</span>
           <span class="nav-label-short">复审</span>
         </button>
       </nav>
 
+      <!-- Lower Sidebar: Reading History Bookshelf -->
+      <section class="sidebar-shelf" aria-label="历史阅览书架">
+        <div class="sidebar-shelf-head">
+          <span>历史阅览书架</span>
+          <span id="sidebarShelfCountText">0</span>
+        </div>
+        <div id="sidebarShelfInline" class="sidebar-shelf-inline"></div>
+        <button type="button" class="sidebar-shelf-trigger" id="sidebarShelfBtn" title="打开历史阅览书架" aria-expanded="false">
+          <svg class="ah-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h3v16.5"/><path d="M9 19.5V4h4v15.5"/><path d="M13 19.5l3-15 4 1-3 14"/><path d="M3 19.5h18"/></svg>
+          <span class="nav-label-full">全部历史书架</span>
+          <span class="nav-label-short">书架</span>
+          <span id="sidebarShelfBadge" class="sidebar-badge" hidden>0</span>
+        </button>
+      </section>
+
+      <!-- Very Bottom: Rail Toggle & Unified Settings -->
       <div class="sidebar-footer">
+        <button type="button" class="sidebar-rail-toggle" id="sidebarRailToggleBtn" title="展开或收起导航侧栏">
+          <svg class="ah-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
+          <span class="rail-toggle-text">展开导航栏</span>
+        </button>
         <div id="sidebarCorpusMeta" class="sidebar-corpus-meta">正在读取本地馆藏…</div>
+        <button type="button" class="sidebar-settings-btn" id="sidebarSettingsBtn" title="系统设置与开发者选项">
+          <svg class="ah-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.08a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span class="nav-label-full">系统设置</span>
+          <span class="nav-label-short">设置</span>
+        </button>
       </div>
     </aside>
 
@@ -1228,21 +1279,31 @@
           <span>考古智汇</span>
         </button>
 
-        <div class="topbar-title-group">
+        <div id="topbarTitleGroup" class="topbar-title-group">
           <h1 id="topbarTitle" class="topbar-title">工作台</h1>
           <span id="topbarSub" class="topbar-sub">报告扫描 · 最近报告 · 总库快捷入口</span>
+          <nav id="topbarBreadcrumb" class="topbar-breadcrumb" aria-label="原页溯源路径">
+            <span id="bcDoc" class="bc-doc"></span>
+            <span class="bc-sep">›</span>
+            <span id="bcChapter" class="bc-chapter"></span>
+            <span class="bc-sep">›</span>
+            <span id="bcPage" class="bc-page"></span>
+          </nav>
         </div>
 
         <div class="global-search-bar">
           <select id="globalSearchScope" aria-label="检索范围">
             <option value="all">全库联检</option>
           </select>
-          <input id="globalQuery" placeholder="跨卷搜索：器物名 / 标本号 / 探方 / 章节…" aria-label="全局检索词">
+          <input id="globalQuery" placeholder="跨卷搜索：器物名 / 标本号 / 探方…" aria-label="全局检索词">
+          <button type="button" id="omniTriggerBtn" class="topbar-kbd-pill" title="打开 ⌘K 证据直达面板 (Ctrl+K)">⌘K</button>
           <button id="globalSearchBtn" type="button">
             <svg class="ah-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
             检索
           </button>
         </div>
+
+        <button type="button" id="readerFocusBtn" class="topbar-action-btn" hidden title="切换原页全屏专注模式">专注模式</button>
 
         <div id="notice-bar">
           <span id="notice" role="status" aria-live="polite">正在加载馆藏索引…</span>
@@ -1256,8 +1317,17 @@
         <div class="home-scroll">
           <div class="home-inner">
             <div class="home-banner-wrap">
-              <img class="home-banner-logo" src="/static/archaeohub-light.svg?v=brand-3" alt="ArchaeoHub · 考古智滙" width="945" height="290">
+              <img class="home-banner-logo" src="/static/logo-horizontal-light.svg" alt="ArchaeoHub · 考古智滙 — Archaeological Document Processing">
+              <p class="home-banner-tagline">让报告可阅读，让器物可关联，让每一项知识都有据可查。</p>
             </div>
+
+            <section id="homeResumeSection" aria-label="继续上次考据" hidden>
+              <div class="home-section-head">
+                <h2>继续上次考据</h2>
+                <span>接续最近的案头阅览进度与待复审队列</span>
+              </div>
+              <div id="homeResumeStrip" class="home-resume-strip"></div>
+            </section>
 
             <section class="scan-card" aria-labelledby="scan-title">
               <div class="scan-intro">
@@ -1517,9 +1587,9 @@
             </div>
           </section>
 
-          <!-- Tab 3: Plates & Line Drawings -->
+          <!-- Tab 3: Plates & Line Drawings (Plan B Contextual Split-Canvas) -->
           <section id="repo-pane-figures" class="repo-pane" role="tabpanel" aria-labelledby="repoTab-figures" hidden>
-            <div class="gallery-layout">
+            <div id="galleryLayout" class="gallery-layout">
               <aside class="gallery-sidebar">
                 <div class="gallery-side-tabs">
                   <button id="btnGalTree" class="primary" type="button">图版目录</button>
@@ -1561,9 +1631,13 @@
 
               <section class="gallery-main">
                 <div class="gallery-filter-bar">
-                  <select id="galleryDocFilter" aria-label="卷次筛选" style="width:165px;"></select>
+                  <button type="button" id="toggleGalSideBtn" title="收起/展开左侧图版目录">
+                    <svg class="ah-icon" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg>
+                    目录
+                  </button>
+                  <select id="galleryDocFilter" aria-label="卷次筛选" style="width:155px;"></select>
 
-                  <select id="galleryTypeFilter" aria-label="图像类别" style="width:190px;">
+                  <select id="galleryTypeFilter" aria-label="图像类别" style="width:168px;">
                     <option value="all">全部图版与线图</option>
                     <option value="sub_plate">彩版单件器物切片</option>
                     <option value="line_drawing">器物与遗迹线图</option>
@@ -1574,7 +1648,11 @@
                   <span id="galleryActiveGroupBadge" style="display:none;"></span>
                   <span id="galleryActiveFacetBadge" style="display:none;"></span>
 
-                  <div class="gallery-bar-right">
+                  <div class="gallery-bar-right" style="margin-left:auto; display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                    <button type="button" id="galSplitToggle" class="gal-split-toggle active" aria-pressed="true" title="开启或关闭右侧器物全息档案与同屏比对画布">
+                      <span>双联模式</span>
+                      <span class="gal-split-pill-track" aria-hidden="true"><span class="gal-split-pill-thumb"></span></span>
+                    </button>
                     <div class="view-mode-switch" role="group" aria-label="图版布局切换">
                       <button type="button" id="galViewGridBtn" class="active" title="网格视图" aria-pressed="true">
                         <svg class="ah-icon" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
@@ -1590,8 +1668,68 @@
                   </div>
                 </div>
 
-                <div class="gallery-content" id="repoGalleryScroll">
-                  <div id="galleryGrid" class="gallery-grid"></div>
+                <div id="galleryWorkspaceBody" class="gallery-workspace-body split-open">
+                  <div class="gallery-content" id="repoGalleryScroll">
+                    <div id="galleryGrid" class="gallery-grid"></div>
+                  </div>
+
+                  <!-- Plan B: Right Contextual Artifact Evidence Drawer + Live Comparison Pinboard -->
+                  <aside id="gallerySplitPane" class="gallery-split-pane" aria-label="器物全息档案与同屏比对托盘">
+                    <div id="galEvidenceDrawer" class="gal-drawer-section">
+                      <div class="gal-drawer-head">
+                        <div style="display:flex; align-items:center; gap:7px; min-width:0;">
+                          <h3 id="galDrawerTitle" class="gal-drawer-title">选择左侧图版查阅全息档案</h3>
+                          <span id="galDrawerBadge" class="seal-badge ochre" hidden></span>
+                        </div>
+                        <div style="display:flex; align-items:center; gap:4px; flex-shrink:0;">
+                          <button type="button" id="galDrawerLightboxBtn" class="btn-ghost" style="padding:3px 7px; font-size:12px;" title="放大查看大图版详情" hidden>大图</button>
+                          <button type="button" id="galDrawerCropBtn" class="btn-ghost" style="padding:3px 7px; font-size:12px;" title="单器物精确切分" hidden>切分</button>
+                        </div>
+                      </div>
+
+                      <div id="galDrawerTabs" class="gal-drawer-tabs" role="tablist" hidden>
+                        <button type="button" id="galTabCurrent" class="active" data-mode="current">当前图版</button>
+                        <button type="button" id="galTabSlices" data-mode="slices">切片 / 子图 (<span id="galSliceCnt">0</span>)</button>
+                        <button type="button" id="galTabOrigin" data-mode="origin">原页定位</button>
+                      </div>
+
+                      <div id="galDrawerEmpty" class="empty" style="padding:44px 18px;">
+                        点击左侧任意器物卡片，即可在不跳页的情况下查阅图版细节、跨卷原文出处，并直接钉入下方同屏比对托盘。
+                      </div>
+
+                      <div id="galDrawerContent" style="display:none; flex-direction:column; flex:1; min-height:0;">
+                        <div id="galDrawerStage" class="gal-drawer-stage" title="点击放大查看高清大图">
+                          <img id="galDrawerImg" alt="选中器物图版">
+                          <div id="galDrawerStageCap" class="gal-drawer-stage-cap"></div>
+                        </div>
+
+                        <div id="galDrawerSlicesStrip" class="modal-subfigs" style="display:none; margin-top:0; margin-bottom:8px; padding-top:4px; border-top:none;"></div>
+
+                        <table class="gal-citation-table" aria-label="图版与跨卷出处">
+                          <tbody id="galCitationBody"></tbody>
+                        </table>
+
+                        <button type="button" id="galPinToBoardBtn" class="gal-pin-cta">+ 钉入下方比对托盘</button>
+                      </div>
+                    </div>
+
+                    <div id="galComparePinboard" class="gal-pinboard-section" aria-label="同屏器物比对托盘">
+                      <div class="gal-pinboard-head">
+                        <h3>同屏器物比对托盘 (<span id="galPinCount">0</span>)</h3>
+                        <label class="gal-pinboard-slider" title="拖动调节叠合比对透明度（0% 为并排对照，>0% 启用叠合预览）">
+                          <span>叠合 <strong id="galPinOverlayVal">0%</strong></span>
+                          <input type="range" id="galPinOverlaySlider" min="0" max="100" value="0">
+                        </label>
+                        <button type="button" id="galOpenFullCompareBtn" style="font-size:11.5px; padding:4px 9px;">展开全屏比对台 ↗</button>
+                      </div>
+                      <div id="galPinboardStage" class="gal-pinboard-stage">
+                        <div id="galPinRefLine" class="gal-pin-refline" title="上下拖动校准口沿 / 底足基准线"><span>口沿基准线</span></div>
+                        <div id="galPinEmpty" class="muted" style="text-align:center; padding:12px;">
+                          拖动左侧图版卡片至此，或点击上方「+ 钉入下方比对托盘」实时对齐口沿基准线
+                        </div>
+                      </div>
+                    </div>
+                  </aside>
                 </div>
               </section>
             </div>
@@ -1751,7 +1889,7 @@
             <svg class="ah-icon" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg>
             目录
           </button>
-          <select id="documents" aria-label="选择文献"></select>
+          <select id="documents" aria-label="选择文献" style="max-width:290px; height:34px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"></select>
           <button id="previous" type="button">上一页</button>
           <span style="font-size:12px; color:var(--ink-soft);">物理页</span>
           <input id="pageNumber" type="number" min="1" value="1" style="width:66px; font-variant-numeric:tabular-nums;" aria-label="物理页序">
@@ -1789,11 +1927,17 @@
               <p id="readerImageErrorMeta" class="muted"></p>
               <button type="button" class="primary" id="readerImageRetryBtn">重新加载原页</button>
             </div>
-            <div class="reader-zoom-fab" role="group" aria-label="原页缩放控制">
+            <div class="reader-zoom-fab" role="group" aria-label="原页缩放与光学工具">
               <button type="button" id="readerZoomOut" title="缩小 (−)">−</button>
               <span id="readerZoomVal">100%</span>
               <button type="button" id="readerZoomIn" title="放大 (+)">+</button>
-              <button type="button" id="readerZoomReset" title="适合宽度 (0)">1:1</button>
+              <span class="reader-zoom-sep" aria-hidden="true"></span>
+              <button type="button" id="readerZoomReset" title="适合宽度 (0)">适合宽度</button>
+              <button type="button" id="readerLoupeBtn" title="开启 2.5× 局部放大镜（也可按住 Z 键悬浮查看）" aria-pressed="false">放大镜 Z</button>
+              <button type="button" id="readerRotateBtn" title="顺时针旋转 90°">↻ 旋转</button>
+            </div>
+            <div id="readerLoupe" class="reader-loupe" aria-hidden="true">
+              <span class="reader-loupe-tag">2.5× 局部细节</span>
             </div>
           </section>
 
@@ -1826,17 +1970,28 @@
             </div>
 
             <div id="readerPaneReview" class="inspector-pane" hidden>
-              <p class="muted" style="margin-bottom:8px;">点击「识别原文」中的文字行，可载入下方校对框；原始 OCR 始终保留。</p>
+              <p class="muted" style="margin-bottom:8px;">点击「识别原文」中的文字行可载入三态对照校对卡；原始 OCR 始终保留。</p>
+              <div id="readerDiffCard" class="reader-diff-card" hidden>
+                <div class="reader-diff-head">
+                  <span><span class="reader-diff-dot"></span>文本比对审校</span>
+                  <span id="readerDiffPos" class="muted"></span>
+                </div>
+                <div class="reader-diff-row is-raw"><strong>原文：</strong><span id="readerDiffRaw"></span></div>
+                <div class="reader-diff-row is-live"><strong>变更预览：</strong><span id="readerDiffLive"></span></div>
+              </div>
               <label for="task">审校任务</label><select id="task" style="width:100%"></select>
               <label for="footnoteTarget">脚注关联目标（核对原图后选择）</label><select id="footnoteTarget" style="width:100%"></select>
-              <label for="correction">校对文字</label><textarea id="correction"></textarea>
+              <label for="correction">定稿与校对文字</label><textarea id="correction"></textarea>
               <label for="actor">审校人</label><input id="actor" placeholder="姓名" style="width:100%">
               <label for="note">依据与说明</label><textarea id="note" placeholder="对照原页说明修改依据"></textarea>
               <div style="margin-top:12px; display:flex; gap:8px;">
-                <button id="approve" type="button" class="primary" style="flex:1;">确认通过</button>
-                <button id="reject" type="button" style="flex:1;">标记不通过</button>
+                <button id="approve" type="button" class="primary" style="flex:1;">确认定稿 (Ctrl+Enter)</button>
+                <button id="reject" type="button" style="flex:1;">标记存疑</button>
               </div>
-              <p id="reviewStatus" class="muted" style="margin-top:8px;"></p>
+              <div class="reader-kbd-hint">
+                <span>J / K 切换原文行 · Z 局部放大镜</span>
+                <span id="reviewStatus" class="muted"></span>
+              </div>
             </div>
           </aside>
         </div>
@@ -2001,6 +2156,282 @@
       </div>
     </div>
   </div>
+
+  <!-- Floating Reading History Bookshelf Popover -->
+  <aside id="shelfPopover" class="shelf-popover" hidden aria-label="历史阅览书架">
+    <div class="shelf-popover-head">
+      <h3>
+        <svg class="ah-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h3v16.5"/><path d="M9 19.5V4h4v15.5"/><path d="M13 19.5l3-15 4 1-3 14"/><path d="M3 19.5h18"/></svg>
+        历史阅览书架
+      </h3>
+      <div style="display:flex; gap:6px; align-items:center;">
+        <button type="button" id="shelfClearBtn" class="btn-ghost" style="font-size:11.5px; padding:3px 7px;">清空</button>
+        <button type="button" id="shelfCloseBtn" class="btn-ghost" style="font-size:16px; padding:1px 7px;">&times;</button>
+      </div>
+    </div>
+    <div id="shelfPopoverList" class="shelf-popover-list"></div>
+  </aside>
+
+  <!-- Unified Settings Center & Developer Options (#settingsDialog) -->
+  <dialog id="settingsDialog" class="settings-dialog" aria-label="ArchaeoHub 系统设置">
+    <div class="settings-head">
+      <div class="settings-head-title">
+        <svg class="ah-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.08a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <div>
+          <h3>系统设置</h3>
+          <div id="settingsPathMeta" class="settings-head-sub">统一管理工作台偏好、模型服务与高级开发者配置</div>
+        </div>
+      </div>
+      <button type="button" id="settingsCloseBtn" class="modal-close" aria-label="关闭设置">&times;</button>
+    </div>
+
+    <div class="settings-shell">
+      <nav class="settings-nav" aria-label="设置分类">
+        <button type="button" class="settings-nav-btn active" data-stab="general">通用与外观</button>
+        <button type="button" class="settings-nav-btn" data-stab="provider">抽样复核 API</button>
+        <button type="button" class="settings-nav-btn" data-stab="ocr">OCR 与复审服务</button>
+        <button type="button" class="settings-nav-btn" data-stab="models">模型与图版定位</button>
+        <div class="settings-nav-divider"></div>
+        <button type="button" class="settings-nav-btn" data-stab="developer">
+          <span>开发者选项</span>
+          <span class="settings-dev-tag">高级</span>
+        </button>
+      </nav>
+
+      <div class="settings-content">
+        <section class="settings-pane" data-spane="general">
+          <div class="settings-group">
+            <div class="settings-group-title">工作台体验偏好</div>
+            <div class="settings-group-desc">保存在当前浏览器本地，立即生效于原页阅览、器物图版与复审工坊。</div>
+            <div class="settings-grid">
+              <label class="settings-field">
+                <span class="settings-field-label">默认审校人姓名</span>
+                <input id="cfgUiActor" placeholder="填写审校署名（自动同步至阅览与复审台）">
+              </label>
+              <label class="settings-field">
+                <span class="settings-field-label">左侧导航栏默认形态</span>
+                <select id="cfgUiSidebar">
+                  <option value="rail">默认缩进为极简图标轨（推荐）</option>
+                  <option value="expanded">始终展开完整文字栏</option>
+                </select>
+              </label>
+              <label class="settings-field">
+                <span class="settings-field-label">复审工坊默认视觉主题</span>
+                <select id="cfgUiReviewTheme">
+                  <option value="darkroom">古墨暗房（长时鉴图与精审护眼）</option>
+                  <option value="paper">宣纸浅色（日间典籍研读）</option>
+                </select>
+              </label>
+              <label class="settings-field">
+                <span class="settings-field-label">器物图版默认布局</span>
+                <select id="cfgUiGallerySplit">
+                  <option value="on">默认开启右侧双联画布与同屏比对托盘</option>
+                  <option value="off">仅展示全宽图版网格</option>
+                </select>
+              </label>
+            </div>
+          </div>
+
+          <div class="settings-group">
+            <div class="settings-group-title">本地工作台缓存</div>
+            <div class="settings-group-desc">管理浏览器端保存的历史阅览书架记录与当前器物比对槽。</div>
+            <div style="display:flex; gap:10px; flex-wrap:wrap;">
+              <button type="button" id="cfgClearShelfBtn">清空历史阅览书架</button>
+              <button type="button" id="cfgClearCompareBtn">清空器物比对槽</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="settings-pane" data-spane="provider" hidden>
+          <div class="settings-group">
+            <div class="settings-group-title">
+              <span>文献抽样复核 API（当前服务会话）</span>
+              <span id="cfgProvKeyStatus" class="seal-badge slate">未载入密钥</span>
+            </div>
+            <div class="settings-group-desc">用于本地/混合/云端抽样复核（<code>/api/review_provider</code>）；密钥仅存于当前服务进程内存，不写入仓库。</div>
+            <div class="settings-grid">
+              <label class="settings-field">
+                <span class="settings-field-label">抽样复核模式</span>
+                <select id="cfgProvMode">
+                  <option value="local_only">仅本地</option>
+                  <option value="hybrid">本地初审 → 服务商复核疑难项</option>
+                  <option value="provider_only">仅服务商</option>
+                </select>
+              </label>
+              <label class="settings-field">
+                <span class="settings-field-label">返回格式</span>
+                <select id="cfgProvFormat">
+                  <option value="json_object">JSON 对象</option>
+                  <option value="json_schema">JSON Schema</option>
+                </select>
+              </label>
+              <label class="settings-field wide">
+                <span class="settings-field-label">OpenAI 兼容 API 地址</span>
+                <input id="cfgProvBaseUrl" type="url" placeholder="https://api.example.com/v1">
+              </label>
+              <label class="settings-field">
+                <span class="settings-field-label">模型名称</span>
+                <input id="cfgProvModel" list="cfgProvModelList" placeholder="如 deepseek-chat / gpt-4o-mini">
+                <datalist id="cfgProvModelList"></datalist>
+              </label>
+              <label class="settings-field">
+                <span class="settings-field-label">每轮调用上限</span>
+                <input id="cfgProvMaxCalls" type="number" min="1" max="12" value="4">
+              </label>
+              <label class="settings-field wide">
+                <span class="settings-field-label">API Key（留空保持当前会话密钥不变）</span>
+                <div class="settings-secret-row">
+                  <input id="cfgProvKey" type="password" autocomplete="off" placeholder="输入新密钥或留空">
+                  <button type="button" id="cfgProvClearKeyBtn">清除密钥</button>
+                </div>
+              </label>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:12px;">
+              <button type="button" id="cfgProvTestModelsBtn">读取模型列表</button>
+              <button type="button" id="cfgProvSmokeBtn">测试合成样本</button>
+              <span id="cfgProvMsg" class="muted" style="align-self:center;"></span>
+            </div>
+          </div>
+        </section>
+
+        <section class="settings-pane" data-spane="ocr" hidden>
+          <div class="settings-group">
+            <div class="settings-group-title">OCR 复审模型服务</div>
+            <div class="settings-group-desc">用于复审工作台发起逐页正文与表格 AI 复审（保存至外部 <code>.env</code>，不随仓库提交）。</div>
+            <div class="settings-grid">
+              <label class="settings-field wide"><span class="settings-field-label"><span>服务地址</span><span class="settings-key-hint">OCR_REVIEW_BASE_URL</span></span><input data-env-key="OCR_REVIEW_BASE_URL" placeholder="http://127.0.0.1:18083/v1"></label>
+              <label class="settings-field"><span class="settings-field-label"><span>模型名称</span><span class="settings-key-hint">OCR_REVIEW_MODEL</span></span><input data-env-key="OCR_REVIEW_MODEL" placeholder="review-model"></label>
+              <label class="settings-field"><span class="settings-field-label"><span>输入模式</span><span class="settings-key-hint">OCR_REVIEW_INPUT_MODE</span></span><select data-env-key="OCR_REVIEW_INPUT_MODE"><option value="">默认 (vision)</option><option value="vision">原图与文字 (vision)</option><option value="text">仅文字一致性 (text)</option></select></label>
+              <label class="settings-field"><span class="settings-field-label"><span>响应格式</span><span class="settings-key-hint">OCR_REVIEW_RESPONSE_FORMAT</span></span><select data-env-key="OCR_REVIEW_RESPONSE_FORMAT"><option value="">默认 (json_schema)</option><option value="json_schema">json_schema</option><option value="json_object">json_object</option></select></label>
+              <label class="settings-field"><span class="settings-field-label"><span>API Key</span><span class="settings-key-hint" data-secret-state="OCR_REVIEW_API_KEY">OCR_REVIEW_API_KEY</span></span><div class="settings-secret-row"><input type="password" autocomplete="off" data-env-secret="OCR_REVIEW_API_KEY" placeholder="留空保持不变"><button type="button" data-clear-secret="OCR_REVIEW_API_KEY">清除</button></div></label>
+            </div>
+          </div>
+          <div class="settings-group">
+            <div class="settings-group-title">基础 OCR 识别服务</div>
+            <div class="settings-grid">
+              <label class="settings-field wide"><span class="settings-field-label"><span>OCR 服务地址</span><span class="settings-key-hint">OCR_BASE_URL</span></span><input data-env-key="OCR_BASE_URL" placeholder="http://127.0.0.1:18084/v1"></label>
+              <label class="settings-field"><span class="settings-field-label"><span>OCR 模型名</span><span class="settings-key-hint">OCR_MODEL</span></span><input data-env-key="OCR_MODEL"></label>
+              <label class="settings-field"><span class="settings-field-label"><span>OCR API Key</span><span class="settings-key-hint" data-secret-state="OCR_API_KEY">OCR_API_KEY</span></span><div class="settings-secret-row"><input type="password" autocomplete="off" data-env-secret="OCR_API_KEY" placeholder="留空保持不变"><button type="button" data-clear-secret="OCR_API_KEY">清除</button></div></label>
+            </div>
+          </div>
+        </section>
+
+        <section class="settings-pane" data-spane="models" hidden>
+          <div class="settings-group">
+            <div class="settings-group-title">本地 LLM 与表格语义复核</div>
+            <div class="settings-grid">
+              <label class="settings-field wide"><span class="settings-field-label"><span>本地 LLM 地址</span><span class="settings-key-hint">LOCAL_LLM_BASE_URL</span></span><input data-env-key="LOCAL_LLM_BASE_URL" placeholder="http://127.0.0.1:18080/v1"></label>
+              <label class="settings-field"><span class="settings-field-label"><span>本地 LLM 模型</span><span class="settings-key-hint">LOCAL_LLM_MODEL</span></span><input data-env-key="LOCAL_LLM_MODEL"></label>
+              <label class="settings-field"><span class="settings-field-label"><span>API Key</span><span class="settings-key-hint" data-secret-state="LOCAL_LLM_API_KEY">LOCAL_LLM_API_KEY</span></span><div class="settings-secret-row"><input type="password" autocomplete="off" data-env-secret="LOCAL_LLM_API_KEY" placeholder="留空保持不变"><button type="button" data-clear-secret="LOCAL_LLM_API_KEY">清除</button></div></label>
+            </div>
+          </div>
+          <div class="settings-group">
+            <div class="settings-group-title">图版单器物视觉定位（Grounding）与目录模型（Local TOC）</div>
+            <div class="settings-grid">
+              <label class="settings-field"><span class="settings-field-label"><span>定位服务地址</span><span class="settings-key-hint">GROUNDING_BASE_URL</span></span><input data-env-key="GROUNDING_BASE_URL" placeholder="http://127.0.0.1:18082/v1"></label>
+              <label class="settings-field"><span class="settings-field-label"><span>定位模型名</span><span class="settings-key-hint">GROUNDING_MODEL</span></span><input data-env-key="GROUNDING_MODEL"></label>
+              <label class="settings-field wide"><span class="settings-field-label"><span>定位 API Key</span><span class="settings-key-hint" data-secret-state="GROUNDING_API_KEY">GROUNDING_API_KEY</span></span><div class="settings-secret-row"><input type="password" autocomplete="off" data-env-secret="GROUNDING_API_KEY" placeholder="留空保持不变"><button type="button" data-clear-secret="GROUNDING_API_KEY">清除</button></div></label>
+              <label class="settings-field"><span class="settings-field-label"><span>启用本地目录模型</span><span class="settings-key-hint">LOCAL_TOC_ENABLED</span></span><select data-env-key="LOCAL_TOC_ENABLED"><option value="">默认</option><option value="true">开启 (true)</option><option value="false">关闭 (false)</option></select></label>
+              <label class="settings-field"><span class="settings-field-label"><span>目录模型地址</span><span class="settings-key-hint">LOCAL_TOC_BASE_URL</span></span><input data-env-key="LOCAL_TOC_BASE_URL"></label>
+              <label class="settings-field"><span class="settings-field-label"><span>目录模型名</span><span class="settings-key-hint">LOCAL_TOC_MODEL</span></span><input data-env-key="LOCAL_TOC_MODEL"></label>
+              <label class="settings-field"><span class="settings-field-label"><span>目录 API Key</span><span class="settings-key-hint" data-secret-state="LOCAL_TOC_API_KEY">LOCAL_TOC_API_KEY</span></span><div class="settings-secret-row"><input type="password" autocomplete="off" data-env-secret="LOCAL_TOC_API_KEY" placeholder="留空保持不变"><button type="button" data-clear-secret="LOCAL_TOC_API_KEY">清除</button></div></label>
+            </div>
+          </div>
+          <div class="settings-group">
+            <div class="settings-group-title">云端回退与通用 LLM（可选）</div>
+            <div class="settings-grid">
+              <label class="settings-field"><span class="settings-field-label"><span>允许云端回退</span><span class="settings-key-hint">ALLOW_CLOUD_FALLBACK</span></span><select data-env-key="ALLOW_CLOUD_FALLBACK"><option value="">默认 (关闭)</option><option value="false">关闭 (false)</option><option value="true">允许 (true)</option></select></label>
+              <label class="settings-field"><span class="settings-field-label"><span>DeepSeek 模型</span><span class="settings-key-hint">DEEPSEEK_MODEL</span></span><input data-env-key="DEEPSEEK_MODEL" placeholder="deepseek-chat"></label>
+              <label class="settings-field"><span class="settings-field-label"><span>DeepSeek 地址</span><span class="settings-key-hint">DEEPSEEK_BASE_URL</span></span><input data-env-key="DEEPSEEK_BASE_URL" placeholder="https://api.deepseek.com/v1"></label>
+              <label class="settings-field"><span class="settings-field-label"><span>DeepSeek Key</span><span class="settings-key-hint" data-secret-state="DEEPSEEK_API_KEY">DEEPSEEK_API_KEY</span></span><div class="settings-secret-row"><input type="password" autocomplete="off" data-env-secret="DEEPSEEK_API_KEY" placeholder="留空保持不变"><button type="button" data-clear-secret="DEEPSEEK_API_KEY">清除</button></div></label>
+              <label class="settings-field"><span class="settings-field-label"><span>通用 LLM 地址</span><span class="settings-key-hint">LLM_BASE_URL</span></span><input data-env-key="LLM_BASE_URL"></label>
+              <label class="settings-field"><span class="settings-field-label"><span>通用 LLM 模型</span><span class="settings-key-hint">LLM_MODEL</span></span><input data-env-key="LLM_MODEL"></label>
+              <label class="settings-field wide"><span class="settings-field-label"><span>通用 LLM Key</span><span class="settings-key-hint" data-secret-state="LLM_API_KEY">LLM_API_KEY</span></span><div class="settings-secret-row"><input type="password" autocomplete="off" data-env-secret="LLM_API_KEY" placeholder="留空保持不变"><button type="button" data-clear-secret="LLM_API_KEY">清除</button></div></label>
+            </div>
+          </div>
+        </section>
+
+        <section class="settings-pane" data-spane="developer" hidden>
+          <div class="settings-dev-banner">
+            <strong>开发者选项 · 高级运行参数与底层规则</strong><br>
+            以下参数控制模型超时、批处理大小、预算上限、本地权重路径、定位策略及标题正则规则。日常考古研读无需修改；若某项同时存在于系统环境变量中，环境变量将优先于 <code>.env</code> 文件。
+            <div id="cfgEnvOverrideHint" style="margin-top:4px; font-family:var(--font-mono); font-size:11px;"></div>
+          </div>
+          <div class="settings-group">
+            <div class="settings-group-title">推理超时、重试与批次参数</div>
+            <div class="settings-grid">
+              <label class="settings-field"><span class="settings-field-label"><span>OCR 复审超时 (秒)</span><span class="settings-key-hint">OCR_REVIEW_TIMEOUT</span></span><input data-env-key="OCR_REVIEW_TIMEOUT" type="number" min="1"></label>
+              <label class="settings-field"><span class="settings-field-label"><span>OCR 复审重试次数</span><span class="settings-key-hint">OCR_REVIEW_ATTEMPTS</span></span><input data-env-key="OCR_REVIEW_ATTEMPTS" type="number" min="1"></label>
+              <label class="settings-field"><span class="settings-field-label"><span>复审批大小</span><span class="settings-key-hint">OCR_REVIEW_BATCH_SIZE</span></span><input data-env-key="OCR_REVIEW_BATCH_SIZE" type="number" min="1"></label>
+              <label class="settings-field"><span class="settings-field-label"><span>复审单批字符上限</span><span class="settings-key-hint">OCR_REVIEW_BATCH_CHARS</span></span><input data-env-key="OCR_REVIEW_BATCH_CHARS" type="number" min="100"></label>
+              <label class="settings-field"><span class="settings-field-label"><span>复审 Max Tokens</span><span class="settings-key-hint">OCR_REVIEW_MAX_TOKENS</span></span><input data-env-key="OCR_REVIEW_MAX_TOKENS" type="number" min="64"></label>
+              <label class="settings-field"><span class="settings-field-label"><span>复审模型版本标识</span><span class="settings-key-hint">OCR_REVIEW_MODEL_REVISION</span></span><input data-env-key="OCR_REVIEW_MODEL_REVISION"></label>
+              <label class="settings-field"><span class="settings-field-label"><span>OCR 超时 (秒)</span><span class="settings-key-hint">OCR_TIMEOUT</span></span><input data-env-key="OCR_TIMEOUT" type="number" min="1"></label>
+              <label class="settings-field"><span class="settings-field-label"><span>OCR Max Tokens</span><span class="settings-key-hint">OCR_MAX_TOKENS</span></span><input data-env-key="OCR_MAX_TOKENS" type="number" min="64"></label>
+              <label class="settings-field"><span class="settings-field-label"><span>OCR 最大像素数</span><span class="settings-key-hint">OCR_MAX_PIXELS</span></span><input data-env-key="OCR_MAX_PIXELS" type="number" min="10000"></label>
+              <label class="settings-field"><span class="settings-field-label"><span>本地 OCR 文本重试</span><span class="settings-key-hint">OCR_LOCAL_RETRY</span></span><input data-env-key="OCR_LOCAL_RETRY" placeholder="如 on / off"></label>
+              <label class="settings-field"><span class="settings-field-label"><span>定位服务超时 (秒)</span><span class="settings-key-hint">GROUNDING_TIMEOUT</span></span><input data-env-key="GROUNDING_TIMEOUT" type="number" min="1"></label>
+              <label class="settings-field"><span class="settings-field-label"><span>定位模型版本标识</span><span class="settings-key-hint">GROUNDING_MODEL_REVISION</span></span><input data-env-key="GROUNDING_MODEL_REVISION"></label>
+              <label class="settings-field"><span class="settings-field-label"><span>定位策略 Profile</span><span class="settings-key-hint">GROUNDING_PROFILE</span></span><input data-env-key="GROUNDING_PROFILE"></label>
+              <label class="settings-field"><span class="settings-field-label"><span>本地 LLM 超时 (秒)</span><span class="settings-key-hint">LOCAL_LLM_TIMEOUT</span></span><input data-env-key="LOCAL_LLM_TIMEOUT" type="number" min="1"></label>
+              <label class="settings-field"><span class="settings-field-label"><span>本地 LLM 返回格式</span><span class="settings-key-hint">LOCAL_LLM_RESPONSE_FORMAT</span></span><input data-env-key="LOCAL_LLM_RESPONSE_FORMAT" placeholder="json_schema / json_object"></label>
+              <label class="settings-field"><span class="settings-field-label"><span>目录模型返回格式</span><span class="settings-key-hint">LOCAL_TOC_RESPONSE_FORMAT</span></span><input data-env-key="LOCAL_TOC_RESPONSE_FORMAT" placeholder="json_schema / json_object"></label>
+              <label class="settings-field"><span class="settings-field-label"><span>通用 LLM 返回格式</span><span class="settings-key-hint">LLM_RESPONSE_FORMAT</span></span><input data-env-key="LLM_RESPONSE_FORMAT"></label>
+              <label class="settings-field"><span class="settings-field-label"><span>本地边界模式</span><span class="settings-key-hint">LOCAL_BOUNDARY_MODE</span></span><input data-env-key="LOCAL_BOUNDARY_MODE"></label>
+            </div>
+          </div>
+          <div class="settings-group">
+            <div class="settings-group-title">预算限制、线程与本地权重路径</div>
+            <div class="settings-grid">
+              <label class="settings-field"><span class="settings-field-label"><span>单文献云端调用上限</span><span class="settings-key-hint">MAX_CLOUD_CALLS_PER_DOCUMENT</span></span><input data-env-key="MAX_CLOUD_CALLS_PER_DOCUMENT" type="number" min="0"></label>
+              <label class="settings-field"><span class="settings-field-label"><span>单文献云端 Token 上限</span><span class="settings-key-hint">MAX_CLOUD_TOKENS_PER_DOCUMENT</span></span><input data-env-key="MAX_CLOUD_TOKENS_PER_DOCUMENT" type="number" min="0"></label>
+              <label class="settings-field"><span class="settings-field-label"><span>本地模型线程数</span><span class="settings-key-hint">LOCAL_MODEL_THREADS</span></span><input data-env-key="LOCAL_MODEL_THREADS" type="number" min="1"></label>
+              <label class="settings-field"><span class="settings-field-label"><span>单文献本地块上限</span><span class="settings-key-hint">MAX_LOCAL_BLOCKS_PER_DOCUMENT</span></span><input data-env-key="MAX_LOCAL_BLOCKS_PER_DOCUMENT" type="number" min="1"></label>
+              <label class="settings-field"><span class="settings-field-label"><span>目录最大节点数</span><span class="settings-key-hint">MAX_LOCAL_TOC_NODES</span></span><input data-env-key="MAX_LOCAL_TOC_NODES" type="number" min="1"></label>
+              <label class="settings-field"><span class="settings-field-label"><span>目录批大小</span><span class="settings-key-hint">LOCAL_TOC_BATCH_SIZE</span></span><input data-env-key="LOCAL_TOC_BATCH_SIZE" type="number" min="1"></label>
+              <label class="settings-field"><span class="settings-field-label"><span>目录最大批次数</span><span class="settings-key-hint">MAX_LOCAL_TOC_BATCHES</span></span><input data-env-key="MAX_LOCAL_TOC_BATCHES" type="number" min="1"></label>
+              <label class="settings-field"><span class="settings-field-label"><span>目录批超时 (秒)</span><span class="settings-key-hint">LOCAL_TOC_BATCH_TIMEOUT</span></span><input data-env-key="LOCAL_TOC_BATCH_TIMEOUT" type="number" min="1"></label>
+              <label class="settings-field wide"><span class="settings-field-label"><span>本地通用模型权重路径</span><span class="settings-key-hint">LOCAL_MODEL_PATH</span></span><input data-env-key="LOCAL_MODEL_PATH" placeholder="如 D:\models\qwen.gguf"></label>
+              <label class="settings-field wide"><span class="settings-field-label"><span>本地目录模型权重路径</span><span class="settings-key-hint">LOCAL_TOC_MODEL_PATH</span></span><input data-env-key="LOCAL_TOC_MODEL_PATH"></label>
+            </div>
+          </div>
+          <div class="settings-group">
+            <div class="settings-group-title">
+              <span>标题层级与编号保护规则（heading_rules.yaml）</span>
+              <label style="display:inline-flex; align-items:center; gap:6px; margin:0; font-size:12px; font-weight:500; cursor:pointer;">
+                <input type="checkbox" id="cfgSaveHeadingRulesChk" style="width:auto;">
+                保存时同步写入 YAML
+              </label>
+            </div>
+            <div class="settings-group-desc">定义考古报告多级标题正则、书眉过滤规则及器物编号保护模式（保存前自动执行 YAML 语法校验）。</div>
+            <textarea id="cfgHeadingRulesYaml" class="settings-yaml-area" spellcheck="false"></textarea>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <div class="settings-foot">
+      <span id="settingsStatus" class="settings-status" role="status" aria-live="polite"></span>
+      <div style="display:flex; gap:8px; flex-shrink:0;">
+        <button type="button" id="settingsCancelBtn">关闭</button>
+        <button type="button" id="settingsSaveBtn" class="primary">保存全部配置</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- ⌘K Global Evidence Command Palette (Plan A) -->
+  <dialog id="omniDialog" class="omni-dialog" aria-label="全局证据快速直达">
+    <div class="omni-head">
+      <svg class="ah-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input id="omniInput" placeholder="输入 p128 跳页、探方号、章节名、或回车全局检索…" autocomplete="off">
+      <button type="button" id="omniCloseBtn" class="btn-ghost" style="padding:2px 8px; font-size:12px;">Esc</button>
+    </div>
+    <div id="omniResults" class="omni-body"></div>
+    <div class="omni-foot">
+      <span>支持：p128 跳当前卷页码 · 章节直达 · 探方直达 · 回车跨卷联检</span>
+      <span>⌘K / Ctrl+K</span>
+    </div>
+  </dialog>
 
   <script src="/static/comparison.js"></script>
   <script>
@@ -2486,6 +2917,7 @@
     function selectRepoTab(tab, updateUrl = false) {
       if (!Object.hasOwn(REPO_TAB_LABELS, tab)) tab = 'records';
       activeRepoTab = tab;
+      document.body.dataset.repoTab = tab;
       let activeBtn = null;
       document.querySelectorAll('#repoTabsBar .repo-tab').forEach(btn => {
         const isActive = btn.dataset.repoTab === tab;
@@ -2679,6 +3111,8 @@
       const [title, sub] = VIEW_META[viewName] || VIEW_META.home;
       $('topbarTitle').textContent = title;
       $('topbarSub').textContent = sub;
+      if ($('readerFocusBtn')) $('readerFocusBtn').hidden = viewName !== 'reader';
+      if (viewName === 'home' && typeof renderHomeResume === 'function') renderHomeResume();
 
       if (tablesPollTimer) {
         clearInterval(tablesPollTimer);
@@ -2745,7 +3179,7 @@
       }
     }
 
-    document.querySelectorAll('.nav-tab').forEach(tab => {
+    document.querySelectorAll('.nav-tab[data-view]').forEach(tab => {
       tab.addEventListener('click', () => {
         if (tab.dataset.view === 'home') returnToHome();
         else switchMainView(tab.dataset.view);
@@ -2930,8 +3364,11 @@
       try {
         const res = await request('/api/review_workbench?limit=1');
         const pending = (res.counts?.pending || 0) + (res.counts?.in_review || 0);
+        window._lastHomeReviewPending = pending;
         $('statReviews').textContent = pending.toLocaleString();
+        if (typeof renderHomeResume === 'function') renderHomeResume();
       } catch {
+        window._lastHomeReviewPending = 0;
         $('statReviews').textContent = '0';
       }
     }
@@ -4055,13 +4492,15 @@
 
       let pStr = fig.printed_page ? `第 ${fig.printed_page} 页` : `物理页 ${fig.scan_index}`;
       let typeBadge = fig.category === 'line_drawing' ? '线图' : (fig.category === 'sub_plate' ? '器物切片' : '彩色图版');
+      let badgeTone = fig.category === 'line_drawing' ? 'slate' : (fig.category === 'sub_plate' ? 'ochre' : 'terracotta');
+      if (window._selectedGalleryFig && window._selectedGalleryFig.id === figId) card.classList.add('selected-split');
 
       card.innerHTML = `
-        <div class="card-drag-bar" title="按住卡片可拖动排序，或拖入下方器物比对工作槽">
+        <div class="card-drag-bar" title="按住卡片可拖动排序，或拖入右侧同屏比对托盘">
           <span>⠿ 拖动排序 / 拖入比对</span>
-          <span>${typeBadge}</span>
+          <span class="seal-badge ${badgeTone}" style="font-size:10px; padding:0 5px;">${typeBadge}</span>
         </div>
-        <div class="figure-img-wrapper" title="点击放大查看高清图版">
+        <div class="figure-img-wrapper" title="点击在右侧查阅器物全息档案（双击放大看大图）">
           <img src="${fig.image_url}" loading="lazy" alt="${escapeHtml(fig.figure_number)}">
         </div>
         <div class="figure-body">
@@ -4081,7 +4520,20 @@
         </div>
       `;
 
-      card.querySelector('.figure-img-wrapper').onclick = () => openFigureModal(fig, fig.short_title || fig.work_title);
+      card.querySelector('.figure-img-wrapper').onclick = () => {
+        if (document.body.dataset.mainView === 'catalog' && activeRepoTab === 'figures' && window._gallerySplitActive && window.innerWidth > 1120 && typeof selectGallerySplitFigure === 'function') {
+          selectGallerySplitFigure(fig);
+        } else {
+          openFigureModal(fig, fig.short_title || fig.work_title);
+        }
+      };
+      card.querySelector('.figure-img-wrapper').ondblclick = () => openFigureModal(fig, fig.short_title || fig.work_title);
+      card.querySelector('.figure-body').onclick = e => {
+        if (e.target.closest('button')) return;
+        if (document.body.dataset.mainView === 'catalog' && activeRepoTab === 'figures' && window._gallerySplitActive && window.innerWidth > 1120 && typeof selectGallerySplitFigure === 'function') {
+          selectGallerySplitFigure(fig);
+        }
+      };
       card.querySelector('.view-large-btn').onclick = () => openFigureModal(fig, fig.short_title || fig.work_title);
       card.querySelector('.figure-crop-btn').onclick = () => openFigureModal(fig, fig.short_title || fig.work_title, { crop: true });
       card.querySelector('.compare-toggle-btn').onclick = () => toggleCompareItem(fig);
@@ -4158,6 +4610,10 @@
       } else {
         for (let fig of res.items) {
           grid.appendChild(createFigureCard(fig));
+        }
+        if (window._gallerySplitActive && typeof selectGallerySplitFigure === 'function'
+          && (!window._selectedGalleryFig || !res.items.some(f => f.id === window._selectedGalleryFig.id))) {
+          selectGallerySplitFigure(res.items[0]);
         }
       }
       updateFormalFallbackHint();
@@ -4258,6 +4714,12 @@
       const empty = compareList.length === 0;
       const dock = $('compareDock');
       $('compareCount').textContent = compareList.length;
+      const sideBadge = $('sidebarCompareBadge');
+      if (sideBadge) {
+        sideBadge.textContent = compareList.length;
+        sideBadge.hidden = empty;
+      }
+      if (typeof renderGalleryPinboard === 'function') renderGalleryPinboard();
       dock.classList.toggle('dock-hidden', empty);
       if (empty && !dock.classList.contains('drag-active')) {
         dock.setAttribute('aria-hidden', 'true');
@@ -4339,6 +4801,7 @@
       const modal = $('compareModal');
       compareOpener = document.activeElement;
       modal.classList.add('active');
+      $('sidebarCompareBtn')?.classList.add('active');
       renderWorkbench();
       syncSlidingIndicator($('wbModeTabs'), document.querySelector('#wbModeTabs .wb-mode-btn.active'), $('wbModeIndicator'));
       $('closeCompareModalBtn').focus();
@@ -4347,6 +4810,7 @@
     function closeCompareModal(restoreFocus = true) {
       comparisonBoard.deactivate();
       $('compareModal').classList.remove('active');
+      $('sidebarCompareBtn')?.classList.remove('active');
       if (restoreFocus) {
         const opener = compareOpener?.isConnected ? compareOpener : ($('compareDock').inert ? null : $('openCompareBtn'));
         opener?.focus();
@@ -5316,6 +5780,8 @@
       $('pageTitle').textContent = `原文 · ${p.label ? '第 ' + p.label + ' 页' : '物理页 ' + p.scan_index}`;
       $('previous').disabled = (index === 0);
       $('next').disabled = (index === pages.length - 1);
+      if (typeof updateReaderBreadcrumb === 'function') updateReaderBreadcrumb(p);
+      if (typeof updateReaderDiffCard === 'function') updateReaderDiffCard();
 
       for (let [i, b] of [...$('pageList').children].entries()) {
         b.classList.toggle('active', i === index);
@@ -5426,12 +5892,21 @@
           el.append(mark); cursor = ref.end;
         }
         el.append(document.createTextNode(line.text.slice(cursor)));
+        el.onmouseenter = () => {
+          if (line.xywh) highlight(line.xywh, 'text');
+        };
+        el.onmouseleave = () => {
+          if (selected?.xywh) highlight(selected.xywh, 'text');
+          else highlight(null);
+        };
         el.onclick = () => {
           selected = line;
           $('correction').value = line.text;
           for (let x of $('lines').children) x.classList.remove('selected');
           el.classList.add('selected');
           highlight(line.xywh, 'text');
+          if (typeof updateReaderDiffCard === 'function') updateReaderDiffCard();
+          if (typeof scrollEvidenceIntoView === 'function' && line.xywh) scrollEvidenceIntoView(line.xywh);
         };
         (line.graphic_role ? graphicRaw : $('lines')).appendChild(el);
       }
@@ -5469,12 +5944,13 @@
 
       $('exports').replaceChildren();
       for (let [name, file] of [
-        ['Manifest', 'manifest.json'],
+        ['IIIF', 'manifest.json'],
         ['质检', 'quality.json'],
         ['ALTO', 'alto/' + String(p.scan_index).padStart(5, '0') + '.xml']
       ]) {
         let a = document.createElement('a');
-        a.textContent = name + '  ';
+        a.className = 'export-pill';
+        a.textContent = name;
         a.href = '/api/export/' + $('documents').value + '/' + file;
         a.target = '_blank';
         $('exports').appendChild(a);
@@ -5677,17 +6153,25 @@
       }
     }
 
-    // Reader Sidebar Collapse, Scan Stage Zoom, Instant Wheel/Drag & Retry
+    // Reader Sidebar Collapse, Scan Stage Zoom, Rotation, Loupe, Instant Wheel/Drag & Retry
+    let readerRotation = 0;
     function applyReaderZoom(instant = false) {
       const sheet = $('readerSheet');
       sheet.classList.toggle('is-instant', instant || prefersReducedMotion());
       sheet.style.width = readerZoom + '%';
       sheet.style.maxWidth = readerZoom > 100 ? 'none' : '960px';
+      sheet.style.transform = readerRotation ? `rotate(${readerRotation}deg)` : '';
       $('readerZoomVal').textContent = readerZoom + '%';
     }
     $('readerZoomIn').onclick = () => { readerZoom = Math.min(240, readerZoom + 20); applyReaderZoom(false); };
     $('readerZoomOut').onclick = () => { readerZoom = Math.max(60, readerZoom - 20); applyReaderZoom(false); };
-    $('readerZoomReset').onclick = () => { readerZoom = 100; applyReaderZoom(false); };
+    $('readerZoomReset').onclick = () => { readerZoom = 100; readerRotation = 0; applyReaderZoom(false); };
+    $('readerRotateBtn').onclick = () => { readerRotation = (readerRotation + 90) % 360; applyReaderZoom(false); };
+    $('readerFocusBtn').onclick = () => {
+      const on = $('readerGrid').classList.toggle('focus-mode');
+      $('readerFocusBtn').classList.toggle('active', on);
+      $('readerFocusBtn').textContent = on ? '退出专注' : '专注模式';
+    };
     $('toggleReaderSideBtn').onclick = () => {
       $('readerGrid').classList.toggle('side-collapsed');
     };
@@ -7497,7 +7981,649 @@
 
     const catalogGraph = createCatalogGraph();
 
+    // =========================================================
+    // Integrated Enhancements: Default Collapsed Rail, Main Compare,
+    // Reading History Bookshelf, Unified Settings & Developer Options,
+    // Plan A Reader (Breadcrumb, Loupe, Diff, ⌘K), Plan B Gallery Split-Canvas
+    // =========================================================
+    let sidebarRailPref = 'rail';
+    try { sidebarRailPref = localStorage.getItem('archaeohub-sidebar-rail') || 'rail'; } catch {}
+    window._gallerySplitActive = true;
+    try {
+      if (localStorage.getItem('archaeohub-gallery-split-default') === 'off') window._gallerySplitActive = false;
+    } catch {}
+    window._selectedGalleryFig = null;
+    window._lastHomeReviewPending = 0;
+    let readingShelf = [];
+    try {
+      const rawShelf = JSON.parse(localStorage.getItem('archaeohub-reading-shelf-v1') || '[]');
+      if (Array.isArray(rawShelf)) readingShelf = rawShelf.slice(0, 12);
+    } catch {}
+
+    function applySidebarRail() {
+      const useRail = sidebarRailPref !== 'expanded';
+      $('appShell').classList.toggle('sidebar-rail', useRail);
+      const lbl = $('sidebarRailToggleBtn')?.querySelector('.rail-toggle-text');
+      if (lbl) lbl.textContent = useRail ? '展开导航栏' : '收起导航栏';
+    }
+    applySidebarRail();
+    $('sidebarRailToggleBtn').onclick = () => {
+      const nextRail = !$('appShell').classList.contains('sidebar-rail');
+      sidebarRailPref = nextRail ? 'rail' : 'expanded';
+      try { localStorage.setItem('archaeohub-sidebar-rail', sidebarRailPref); } catch {}
+      applySidebarRail();
+    };
+    $('sidebarCompareBtn').onclick = () => openCompareModal();
+
+    // Reading History Bookshelf
+    function saveReadingShelf() {
+      try { localStorage.setItem('archaeohub-reading-shelf-v1', JSON.stringify(readingShelf)); } catch {}
+    }
+    function recordReadingShelf(entry) {
+      if (!entry?.manifestId) return;
+      readingShelf = readingShelf.filter(item => !(item.manifestId === entry.manifestId && item.scanIndex === entry.scanIndex));
+      readingShelf.unshift(entry);
+      if (readingShelf.length > 12) readingShelf = readingShelf.slice(0, 12);
+      saveReadingShelf();
+      renderReadingShelf();
+    }
+    function formatRelativeTime(ts) {
+      if (!ts) return '';
+      const diff = Math.max(0, Math.floor((Date.now() - ts) / 60000));
+      if (diff < 1) return '刚刚';
+      if (diff < 60) return `${diff} 分钟前`;
+      const hrs = Math.floor(diff / 60);
+      if (hrs < 24) return `${hrs} 小时前`;
+      return `${Math.floor(hrs / 24)} 天前`;
+    }
+    function renderReadingShelf() {
+      const inline = $('sidebarShelfInline');
+      const popList = $('shelfPopoverList');
+      const badge = $('sidebarShelfBadge');
+      const countText = $('sidebarShelfCountText');
+      if (!inline || !popList) return;
+      const valid = readingShelf.filter(item => !docs.length || docs.some(d => d.id === item.manifestId));
+      badge.textContent = valid.length;
+      badge.hidden = valid.length === 0;
+      if (countText) countText.textContent = valid.length;
+
+      inline.replaceChildren();
+      if (!valid.length) {
+        const hint = document.createElement('div');
+        hint.className = 'sidebar-corpus-meta';
+        hint.textContent = '翻阅报告后将自动收入书架';
+        inline.append(hint);
+      } else {
+        for (const item of valid.slice(0, 4)) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'shelf-inline-item';
+          btn.title = `${item.docName} · ${item.chapterTitle || '正文原页'}`;
+          btn.innerHTML = `<span class="shelf-inline-title">${escapeHtml(item.docName)}</span><span class="shelf-inline-pg">${item.printedPage ? 'p.' + escapeHtml(item.printedPage) : '#' + item.scanIndex}</span>`;
+          btn.onclick = () => jumpToPage(item.manifestId, item.canvasId, item.scanIndex);
+          inline.append(btn);
+        }
+      }
+      popList.replaceChildren();
+      if (!valid.length) {
+        popList.innerHTML = '<div class="empty" style="padding:28px 12px;">暂无历史阅览记录。在「原页阅览」中翻阅任意报告后，会自动收录至此书架。</div>';
+        return;
+      }
+      for (const item of valid) {
+        const card = document.createElement('div');
+        card.className = 'shelf-book-card';
+        const pDesc = item.printedPage ? `印刷页 第 ${item.printedPage} 页 · 物理页 #${item.scanIndex}` : `物理页 #${item.scanIndex}`;
+        card.innerHTML = `
+          <div class="shelf-book-meta">
+            <div class="shelf-book-title">${escapeHtml(item.docName)}</div>
+            <div class="shelf-book-sub">${escapeHtml(item.chapterTitle || '正文原页')} · ${escapeHtml(pDesc)}</div>
+            <div class="shelf-book-sub" style="color:var(--ink-muted); font-size:10.5px;">${formatRelativeTime(item.ts)}</div>
+          </div>
+          <button type="button" class="shelf-book-rm" title="从书架移出">&times;</button>
+        `;
+        card.onclick = e => {
+          if (e.target.closest('.shelf-book-rm')) {
+            readingShelf = readingShelf.filter(x => !(x.manifestId === item.manifestId && x.scanIndex === item.scanIndex));
+            saveReadingShelf();
+            renderReadingShelf();
+            return;
+          }
+          closeShelfPopover();
+          jumpToPage(item.manifestId, item.canvasId, item.scanIndex);
+        };
+        popList.append(card);
+      }
+    }
+    function closeShelfPopover() {
+      $('shelfPopover').hidden = true;
+      $('sidebarShelfBtn').classList.remove('active');
+      $('sidebarShelfBtn').setAttribute('aria-expanded', 'false');
+    }
+    $('sidebarShelfBtn').onclick = e => {
+      e.stopPropagation();
+      const willOpen = $('shelfPopover').hidden;
+      $('shelfPopover').hidden = !willOpen;
+      $('sidebarShelfBtn').classList.toggle('active', willOpen);
+      $('sidebarShelfBtn').setAttribute('aria-expanded', String(willOpen));
+      if (willOpen) renderReadingShelf();
+    };
+    $('shelfCloseBtn').onclick = closeShelfPopover;
+    $('shelfClearBtn').onclick = () => {
+      readingShelf = [];
+      saveReadingShelf();
+      renderReadingShelf();
+      notice('已清空历史阅览书架。');
+    };
+    document.addEventListener('click', e => {
+      const pop = $('shelfPopover');
+      if (!pop.hidden && !pop.contains(e.target) && !e.target.closest('#sidebarShelfBtn')) closeShelfPopover();
+    });
+
+    // Plan A: Breadcrumb, Home Resume & Inline 3-State Diff
+    function computeCharDiffHtml(rawText, editedText) {
+      const a = String(rawText || ''), b = String(editedText || '');
+      if (a === b) return escapeHtml(b || '（空白）');
+      let prefix = 0;
+      while (prefix < a.length && prefix < b.length && a[prefix] === b[prefix]) prefix++;
+      let suffix = 0;
+      while (suffix < a.length - prefix && suffix < b.length - prefix
+        && a[a.length - 1 - suffix] === b[b.length - 1 - suffix]) suffix++;
+      const midA = a.slice(prefix, a.length - suffix);
+      const midB = b.slice(prefix, b.length - suffix);
+      return escapeHtml(a.slice(0, prefix))
+        + (midA ? `<span class="diff-del">${escapeHtml(midA)}</span>` : '')
+        + (midB ? `<span class="diff-ins">${escapeHtml(midB)}</span>` : '')
+        + escapeHtml(a.slice(a.length - suffix));
+    }
+    function updateReaderDiffCard() {
+      const card = $('readerDiffCard');
+      if (!card) return;
+      if (!selected) { card.hidden = true; return; }
+      card.hidden = false;
+      const raw = selected.raw_ocr ?? selected.text ?? '';
+      const edited = $('correction').value;
+      const idx = bundle?.lines ? bundle.lines.findIndex(l => l.id === selected.id) : -1;
+      $('readerDiffPos').textContent = idx >= 0 ? `第 ${idx + 1} / ${bundle.lines.length} 行` : '';
+      $('readerDiffRaw').textContent = raw || '（无原始识别记录）';
+      $('readerDiffLive').innerHTML = computeCharDiffHtml(raw, edited);
+    }
+    $('correction').addEventListener('input', updateReaderDiffCard);
+
+    function updateReaderBreadcrumb(p) {
+      const group = $('topbarTitleGroup');
+      if (!group || !p) { group?.classList.remove('has-breadcrumb'); return; }
+      const docId = $('documents').value;
+      const docObj = docs.find(d => d.id === docId);
+      const docName = docObj?.short_title || docObj?.title || '当前文献';
+      let chapterTitle = '正文原页';
+      const docToc = allToc.filter(t => t.manifest_id === docId && (t.scan_index || 0) <= p.scan_index);
+      if (docToc.length) {
+        docToc.sort((a, b) => (b.scan_index || 0) - (a.scan_index || 0));
+        chapterTitle = docToc[0].title || chapterTitle;
+      }
+      $('bcDoc').textContent = docName;
+      $('bcChapter').textContent = chapterTitle;
+      $('bcPage').textContent = p.label ? `第 ${p.scan_index} 页（印 ${p.label}）` : `物理页 ${p.scan_index}`;
+      group.classList.add('has-breadcrumb');
+      const entry = {
+        manifestId: docId, docName, canvasId: p.id, scanIndex: p.scan_index,
+        printedPage: p.label || '', chapterTitle, ts: Date.now()
+      };
+      try { localStorage.setItem('archaeohub-last-session-v1', JSON.stringify(entry)); } catch {}
+      recordReadingShelf(entry);
+      renderHomeResume();
+    }
+
+    function renderHomeResume() {
+      const sec = $('homeResumeSection');
+      const strip = $('homeResumeStrip');
+      if (!sec || !strip) return;
+      let last = null;
+      try { last = JSON.parse(localStorage.getItem('archaeohub-last-session-v1') || 'null'); } catch {}
+      const validLast = last && docs.some(d => d.id === last.manifestId);
+      const pending = window._lastHomeReviewPending || 0;
+      if (!validLast && !pending) { sec.hidden = true; return; }
+      sec.hidden = false;
+      strip.replaceChildren();
+      if (validLast) {
+        const card = document.createElement('div');
+        card.className = 'resume-card';
+        const pDesc = last.printedPage ? `物理页 ${last.scanIndex} · 印刷页 ${last.printedPage}` : `物理页 ${last.scanIndex}`;
+        card.innerHTML = `
+          <div style="min-width:0;">
+            <div class="resume-meta-kicker">上次案头研读</div>
+            <div class="resume-title">${escapeHtml(last.docName)} · ${escapeHtml(last.chapterTitle || '原页阅览')}</div>
+            <div class="resume-sub">${escapeHtml(pDesc)}</div>
+          </div>
+          <button type="button" class="primary" style="flex-shrink:0;">继续研读 →</button>
+        `;
+        card.querySelector('button').onclick = () => jumpToPage(last.manifestId, last.canvasId, last.scanIndex);
+        strip.append(card);
+      }
+      const revCard = document.createElement('div');
+      revCard.className = 'resume-card is-review';
+      revCard.innerHTML = `
+        <div style="min-width:0;">
+          <div class="resume-meta-kicker">复审工坊待办</div>
+          <div class="resume-title">${pending > 0 ? `尚有 ${pending} 项待人工复审` : '当前无积压复审任务'}</div>
+          <div class="resume-sub">支持古墨暗房护眼模式、旧扫描光学增强与单手键盘流</div>
+        </div>
+        <button type="button" style="flex-shrink:0;">进入复审 →</button>
+      `;
+      revCard.querySelector('button').onclick = () => switchMainView('review');
+      strip.append(revCard);
+    }
+
+    // Plan A: 2.5× Optical Magnifier Loupe (Toggle or Hold Z)
+    let readerLoupePinned = false, readerLoupeKeyHeld = false;
+    const loupeEl = $('readerLoupe');
+    function updateLoupeButton() {
+      const active = readerLoupePinned || readerLoupeKeyHeld;
+      $('readerLoupeBtn').classList.toggle('active', active);
+      $('readerLoupeBtn').setAttribute('aria-pressed', String(active));
+      if (!active) loupeEl.classList.remove('active');
+    }
+    $('readerLoupeBtn').onclick = () => { readerLoupePinned = !readerLoupePinned; updateLoupeButton(); };
+    $('readerSheet').addEventListener('mousemove', e => {
+      if (!(readerLoupePinned || readerLoupeKeyHeld)) { loupeEl.classList.remove('active'); return; }
+      const img = $('scan');
+      if (!img?.src) return;
+      const rect = img.getBoundingClientRect();
+      if (e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom) {
+        loupeEl.classList.remove('active');
+        return;
+      }
+      const zoom = 2.5, lw = 196, lh = 196;
+      const rx = (e.clientX - rect.left) / rect.width;
+      const ry = (e.clientY - rect.top) / rect.height;
+      loupeEl.style.backgroundImage = `url("${img.src}")`;
+      loupeEl.style.backgroundSize = `${rect.width * zoom}px ${rect.height * zoom}px`;
+      loupeEl.style.backgroundPosition = `${-(rx * rect.width * zoom - lw / 2)}px ${-(ry * rect.height * zoom - lh / 2)}px`;
+      loupeEl.style.left = Math.min(window.innerWidth - lw - 12, Math.max(12, e.clientX + 20)) + 'px';
+      loupeEl.style.top = Math.min(window.innerHeight - lh - 12, Math.max(12, e.clientY - lh / 2)) + 'px';
+      loupeEl.classList.add('active');
+    });
+    $('readerSheet').addEventListener('mouseleave', () => loupeEl.classList.remove('active'));
+
+    // Plan A: ⌘K Evidence Command Palette
+    function renderOmniResults() {
+      const q = $('omniInput').value.trim();
+      const box = $('omniResults');
+      box.replaceChildren();
+      const addGroup = label => { const g = document.createElement('div'); g.className = 'omni-group-label'; g.textContent = label; box.append(g); };
+      const addItem = (title, sub, action) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'omni-item';
+        btn.innerHTML = `<span>${escapeHtml(title)}</span><span class="omni-item-sub">${escapeHtml(sub)}</span>`;
+        btn.onclick = () => { $('omniDialog').close(); action(); };
+        box.append(btn);
+      };
+      const pageMatch = q.match(/^[pP#]?\s*(\d{1,4})$/);
+      if (pageMatch && pages.length) {
+        const num = Number(pageMatch[1]);
+        addGroup('快速跳页（当前卷）');
+        const byPrinted = pages.findIndex(p => String(p.label || '') === String(num));
+        if (byPrinted >= 0) addItem(`跳转印刷页 第 ${num} 页`, `物理页 ${pages[byPrinted].scan_index}`, () => { switchMainView('reader'); showPage(byPrinted); });
+        if (num >= 1 && num <= pages.length) addItem(`跳转物理页 #${num}`, pages[num - 1].label ? `印刷页 ${pages[num - 1].label}` : '原页阅览', () => { switchMainView('reader'); showPage(num - 1); });
+      }
+      if (q) {
+        addGroup('全库证据检索');
+        addItem(`跨卷检索“${q}”`, '档案 · 原文 · 图版 · 表格', () => executeUnifiedSearch(q));
+      }
+      const lq = q.toLowerCase();
+      const tocMatches = allToc.filter(t => !lq || (t.title || '').toLowerCase().includes(lq)).slice(0, 6);
+      if (tocMatches.length) {
+        addGroup('章节与图版目录直达');
+        for (const t of tocMatches) {
+          addItem(t.title, `${t.short_title || ''} · ${t.printed_page ? 'p.' + t.printed_page : '#' + t.scan_index}`, () => {
+            jumpToPage(t.manifest_id, t.canvas_id, t.scan_index, t.xywh, t.source_method === 'figure_index' ? 'figure' : 'text');
+          });
+        }
+      }
+      const unitMatches = (topUnits || []).filter(u => !lq || u.unit.toLowerCase().includes(lq)).slice(0, 5);
+      if (unitMatches.length) {
+        addGroup('探方与遗迹单位');
+        for (const u of unitMatches) {
+          addItem(`单位 ${u.unit}`, `${u.count} 件器物`, () => {
+            activeUnit = u.unit;
+            openRepository({ tab: 'text' });
+            renderUnitsSidebar();
+            loadCrossIndex();
+          });
+        }
+      }
+      if (!q) {
+        addGroup('快速切换工作台');
+        for (const [key, [name, sub]] of Object.entries(VIEW_META)) addItem(name, sub, () => switchMainView(key));
+        addItem('系统设置与开发者选项', '模型服务 · 抽样 API · 参数与规则', () => openSettingsDialog('general'));
+      }
+    }
+    function openOmniPalette() {
+      const dlg = $('omniDialog');
+      if (dlg.open) { dlg.close(); return; }
+      $('omniInput').value = '';
+      renderOmniResults();
+      dlg.showModal();
+      $('omniInput').focus();
+    }
+    $('omniTriggerBtn').onclick = openOmniPalette;
+    $('omniCloseBtn').onclick = () => $('omniDialog').close();
+    $('omniInput').oninput = renderOmniResults;
+    $('omniInput').onkeydown = e => {
+      if (e.key === 'Enter') {
+        const first = $('omniResults').querySelector('.omni-item');
+        if (first) { e.preventDefault(); first.click(); }
+      }
+    };
+    document.addEventListener('keydown', e => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openOmniPalette(); return; }
+      const inField = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '');
+      if (document.body.dataset.mainView === 'reader') {
+        if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && (document.activeElement === $('correction') || document.activeElement === $('note'))) {
+          e.preventDefault(); review('approved'); return;
+        }
+        if (!inField && !document.querySelector('dialog[open]')) {
+          if (e.key.toLowerCase() === 'z' && !e.repeat) { readerLoupeKeyHeld = true; updateLoupeButton(); }
+          else if (e.key.toLowerCase() === 'j' || e.key.toLowerCase() === 'k') {
+            const lineNodes = [...$('lines').querySelectorAll('.line')];
+            if (!lineNodes.length) return;
+            e.preventDefault();
+            const curIdx = lineNodes.findIndex(n => n.classList.contains('selected'));
+            const nextIdx = e.key.toLowerCase() === 'j' ? Math.min(lineNodes.length - 1, curIdx + 1) : Math.max(0, curIdx <= 0 ? 0 : curIdx - 1);
+            lineNodes[nextIdx].click();
+            lineNodes[nextIdx].scrollIntoView({ block: 'nearest' });
+          }
+        }
+      }
+    });
+    document.addEventListener('keyup', e => {
+      if (e.key.toLowerCase() === 'z' && readerLoupeKeyHeld) { readerLoupeKeyHeld = false; updateLoupeButton(); }
+    });
+
+    // Plan B: Gallery Contextual Split-Canvas & Live Pinboard inside #repo-pane-figures
+    function applyGallerySplitState() {
+      $('galSplitToggle').classList.toggle('active', window._gallerySplitActive);
+      $('galSplitToggle').setAttribute('aria-pressed', String(window._gallerySplitActive));
+      $('galleryWorkspaceBody').classList.toggle('split-open', window._gallerySplitActive);
+      document.body.dataset.gallerySplit = window._gallerySplitActive ? 'on' : 'off';
+    }
+    applyGallerySplitState();
+    $('toggleGalSideBtn').onclick = () => $('galleryLayout').classList.toggle('side-collapsed');
+    $('galSplitToggle').onclick = () => {
+      window._gallerySplitActive = !window._gallerySplitActive;
+      applyGallerySplitState();
+      if (window._gallerySplitActive && !window._selectedGalleryFig) {
+        $('galleryGrid').querySelector('.figure-card .figure-img-wrapper')?.click();
+      }
+    };
+    let galleryCiteReqId = 0;
+    async function selectGallerySplitFigure(fig) {
+      if (!fig) return;
+      const figId = fig.id || `${fig.manifest_id}:${fig.canvas_id}:${fig.xywh || fig.figure_number}`;
+      fig.id = figId;
+      window._selectedGalleryFig = fig;
+      document.querySelectorAll('#galleryGrid .figure-card').forEach(c => c.classList.toggle('selected-split', c.dataset.figId === figId));
+      const workTitle = fig.short_title || fig.work_title || '';
+      const typeLabel = fig.category === 'line_drawing' ? '线图' : (fig.category === 'sub_plate' ? '彩版切片' : '彩色图版');
+      const subs = fig.sub_figures || [];
+      $('galDrawerTitle').textContent = fig.title || fig.figure_number || '器物图版';
+      $('galDrawerBadge').textContent = typeLabel;
+      $('galDrawerBadge').hidden = false;
+      $('galDrawerLightboxBtn').hidden = false;
+      $('galDrawerCropBtn').hidden = !fig.canvas_id;
+      $('galDrawerTabs').hidden = false;
+      $('galSliceCnt').textContent = subs.length;
+      $('galDrawerEmpty').style.display = 'none';
+      $('galDrawerContent').style.display = 'flex';
+      $('galDrawerImg').src = fig.image_url;
+      const pLabel = fig.printed_page ? `第 ${fig.printed_page} 页` : `物理页 ${fig.scan_index}`;
+      $('galDrawerStageCap').textContent = `${fig.title || fig.figure_number || ''} · ${workTitle} · ${pLabel}`;
+      const strip = $('galDrawerSlicesStrip');
+      strip.replaceChildren();
+      for (const sf of subs) {
+        const box = document.createElement('div');
+        box.className = 'modal-subfig-item';
+        box.innerHTML = `<img src="${escapeHtml(sf.image_url)}" loading="lazy" alt="${escapeHtml(sf.figure_number || '')}"><div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(sf.caption || sf.title || '')}</div>`;
+        box.onclick = () => {
+          $('galDrawerImg').src = sf.image_url;
+          $('galDrawerStageCap').textContent = `${sf.title || sf.figure_number || ''} · ${sf.caption || ''}`;
+          window._selectedGalleryFig = { ...sf, short_title: workTitle, sub_figures: subs };
+          syncGalleryPinButton();
+        };
+        strip.append(box);
+      }
+      setGalleryDrawerMode('current');
+      syncGalleryPinButton();
+      const tbody = $('galCitationBody');
+      tbody.replaceChildren();
+      const addCiteRow = (k, v, jumpFn, linkText = '原页高亮 →') => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>${escapeHtml(k)}</td><td>${escapeHtml(v)}</td><td></td>`;
+        if (jumpFn) {
+          const btn = document.createElement('button');
+          btn.type = 'button'; btn.className = 'gal-cite-link'; btn.textContent = linkText; btn.onclick = jumpFn;
+          tr.lastElementChild.append(btn);
+        }
+        tbody.append(tr);
+      };
+      addCiteRow(pLabel, fig.caption || fig.title || '无图注说明', () => jumpToPage(fig.manifest_id, fig.canvas_id, fig.scan_index, fig.xywh, 'figure'));
+      addCiteRow('来源卷册', `${workTitle || '本馆文献'} · ${fig.figure_number || typeLabel}`, () => openFigureModal(fig, workTitle), '查看详情 →');
+      const reqId = ++galleryCiteReqId;
+      const codeMatch = `${fig.title || ''} ${fig.caption || ''}`.match(/[A-Za-z]+\d+[①②③④⑤⑥⑦⑧⑨⑩]?[:：∶]\d+/);
+      if (codeMatch) {
+        try {
+          const res = await request(`/api/cross_index?manifest=all&q=${encodeURIComponent(codeMatch[0])}&cross_only=0&limit=3`);
+          if (reqId !== galleryCiteReqId) return;
+          const art = (res.artifacts || [])[0];
+          for (const occ of (art?.occurrences || []).slice(0, 3)) {
+            const op = occ.printed_page ? `P.${occ.printed_page}` : `#${occ.scan_index}`;
+            addCiteRow(`${op} ${occ.source_label || '出处'}`, (occ.snippet || '').slice(0, 72), () => {
+              jumpToPage(occ.manifest_id, occ.canvas_id, occ.scan_index, occ.xywh, occ.source_type === 'image' ? 'figure' : 'text');
+            });
+          }
+        } catch {}
+      }
+    }
+    function setGalleryDrawerMode(mode) {
+      $('galDrawerTabs').querySelectorAll('button').forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
+      $('galDrawerSlicesStrip').style.display = (mode === 'slices' && window._selectedGalleryFig?.sub_figures?.length) ? 'flex' : 'none';
+      if (mode === 'origin' && window._selectedGalleryFig) {
+        const f = window._selectedGalleryFig;
+        jumpToPage(f.manifest_id, f.canvas_id, f.scan_index, f.xywh, 'figure');
+      }
+    }
+    $('galDrawerTabs').querySelectorAll('button').forEach(b => { b.onclick = () => setGalleryDrawerMode(b.dataset.mode); });
+    $('galDrawerStage').onclick = () => { if (window._selectedGalleryFig) openFigureModal(window._selectedGalleryFig, window._selectedGalleryFig.short_title || window._selectedGalleryFig.work_title); };
+    $('galDrawerLightboxBtn').onclick = () => { if (window._selectedGalleryFig) openFigureModal(window._selectedGalleryFig, window._selectedGalleryFig.short_title || window._selectedGalleryFig.work_title); };
+    $('galDrawerCropBtn').onclick = () => { if (window._selectedGalleryFig) openFigureModal(window._selectedGalleryFig, window._selectedGalleryFig.short_title || window._selectedGalleryFig.work_title, { crop: true }); };
+    function syncGalleryPinButton() {
+      const btn = $('galPinToBoardBtn');
+      if (!btn || !window._selectedGalleryFig) return;
+      const inComp = compareList.some(c => c.id === window._selectedGalleryFig.id);
+      btn.textContent = inComp ? '✓ 已钉入下方比对托盘（点击移出）' : '+ 钉入下方比对托盘';
+      btn.style.background = inComp ? 'var(--slate)' : 'var(--ochre)';
+      btn.style.borderColor = inComp ? 'var(--slate)' : 'var(--ochre)';
+    }
+    $('galPinToBoardBtn').onclick = () => { if (!window._selectedGalleryFig) return; toggleCompareItem(window._selectedGalleryFig); syncGalleryPinButton(); };
+    $('galOpenFullCompareBtn').onclick = () => openCompareModal();
+    function renderGalleryPinboard() {
+      const stage = $('galPinboardStage');
+      if (!stage) return;
+      $('galPinCount').textContent = compareList.length;
+      stage.querySelectorAll('.gal-pin-item').forEach(el => el.remove());
+      const emptyEl = $('galPinEmpty'), refLine = $('galPinRefLine');
+      const overlayVal = Number($('galPinOverlaySlider').value || 0);
+      $('galPinOverlayVal').textContent = overlayVal + '%';
+      const isOverlay = overlayVal > 0 && compareList.length >= 2;
+      stage.classList.toggle('overlay-mode', isOverlay);
+      if (!compareList.length) { emptyEl.style.display = 'block'; refLine.style.display = 'none'; syncGalleryPinButton(); return; }
+      emptyEl.style.display = 'none'; refLine.style.display = 'flex';
+      compareList.slice(0, isOverlay ? 2 : 3).forEach((item, idx) => {
+        const box = document.createElement('div');
+        box.className = 'gal-pin-item';
+        const opacityStyle = (isOverlay && idx === 1) ? `opacity:${Math.max(0.15, overlayVal / 100)};` : '';
+        box.innerHTML = `<img src="${escapeHtml(item.image_url)}" style="${opacityStyle}" alt="${escapeHtml(item.title || item.figure_number || '')}"><span class="gal-pin-item-label" title="${escapeHtml(item.title || item.figure_number || '')}">${escapeHtml(item.title || item.figure_number || '器物')}</span><button type="button" class="gal-pin-rm" title="从比对托盘移除">&times;</button>`;
+        box.querySelector('.gal-pin-rm').onclick = () => { compareList = compareList.filter(c => c.id !== item.id); syncCompareButtons(); renderCompareDock(); };
+        stage.append(box);
+      });
+      syncGalleryPinButton();
+    }
+    $('galPinOverlaySlider').oninput = () => renderGalleryPinboard();
+    $('galPinboardStage').addEventListener('dragover', e => { e.preventDefault(); $('galPinboardStage').classList.add('drag-over'); });
+    $('galPinboardStage').addEventListener('dragleave', () => $('galPinboardStage').classList.remove('drag-over'));
+    $('galPinboardStage').addEventListener('drop', e => { e.preventDefault(); $('galPinboardStage').classList.remove('drag-over'); if (draggedCardPayload) addToCompare(draggedCardPayload, true); });
+    (() => {
+      const line = $('galPinRefLine'), stage = $('galPinboardStage');
+      if (!line || !stage) return;
+      line.addEventListener('pointerdown', e => {
+        e.preventDefault(); line.setPointerCapture(e.pointerId);
+        const onMove = ev => { const rect = stage.getBoundingClientRect(); line.style.top = Math.max(8, Math.min(92, ((ev.clientY - rect.top) / rect.height) * 100)) + '%'; };
+        const onUp = ev => { line.releasePointerCapture(ev.pointerId); line.removeEventListener('pointermove', onMove); line.removeEventListener('pointerup', onUp); };
+        line.addEventListener('pointermove', onMove); line.addEventListener('pointerup', onUp);
+      });
+    })();
+
+    // Unified Settings Center & Developer Options
+    let settingsClearedSecrets = new Set(), settingsProviderDirty = false;
+    function selectSettingsTab(tabName) {
+      document.querySelectorAll('.settings-nav-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.stab === tabName));
+      document.querySelectorAll('.settings-pane').forEach(pane => { pane.hidden = pane.dataset.spane !== tabName; });
+    }
+    document.querySelectorAll('.settings-nav-btn').forEach(btn => { btn.onclick = () => selectSettingsTab(btn.dataset.stab); });
+    function setSettingsStatus(msg, isError = false) { const el = $('settingsStatus'); el.textContent = msg || ''; el.classList.toggle('error', isError); }
+    async function openSettingsDialog(initialTab = 'general') {
+      closeShelfPopover();
+      settingsClearedSecrets = new Set(); settingsProviderDirty = false;
+      selectSettingsTab(initialTab); setSettingsStatus('正在读取配置…');
+      $('cfgSaveHeadingRulesChk').checked = false;
+      let savedActor = ''; try { savedActor = localStorage.getItem('archaeology-review-actor') || $('actor').value || ''; } catch {}
+      $('cfgUiActor').value = savedActor;
+      $('cfgUiSidebar').value = sidebarRailPref === 'expanded' ? 'expanded' : 'rail';
+      let savedRwTheme = 'darkroom'; try { savedRwTheme = localStorage.getItem('archaeohub-review-theme') || 'darkroom'; } catch {}
+      $('cfgUiReviewTheme').value = savedRwTheme === 'paper' ? 'paper' : 'darkroom';
+      $('cfgUiGallerySplit').value = window._gallerySplitActive ? 'on' : 'off';
+      const dlg = $('settingsDialog');
+      if (!dlg.open) dlg.showModal();
+      try {
+        const [sysCfg, provCfg] = await Promise.all([request('/api/settings'), request('/api/review_provider').catch(() => null)]);
+        $('settingsPathMeta').textContent = `配置文件：${sysCfg.path}`;
+        dlg.querySelectorAll('[data-env-key]').forEach(inp => { inp.value = sysCfg.values?.[inp.dataset.envKey] ?? ''; });
+        dlg.querySelectorAll('[data-env-secret]').forEach(inp => {
+          const k = inp.dataset.envSecret, isSet = Boolean(sysCfg.secrets_set?.[k]);
+          inp.value = ''; inp.placeholder = isSet ? '已配置密钥（留空保持不变）' : '未配置（可输入新密钥）';
+          const hint = dlg.querySelector(`[data-secret-state="${k}"]`);
+          if (hint) hint.textContent = isSet ? `${k} · 已设` : `${k} · 未设`;
+        });
+        $('cfgHeadingRulesYaml').value = sysCfg.heading_rules_yaml || '';
+        const overrides = sysCfg.env_overrides || [];
+        $('cfgEnvOverrideHint').textContent = overrides.length ? `当前进程环境变量覆盖：${overrides.join(', ')}` : '当前无系统环境变量覆盖，所有项均由外部 .env 文件生效。';
+        if (provCfg) {
+          $('cfgProvMode').value = provCfg.mode || 'local_only';
+          $('cfgProvBaseUrl').value = provCfg.base_url || '';
+          $('cfgProvModel').value = provCfg.model || '';
+          $('cfgProvFormat').value = provCfg.format || 'json_object';
+          $('cfgProvMaxCalls').value = provCfg.max_calls ?? 4;
+          $('cfgProvKey').value = '';
+          $('cfgProvKeyStatus').textContent = provCfg.has_key ? '当前会话已载入密钥' : '未载入密钥';
+          $('cfgProvKeyStatus').className = 'seal-badge ' + (provCfg.has_key ? 'slate' : 'ochre');
+          $('cfgProvMsg').textContent = '';
+        }
+        setSettingsStatus('配置已载入。');
+      } catch (err) { setSettingsStatus('读取配置失败：' + err.message, true); }
+    }
+    $('sidebarSettingsBtn').onclick = () => openSettingsDialog('general');
+    $('settingsCloseBtn').onclick = () => $('settingsDialog').close();
+    $('settingsCancelBtn').onclick = () => $('settingsDialog').close();
+    $('settingsDialog').querySelectorAll('[data-clear-secret]').forEach(btn => {
+      btn.onclick = () => {
+        const key = btn.dataset.clearSecret; settingsClearedSecrets.add(key);
+        const inp = $('settingsDialog').querySelector(`[data-env-secret="${key}"]`);
+        if (inp) { inp.value = ''; inp.placeholder = '保存后将清除此密钥'; }
+        setSettingsStatus(`已标记清除 ${key}，点击「保存全部配置」后生效。`);
+      };
+    });
+    for (const id of ['cfgProvMode', 'cfgProvBaseUrl', 'cfgProvModel', 'cfgProvFormat', 'cfgProvMaxCalls', 'cfgProvKey']) {
+      $(id).addEventListener('input', () => { settingsProviderDirty = true; });
+      $(id).addEventListener('change', () => { settingsProviderDirty = true; });
+    }
+    async function saveProviderFromSettings() {
+      const res = await request('/api/review_provider', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          mode: $('cfgProvMode').value, base_url: $('cfgProvBaseUrl').value.trim(),
+          model: $('cfgProvModel').value.trim(), api_key: $('cfgProvKey').value,
+          format: $('cfgProvFormat').value, max_calls: Number($('cfgProvMaxCalls').value || 4),
+        })
+      });
+      $('cfgProvKey').value = '';
+      $('cfgProvKeyStatus').textContent = res.has_key ? '当前会话已载入密钥' : '未载入密钥';
+      $('cfgProvKeyStatus').className = 'seal-badge ' + (res.has_key ? 'slate' : 'ochre');
+      settingsProviderDirty = false;
+      return res;
+    }
+    $('cfgProvClearKeyBtn').onclick = async () => {
+      try {
+        const res = await request('/api/review_provider', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ clear_key: true }) });
+        $('cfgProvKey').value = ''; $('cfgProvKeyStatus').textContent = res.has_key ? '当前会话已载入密钥' : '未载入密钥'; $('cfgProvMsg').textContent = '已清除会话密钥。';
+      } catch (e) { $('cfgProvMsg').textContent = e.message; }
+    };
+    $('cfgProvTestModelsBtn').onclick = async () => {
+      $('cfgProvMsg').textContent = '正在读取模型列表…';
+      try {
+        await saveProviderFromSettings();
+        const res = await request('/api/review_provider/test', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({}) });
+        $('cfgProvModelList').replaceChildren(...(res.models || []).map(m => new Option(m)));
+        $('cfgProvMsg').textContent = res.models?.length ? `已发现 ${res.models.length} 个模型` : (res.message || '连接完成');
+      } catch (e) { $('cfgProvMsg').textContent = e.message; }
+    };
+    $('cfgProvSmokeBtn').onclick = async () => {
+      $('cfgProvMsg').textContent = '正在测试合成样本…';
+      try {
+        await saveProviderFromSettings();
+        const res = await request('/api/review_provider/test', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ completion: true }) });
+        $('cfgProvMsg').textContent = res.message || '测试完成';
+      } catch (e) { $('cfgProvMsg').textContent = e.message; }
+    };
+    $('cfgClearShelfBtn').onclick = () => { readingShelf = []; saveReadingShelf(); renderReadingShelf(); setSettingsStatus('已清空历史阅览书架。'); };
+    $('cfgClearCompareBtn').onclick = () => { compareList = []; syncCompareButtons(); renderCompareDock(); setSettingsStatus('已清空器物比对槽。'); };
+    $('settingsSaveBtn').onclick = async () => {
+      const btn = $('settingsSaveBtn'); btn.disabled = true; setSettingsStatus('正在保存配置…');
+      try {
+        const actorVal = $('cfgUiActor').value.trim();
+        $('actor').value = actorVal;
+        const rwActor = document.getElementById('rw-actor'); if (rwActor) rwActor.value = actorVal;
+        sidebarRailPref = $('cfgUiSidebar').value === 'expanded' ? 'expanded' : 'rail';
+        applySidebarRail();
+        window._gallerySplitActive = $('cfgUiGallerySplit').value !== 'off';
+        applyGallerySplitState();
+        const rwTheme = $('cfgUiReviewTheme').value === 'paper' ? 'paper' : 'darkroom';
+        $('view-review').dataset.rwTheme = rwTheme;
+        try {
+          localStorage.setItem('archaeology-review-actor', actorVal);
+          localStorage.setItem('archaeohub-sidebar-rail', sidebarRailPref);
+          localStorage.setItem('archaeohub-gallery-split-default', window._gallerySplitActive ? 'on' : 'off');
+          localStorage.setItem('archaeohub-review-theme', rwTheme);
+        } catch {}
+        const values = {};
+        $('settingsDialog').querySelectorAll('[data-env-key]').forEach(inp => { values[inp.dataset.envKey] = inp.value.trim(); });
+        $('settingsDialog').querySelectorAll('[data-env-secret]').forEach(inp => {
+          const v = inp.value.trim();
+          if (v) { values[inp.dataset.envSecret] = v; settingsClearedSecrets.delete(inp.dataset.envSecret); }
+        });
+        const body = { values, clear_keys: [...settingsClearedSecrets] };
+        if ($('cfgSaveHeadingRulesChk').checked) body.heading_rules_yaml = $('cfgHeadingRulesYaml').value;
+        await request('/api/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+        if (settingsProviderDirty && ($('cfgProvBaseUrl').value.trim() || $('cfgProvModel').value.trim())) await saveProviderFromSettings();
+        settingsClearedSecrets.clear();
+        setSettingsStatus('全部配置已保存并立即生效。');
+        notice('系统设置已更新并生效。');
+      } catch (err) { setSettingsStatus('保存失败：' + err.message, true); }
+      finally { btn.disabled = false; }
+    };
+
     // Start
+    renderReadingShelf();
     renderCompareDock();
     window.addEventListener('open-scanned-report', async event => {
       try {
