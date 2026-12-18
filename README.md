@@ -52,6 +52,8 @@
 
 ## 02 / 核心能力
 
+Windows 可运行 [EvidenceReview.cmd](EvidenceReview.cmd) 核对报告原页。云端复读需单独确认；不写正式库。详见[证据核对说明](docs/evidence_review.md)。
+
 <table>
 <tr>
 <td width="50%" valign="top">
