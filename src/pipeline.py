@@ -21,7 +21,7 @@ def index_fingerprint() -> str:
     paths=[root/"configs/heading_rules.yaml",root/"requirements.txt"]
     for folder in ["src/ingest","src/alignment","src/alto","src/iiif","src/db"]:
         paths.extend((root/folder).glob("*.py"))
-    paths.extend(root/p for p in ["src/enrichment.py","src/pipeline.py","src/io_utils.py"])
+    paths.extend(root/p for p in ["src/enrichment.py","src/pipeline.py","src/io_utils.py","src/specimen_identity.py","src/specimen_evidence.py"])
     digest=hashlib.sha256()
     for path in sorted(paths):
         digest.update(path.relative_to(root).as_posix().encode())

@@ -239,7 +239,7 @@ def parse_printed_page_label(
         return ParsedPageLabel(page_domain="insert", page_ordinal=None, original_page_label=cleaned)
 
     # 4. Pure Arabic numeral
-    if cleaned.isdigit():
+    if cleaned.isdecimal():
         val = int(cleaned)
         if 1 <= val <= 5000:
             return ParsedPageLabel(

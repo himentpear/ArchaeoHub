@@ -476,3 +476,110 @@ def test_real_three_pages_specimen_measurements(tmp_path):
             assert artifacts["T13H2∶602"].measurements["残高"]["value"] == 3.2
     finally:
         engine.dispose()
+
+
+def test_fine_types_bound_by_each_legend_item_inside_prose(library):
+    engine, ids = library
+    with get_session(engine) as session:
+        add_block(session, ids[1],
+                  "这是前一栏的句子。1. 陶子母口壶（T1①:1）2、3. 小平底罐（Ｔ１① ∶ ２）",
+                  1, "paragraph")
+        enrich_artifact_attributes(session, ids[0])
+        types = {a.artifact_no: a.artifact_type for a in session.scalars(select(Artifact))}
+        assert types == {"T1①∶1": "陶子母口壶", "T1①∶2": "小平底罐"}
+        rows = list(session.scalars(select(Candidate).where(Candidate.field_name == "artifact_type")))
+        assert len(rows) == 2
+        assert all(r.status == "pending" and evidence_is_current(session, r) for r in rows)
+        for row in rows:
+            binding, label = row.evidence
+            assert binding["role"] == "binding"
+            assert label["quote"] == row.value_json
+            assert label["type_binding"] == "legend_item"
+
+
+def test_fine_types_decline_ambiguous_groups_and_keep_conflicting_labels_pending(library):
+    engine, ids = library
+    with get_session(engine) as session:
+        # The non-number residue must not be treated as an identifier list.
+        add_block(session, ids[1], "续文。1. 陶斜腹罐（T1①:1类似T1①:2）", 1)
+        add_block(session, ids[1], "可能为纽盖壶。标本T1①:1，残高3厘米。", 2)
+        add_block(session, ids[1], "2. 敛口瓮（T1①:1）", 3)
+        add_block(session, ids[1], "3. 深腹罐（T1①:1）", 4)
+        enrich_artifact_attributes(session, ids[0])
+        arts = list(session.scalars(select(Artifact).order_by(Artifact.artifact_no)))
+        assert [a.artifact_type for a in arts] == [None, None]
+        assert arts[0].metadata_json["attribute_workflow"]["fields"]["artifact_type"]["status"] == "conflict"
+        votes = list(session.scalars(select(Candidate).where(Candidate.field_name == "artifact_type")))
+        assert {r.value_json for r in votes} == {"敛口瓮", "深腹罐"}
+
+
+@pytest.mark.parametrize("cross_column", [False, True])
+def test_wrapped_type_and_identifier_need_line_geometry(library, cross_column):
+    from src.db.models import AltoLine
+    engine, ids = library
+    first, second = "2. A型侈口", "罐（T1①:1）"
+    text = first + "\n" + second
+    with get_session(engine) as session:
+        block = add_block(session, ids[1], text, 1)
+        for i, line in enumerate((first, second)):
+            start = 0 if i == 0 else len(first) + 1
+            session.add(AltoLine(
+                canvas_id=ids[1], block_id=block.id, alto_element_id=f"l{i}", line_index=i+1,
+                x=510 if i == 1 and cross_column else 120, y=100+20*i, w=210, h=19,
+                raw_ocr=line, content_text=line, char_start_in_block=start,
+                char_end_in_block=start+len(line)))
+        session.flush()
+        enrich_artifact_attributes(session, ids[0])
+        a = session.scalar(select(Artifact).where(Artifact.artifact_no == "T1①∶1"))
+        assert a.artifact_type == (None if cross_column else "侈口罐")
+        candidates = list(session.scalars(select(Candidate).where(Candidate.field_name == "artifact_type")))
+        if cross_column:
+            assert candidates == []
+        else:
+            candidate, = candidates
+            assert "".join(e["quote"] for e in candidate.evidence if e["role"] == "context").replace("\n", "") == "侈口罐"
+            assert evidence_is_current(session, candidate)
+
+
+def test_detailed_type_does_not_overwrite_an_approved_type(library):
+    engine, ids = library
+    with get_session(engine) as session:
+        seed(session, ids)
+        enrich_artifact_attributes(session, ids[0])
+        a = session.scalar(select(Artifact).where(Artifact.artifact_no == "T1①∶1"))
+        c = session.scalar(select(Candidate).where(Candidate.artifact_id == a.id,
+                                                   Candidate.field_name == "artifact_type"))
+        c.status = "approved"
+        session.flush()
+        project_artifact(session, a.id)
+        add_block(session, ids[1], "3. 青白釉花口碗（T1①:1）", 5)
+        enrich_artifact_attributes(session, ids[0])
+        assert a.artifact_type == "碗"
+        assert a.metadata_json["attribute_workflow"]["fields"]["artifact_type"]["status"] == "approved_with_conflict"
+        assert c.status == "approved"
+
+
+def test_only_complete_member_in_a_figure_group_is_used(library):
+    from src.artifact_attributes import _specimen_list
+    assert [s["text"] for s in _specimen_list("T1①:1、T1①:\n2")] == ["T1①:1"]
+    assert _specimen_list("T1①:1、大概是T1①:2") == []
+    engine, ids = library
+    with get_session(engine) as session:
+        add_block(session, ids[1], "图三五 T8出土宽肩双耳罐（T1①:1）", 1)
+        add_block(session, ids[1], "图三六 T1①出土宽肩双耳罐（T1①:2）", 2)
+        enrich_artifact_attributes(session, ids[0])
+        rows = list(session.scalars(select(Artifact).order_by(Artifact.artifact_no)))
+        assert [a.artifact_type for a in rows] == [None, "宽肩双耳罐"]
+
+
+def test_multivolume_scope_requires_an_occurrence_in_this_manifest(library):
+    from src.db.models import ArtifactOccurrence
+    engine, ids = library
+    with get_session(engine) as session:
+        session.add(Manifest(work_id=ids[2], volume_number=2, label="卷二"))
+        first = session.scalar(select(Artifact).where(Artifact.artifact_no == "T1①∶1"))
+        session.add(ArtifactOccurrence(artifact_id=first.id, canvas_id=ids[1], role="mentioned"))
+        add_block(session, ids[1], "前文。1.双耳罐（T1①:1）2.高领罐（T1①:2）", 1)
+        enrich_artifact_attributes(session, ids[0])
+        rows = list(session.scalars(select(Artifact).order_by(Artifact.artifact_no)))
+        assert [a.artifact_type for a in rows] == ["双耳罐", None]
