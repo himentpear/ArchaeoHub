@@ -23,6 +23,7 @@ from pypdf import PdfReader
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 from src.ingest.layout import order_lines
+from src.specimen_evidence import PageEvidence, persist_evidence
 
 from src.alignment.sequence_dp import (
     PageObservation,
@@ -42,7 +43,6 @@ from src.db.models import (
     AltoLine,
     AltoPage,
     Artifact,
-    ArtifactOccurrence,
     Canvas,
     FigureMention,
     IiifAnnotation,
@@ -335,8 +335,26 @@ class DigitalPdfIngestor:
         # 4. Pass 3: Populate Canvases, AltoPages, AltoBlocks, AltoLines, Plates, Artifacts
         canvases_by_scan: dict[int, Canvas] = {}
         all_blocks: list[AltoBlock] = []
+        # Solely local to this manifest; do not coalesce previous imports.
         artifacts_by_code: dict[str, Artifact] = {}
+        existing_raw = set(self.session.scalars(select(Artifact.artifact_no).where(Artifact.work_id == work.id)))
         artifact_page_tuples: dict[str, list[tuple[str, Optional[int], str]]] = {}
+
+        def resolve_identity(evidence):
+            artifact = artifacts_by_code.get(evidence.key)
+            if artifact is None:
+                # Legacy work-level exact constraint, but cross-volume identity is unproven.
+                if evidence.code in existing_raw:
+                    return None
+                artifact = Artifact(
+                    work_id=work.id, artifact_no=evidence.code, excavation_unit=evidence.key.split(":", 1)[0],
+                    review_status="needs_review" if evidence.kind == "same_column" else "auto_accepted",
+                )
+                self.session.add(artifact)
+                self.session.flush()
+                artifacts_by_code[evidence.key] = artifact
+            return artifact
+
         heading_candidates: list[tuple[Canvas, AltoBlock, int, str, str]] = []
 
         total_lines_count = 0
@@ -572,50 +590,21 @@ class DigitalPdfIngestor:
                             )
                         )
 
-                    # Extract Artifact specimens mentioned in this line (exclude TOC listing pages)
-                    if canvas.page_domain in {"toc", "source_note"} or block_type in {"table","graphic_text"}:
-                        continue
-                    for sp in l_spans:
-                        if sp["type"] == "ARTIFACT_ID":
-                            code = sp["text"]
-                            artifact = artifacts_by_code.get(code)
-                            if artifact is None:
-                                unit_part = re.split(r"[:：∶︰]", code, maxsplit=1)[0]
-                                artifact = Artifact(
-                                    work_id=work.id,
-                                    artifact_no=code,
-                                    excavation_unit=unit_part,
-                                    review_status="auto_accepted",
-                                )
-                                self.session.add(artifact)
-                                self.session.flush()
-                                artifacts_by_code[code] = artifact
-
-                            role = "captioned" if alto_block.block_type == "caption" else "mentioned"
-                            self.session.add(
-                                ArtifactOccurrence(
-                                    artifact_id=artifact.id,
-                                    canvas_id=canvas.id,
-                                    layout_block_id=alto_block.id,
-                                    role=role,
-                                    confidence=0.99,
-                                    context_snippet=line_text[:160],
-                                    target_xywh=f"{lx},{ly},{lw},{lh}",
-                                )
-                            )
-                            total_occurrences_count += 1
-                            artifact_page_tuples.setdefault(code, []).append(
-                                (
-                                    canvas.page_domain,
-                                    canvas.page_ordinal,
-                                    canvas.printed_page_label or str(canvas.scan_index),
-                                )
-                            )
-
             self.session.flush()
             note_n, ref_n = persist_footnotes(self.session, canvas, ep, footnote_plan, footnote_lines)
             footnote_count += note_n
             reference_count += ref_n
+
+            if canvas.page_domain in {"toc", "source_note"}:
+                continue
+            page_evidence = PageEvidence(footnote_lines.values(), preserve_literal=True)
+            for occurrence, evidence in persist_evidence(
+                self.session, canvas, page_evidence.identities(), resolve_identity, self.base_url
+            ):
+                total_occurrences_count += 1
+                artifact_page_tuples.setdefault(evidence.key, []).append(
+                    (canvas.page_domain, canvas.page_ordinal, canvas.printed_page_label or str(canvas.scan_index))
+                )
 
         # 5. Apply Running Header negative rule across all pages
         running_headers = detect_running_headers(all_blocks, **self.running_header_rules)
@@ -625,15 +614,15 @@ class DigitalPdfIngestor:
 
         # 7. Build domain-merged IndexEntries for top artifacts
         index_count = 0
-        for code, occ_tuples in artifact_page_tuples.items():
+        for key, occ_tuples in artifact_page_tuples.items():
             merged = merge_domain_page_ranges(occ_tuples)
-            art = artifacts_by_code[code]
+            art = artifacts_by_code[key]
             self.session.add(
                 IndexEntry(
                     manifest_id=manifest.id,
                     index_type="artifact",
-                    key=code,
-                    display_text=code,
+                    key=art.artifact_no,
+                    display_text=art.artifact_no,
                     target_type="artifact",
                     target_id=art.id,
                     page_ranges=merged,

@@ -29,6 +29,8 @@ def resolve_review(session, task_id: str, *, actor: str, note: str, status: str,
             session, task.target_id, status=status, actor=actor, note=note,
             expected_artifact_revision=expected_artifact_revision,
         )
+    if status=="approved" and task.risk_type=="specimen_identity_uncertain" and text is None:
+        raise ValueError("核对并修正原文行后再确认器号，不能直接把候选当成事实")
     if text is not None:
         if status!="approved" or line_id is None or not text.strip() or len(text)>20000:
             raise ValueError("An approved correction requires a nonempty line")
@@ -60,8 +62,19 @@ def resolve_review(session, task_id: str, *, actor: str, note: str, status: str,
         block=session.get(AltoBlock,line.block_id)
         session.flush()
         lines=list(session.scalars(select(AltoLine).where(AltoLine.block_id==block.id).order_by(AltoLine.line_index)))
-        block.approved_text="\n".join(l.approved_text or l.corrected_text or l.content_text for l in lines)
+        offset=0
+        selected=[]
+        for item in lines:
+            value=item.approved_text or item.corrected_text or item.content_text
+            item.content_text=value
+            item.char_start_in_block=offset
+            item.char_end_in_block=offset+len(value)
+            item.protected_spans=AltoIngestor.extract_protected_spans(value)
+            selected.append(value)
+            offset=item.char_end_in_block+1
+        block.approved_text="\n".join(selected)
         block.content_text=block.approved_text;block.review_status="approved"
+        block.protected_spans=AltoIngestor.extract_protected_spans(block.content_text)
         for annotation in session.scalars(select(IiifAnnotation).where(IiifAnnotation.canvas_id==canvas.id,
                 IiifAnnotation.target_xywh==line.xywh)):
             annotation.body_text=text
@@ -138,7 +151,32 @@ def _reindex_block(session,block,canvas):
         session.execute(delete(ProvenanceAnchor).where(ProvenanceAnchor.source_entity_type=="entity_mention",
             ProvenanceAnchor.source_entity_id==str(mention.id)))
         session.delete(mention)
-    session.execute(delete(ArtifactOccurrence).where(ArtifactOccurrence.layout_block_id==block.id))
+    from collections import defaultdict
+    from src.specimen_evidence import PageEvidence, persist_evidence
+    from src.specimen_identity import specimen_identity_key
+    affected_occurrences=set(session.scalars(select(ArtifactOccurrence.id).where(
+        ArtifactOccurrence.layout_block_id==block.id, ArtifactOccurrence.plate_figure_id.is_(None),
+        ArtifactOccurrence.role.in_(("mentioned","captioned")))))
+    old_anchors=list(session.scalars(select(ProvenanceAnchor).where(
+        ProvenanceAnchor.canvas_id==canvas.id, ProvenanceAnchor.source_entity_type=="artifact_occurrence")))
+    for anchor in old_anchors:
+        if any(piece.get("block_id")==block.id for piece in anchor.highlight_boxes):
+            affected_occurrences.add(int(anchor.source_entity_id))
+    for task in session.scalars(select(ReviewTask).where(
+        ReviewTask.canvas_id==canvas.id, ReviewTask.risk_type=="specimen_identity_uncertain",
+        ReviewTask.status=="pending")):
+        if any(piece.get("block_id")==block.id for snapshot in task.candidates_snapshot
+               for piece in snapshot.get("source", [])):
+            task.status="superseded"
+    for anchor in old_anchors:
+        if int(anchor.source_entity_id) in affected_occurrences:
+            session.delete(anchor)
+    edited_local_artifacts=set()
+    if affected_occurrences:
+        edited_local_artifacts=set(session.scalars(select(ArtifactOccurrence.artifact_id)
+                                   .where(ArtifactOccurrence.id.in_(affected_occurrences))))
+        session.execute(delete(ArtifactOccurrence).where(ArtifactOccurrence.id.in_(affected_occurrences)))
+    session.flush()
     for line in session.scalars(select(AltoLine).where(AltoLine.block_id==block.id)):
         if block.block_type in {"footnote","footnote_candidate"}:
             continue
@@ -157,13 +195,45 @@ def _reindex_block(session,block,canvas):
                 session.add(entity);session.flush()
             session.add(EntityMention(entity_id=entity.id,canvas_id=canvas.id,block_id=block.id,line_id=line.id,
                 surface_text=span["text"],char_start=span["start"],char_end=span["end"],confidence=1.0))
-            if span["type"]=="ARTIFACT_ID":
-                artifact=session.scalar(select(Artifact).where(Artifact.work_id==manifest.work_id,Artifact.artifact_no==span["text"]))
-                if artifact is None:
-                    artifact=Artifact(work_id=manifest.work_id,artifact_no=span["text"])
-                    session.add(artifact);session.flush()
-                session.add(ArtifactOccurrence(artifact_id=artifact.id,canvas_id=canvas.id,layout_block_id=block.id,
-                    role="mentioned",context_snippet=line.content_text,target_xywh=line.xywh,confidence=1.0))
+    if canvas.page_domain not in {"toc", "source_note"}:
+        artifacts_by_key=defaultdict(list)
+        all_artifacts=list(session.scalars(select(Artifact).where(Artifact.work_id==manifest.work_id)))
+        other_manifest=session.scalar(select(Manifest.id).where(
+            Manifest.work_id==manifest.work_id, Manifest.id!=manifest.id
+        ).limit(1))
+        eligible_ids=None
+        if other_manifest:
+            eligible_ids=set(session.scalars(select(ArtifactOccurrence.artifact_id).join(Canvas)
+                           .where(Canvas.manifest_id==manifest.id)))
+            # Keep locally sourced cards even when their only occurrence was edited.
+            if affected_occurrences:
+                eligible_ids.update(edited_local_artifacts)
+        for artifact in all_artifacts:
+            if eligible_ids is None or artifact.id in eligible_ids:
+                artifacts_by_key[specimen_identity_key(artifact.artifact_no)].append(artifact)
+        raw_ids={a.artifact_no for a in all_artifacts}
+
+        def resolve(evidence):
+            matches=artifacts_by_key.get(evidence.key, [])
+            if len(matches)==1:
+                return matches[0]
+            if matches or evidence.code in raw_ids:
+                return None
+            artifact=Artifact(work_id=manifest.work_id,artifact_no=evidence.code,
+                              excavation_unit=evidence.key.split(":",1)[0],review_status="needs_review")
+            session.add(artifact)
+            session.flush()
+            artifacts_by_key[evidence.key].append(artifact)
+            raw_ids.add(evidence.code)
+            return artifact
+
+        lines=session.scalars(select(AltoLine).join(AltoBlock)
+                         .where(AltoLine.canvas_id==canvas.id)
+                         .order_by(AltoBlock.reading_order,AltoLine.line_index))
+        changes=[ev for ev in PageEvidence(lines,preserve_literal=True).identities()
+                 if any(piece.line.block_id==block.id for piece in ev.pieces)]
+        base_url=canvas.iiif_image_service_id.split("/image/",1)[0]
+        persist_evidence(session,canvas,changes,resolve,base_url)
     for anchor in session.scalars(select(ProvenanceAnchor).where(ProvenanceAnchor.canvas_id==canvas.id,
             ProvenanceAnchor.source_entity_type=="rag_chunk")):
         if any(box.get("xywh")==block.xywh for box in anchor.highlight_boxes):

@@ -21,6 +21,8 @@ from src.db.models import (
     PlateFigure,
 )
 
+from src.specimen_identity import COMPOSITE_SPECIMEN, normalize_specimen_typography
+
 # Regex for archaeological report figure/plate citations, e.g. "图一二", "彩版叁", "图版贰拾:2", "图版3.2.482"
 FIGURE_CITATION_PATTERN = re.compile(
     r"(?P<prefix>彩版|图版|插图|附图|图)\s*"
@@ -31,9 +33,10 @@ FIGURE_CITATION_PATTERN = re.compile(
 # Protect complete specimen IDs, including Longquan kiln and layer codes.
 PROTECTED_ARCH_ID_PATTERN = re.compile(
     r"(?P<ARTIFACT_ID>(?<![A-Za-z0-9])(?:"
+    + COMPOSITE_SPECIMEN + "|"
     r"BY\d+(?:[^\S\r\n]*T\d*)?(?:[^\S\r\n]*[上下①②③④⑤⑥⑦⑧⑨⑩])?"
     r"[^\S\r\n]*[:：∶︰][^\S\r\n]*\d+(?:-\d+)?"
-    r"|[THYMJGFCQ]\d+[扩采a-zA-Z0-9①②③④⑤⑥⑦⑧⑨⑩]*[:：∶︰]\d+(?:-\d+)?))"
+    r"|[THYMJGFCQ]\d+[扩采a-zA-Z0-9①②③④⑤⑥⑦⑧⑨⑩]*[^\S\r\n]*:[^\S\r\n]*\d+(?:-\d+)?))"
     r"|(?P<EXCAVATION_UNIT>\b(?:[IVXⅠⅡⅢⅣⅤ]+)?[THYMJGFCQ]\d+[扩采a-zA-Z0-9①②③④⑤⑥⑦⑧⑨⑩]*\b)"
     r"|(?P<MEASUREMENT>\d+(?:\.\d+)?\s*(?:cm|mm|m|厘米|毫米|米))"
 )
@@ -452,11 +455,11 @@ class AltoIngestor:
         that post-correction models must not arbitrarily rewrite.
         """
         spans: list[dict[str, Any]] = []
-        for match in PROTECTED_ARCH_ID_PATTERN.finditer(text):
+        for match in PROTECTED_ARCH_ID_PATTERN.finditer(normalize_specimen_typography(text)):
             kind = match.lastgroup or "ARCH_CODE"
             spans.append(
                 {
-                    "text": match.group(0),
+                    "text": text[match.start():match.end()],
                     "type": kind,
                     "start": match.start(),
                     "end": match.end(),

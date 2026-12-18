@@ -17,9 +17,12 @@ from sqlalchemy import Text, cast, select, update
 
 from src.alto.parser import AltoIngestor
 from src.source_types import numbered_caption
+from src.specimen_identity import specimen_identity_key
+from src.specimen_evidence import PageEvidence, identity_spans
+from src.specimen_type_terms import is_generic_for, printed_type
 from src.db.models import (
-    AltoBlock, Artifact, ArtifactAttributeCandidate as Candidate, Canvas,
-    Manifest, ProvenanceAnchor, ReviewTask, Revision,
+    AltoBlock, AltoLine, Artifact, ArtifactAttributeCandidate as Candidate, ArtifactOccurrence,
+    Canvas, Manifest, ProvenanceAnchor, ReviewTask, Revision,
 )
 
 VERSION = "artifact-attributes-v1"
@@ -104,6 +107,7 @@ class SpecimenUnit:
     parts: list[dict] = field(default_factory=list)
     context: dict[str, dict] = field(default_factory=dict)
     kind: str = "description"
+    fixed_binding: tuple[dict, ...] = ()
 
     @property
     def text(self):
@@ -124,8 +128,10 @@ class SpecimenUnit:
         return result
 
     def binding(self) -> list[dict]:
+        if self.fixed_binding:
+            return list(self.fixed_binding)
         for span in AltoIngestor.extract_protected_spans(self.text):
-            if span["type"] == "ARTIFACT_ID" and normalize_code(span["text"]) == normalize_code(self.artifact_no):
+            if span["type"] == "ARTIFACT_ID" and specimen_identity_key(span["text"]) == specimen_identity_key(self.artifact_no):
                 return self.spans(span["start"], span["end"], "binding")
         raise ValueError("Specimen unit has no exact target identifier")
 
@@ -172,13 +178,193 @@ def _context_heading(text: str, piece: dict, context: dict) -> bool:
     return True
 
 
+# A figure legend item must give a bounded name and an explicit identifier list.
+# The item may occur on a line mislabeled as ordinary prose by a raster reader.
+_ITEM = r"\d+(?:[ \t]*[、,，~～—–-][ \t]*\d+)*[.．、][ \t]*"
+_LEGEND_ITEM = re.compile(
+    r"(?<![A-Za-z0-9:.：])(?:" + _ITEM
+    + r"|(?:图版|插图|附图|彩版|图)[一二三四五六七八九十百零〇0-9.]+[ \t]*"
+      r"(?:(?P<feature>[A-Z]+\d+(?:[①-⑳])?)[ \t]*出土[ \t]*)?)"
+    + r"(?P<label>[A-Za-z0-9Ⅰ-Ⅻ\u3400-\u9fff \t\n]{1,56})[（(]"
+    + r"(?P<codes>[^（()）。；;]{1,400})[）)]"
+)
+_COUNT_ITEM = re.compile(
+    r"(?:^|[。；;\n])[ \t]*(?P<label>[A-Za-z0-9Ⅰ-Ⅻ\u3400-\u9fff \t]{1,42}?)"
+    r"[ \t]*[0-9一二三四五六七八九十百]+[ \t]*(?:件|枚|个|片|套)"
+    r"(?:[ \t]*[（(](?P<inside>[^（()）。；;]{1,240})[）)]"
+    r"|[ \t]*[。；;，,:：]?[ \t]*(?:标本[ \t]*[，,:：]?[ \t]*)?"
+    r"(?P<inline>[^\n，,。；;（()）]+))"
+)
+_TYPE_SCOPE = re.compile(r"^(?:[（(][一二三四五六七八九十百\d]+[）)]|[一二三四五六七八九十百]+、|\d+[.．](?!\d))\s*")
+
+
+def _specimen_list(group):
+    """Keep complete list members; never repair a broken neighbor's number."""
+    result = []
+    chunks = list(re.finditer(r"[^、,，]+", group))
+    if len(chunks) != len(re.findall(r"[、,，]", group)) + 1:
+        return []
+    for chunk in chunks:
+        raw = chunk[0]
+        spans = identity_spans(raw)
+        if len(spans) != 1 or spans[0]["text"] != raw.strip():
+            # A line-broken, code-shaped neighbor may be retained in the source
+            # quote, but only untouched complete members are bound. Ordinary
+            # prose (comparison, uncertainty, notes) invalidates the list.
+            if re.fullmatch(r"[A-Z]+\d+[A-Za-z0-9①-⑳]*[：:]\s*\n\s*\d+(?:-\d+)?",
+                            raw.strip()):
+                continue
+            return []
+        span = spans[0]
+        result.append({**span, "start": span["start"] + chunk.start(),
+                       "end": span["end"] + chunk.start()})
+    return result
+
+
+def _continuous_lines(lines, text, start, end):
+    """Only join wraps whose stored line rectangles share a physical column."""
+    count = text[start:end].count("\n")
+    if not count:
+        return True
+    if count > 2:
+        return False
+    sequence = [line for line in lines
+                if start < line.char_end_in_block and line.char_start_in_block < end]
+    if len(sequence) != count + 1:
+        return False
+    for left, right in zip(sequence, sequence[1:]):
+        overlap = min(left.x + left.w, right.x + right.w) - max(left.x, right.x)
+        if overlap < .5 * min(left.w, right.w):
+            return False
+        if not 0 < right.y - left.y <= 2.4 * max(left.h, right.h):
+            return False
+    return True
+
+
+def _named_units(text, block, canvas, by_code, get_lines):
+    for matcher, groups, route in (
+        (_LEGEND_ITEM, ("codes",), "legend_item"),
+        (_COUNT_ITEM, ("inside", "inline"), "counted_specimen"),
+    ):
+        for match in matcher.finditer(text):
+            label = match["label"]
+            bounds = printed_type(label)
+            if not bounds:
+                continue
+            key = next((k for k in groups if match[k] is not None), None)
+            if not key:
+                continue
+            codes = _specimen_list(match[key])
+            if not codes or (key == "inline" and len(codes) != 1):
+                continue
+            lo, hi = (match.start("label") + offset for offset in bounds)
+            evidence = {**source_piece(block, canvas, lo, hi, role="context"), "type_binding": route}
+            feature = match.groupdict().get("feature")
+            for span in codes:
+                end = match.start(key) + span["end"]
+                if "\n" in text[match.start():end] and not _continuous_lines(
+                    get_lines(), text, match.start(), end
+                ):
+                    continue
+                if feature and specimen_identity_key(span["text"]).split(":", 1)[0] != feature:
+                    continue
+                artifacts = by_code.get(specimen_identity_key(span["text"]), [])
+                if len(artifacts) != 1:
+                    continue
+                artifact = artifacts[0]
+                start = match.start(key) + span["start"]
+                part = source_piece(block, canvas, start, start + len(span["text"]))
+                yield SpecimenUnit(artifact.id, artifact.artifact_no, canvas.manifest_id, canvas.id,
+                    parts=[part], context={"artifact_type": {
+                        "value": re.sub(r"\s+", "", evidence["quote"]), "evidence": evidence, "route": route,
+                    }}, kind="caption")
+
+
+def _piece_proof(piece, canvas, role):
+    block = piece.line.block
+    if piece.block_start is None or piece.block_end is None:
+        return None
+    proof = source_piece(block, canvas, piece.block_start, piece.block_end, role=role)
+    if proof["quote"] != piece.quote:
+        return None
+    return {**proof, "xywh": piece.line.xywh, "line_id": piece.line.id}
+
+
+def _physical_named_units(page, canvas, by_code):
+    """Bind text in a physical window only to identities returned by the shared reader."""
+    signature = lambda ps: tuple((p.line.id, p.start, p.end) for p in ps)
+    locations = {signature(e.pieces): e for e in page.identities() if e.kind != "review"}
+    emitted = set()
+    for window in page.windows():
+        text = window.text
+        for matcher, keys in ((_LEGEND_ITEM, ("codes",)), (_COUNT_ITEM, ("inside", "inline"))):
+            for match in matcher.finditer(text):
+                bounds = printed_type(match["label"])
+                key = next((k for k in keys if match[k] is not None), None)
+                if not bounds or not key:
+                    continue
+                # Accept all or none of a source's members, unless a member is
+                # independently verified by the shared reader as a wrapped ID.
+                members = list(re.finditer(r"[^、,，]+", match[key]))
+                if len(members) != len(re.findall(r"[、,，]", match[key])) + 1:
+                    continue
+                if key == "inline" and len(members) != 1:
+                    continue
+                locs = []
+                for member in members:
+                    left = match.start(key) + member.start() + len(member[0])-len(member[0].lstrip())
+                    right = match.start(key) + member.start() + len(member[0].rstrip())
+                    coords = window.pieces(left, right)
+                    if not (identity := locations.get(signature(coords))):
+                        locs = []
+                        break
+                    locs.append((identity, right))
+                if not locs:
+                    continue
+                a, b = (match.start("label") + off for off in bounds)
+                label = window.pieces(a, b)
+                proofs = tuple(_piece_proof(p, canvas, "context") for p in label)
+                if not proofs or not all(proofs):
+                    continue
+                for identity, bound_end in locs:
+                    if "\n" not in text[match.start():bound_end]:
+                        continue
+                    feature = match.groupdict().get("feature")
+                    if feature and identity.key.split(":", 1)[0] != feature:
+                        continue
+                    artifacts = by_code.get(identity.key, ())
+                    if len(artifacts) != 1:
+                        continue
+                    binding = tuple(_piece_proof(p, canvas, "binding") for p in identity.pieces)
+                    source_id = (signature(label), signature(identity.pieces))
+                    if not all(binding) or source_id in emitted:
+                        continue
+                    emitted.add(source_id)
+                    value = re.sub(r"\s+", "", "".join(p.quote for p in label))
+                    yield SpecimenUnit(
+                        artifacts[0].id, artifacts[0].artifact_no, canvas.manifest_id, canvas.id,
+                        parts=list(binding), fixed_binding=binding, kind="caption",
+                        context={"artifact_type": {"value": value, "evidence": proofs[0],
+                                 "support": proofs, "route": "physical_legend"}},
+                    )
+
+
 def collect_units(session, manifest_id: str) -> list[SpecimenUnit]:
     manifest = session.get(Manifest, manifest_id)
     if manifest is None:
         raise LookupError("Manifest not found")
     by_code: dict[str, list[Artifact]] = {}
-    for artifact in session.scalars(select(Artifact).where(Artifact.work_id == manifest.work_id)):
-        by_code.setdefault(normalize_code(artifact.artifact_no), []).append(artifact)
+    candidates = select(Artifact).where(Artifact.work_id == manifest.work_id)
+    if session.scalar(select(Manifest.id).where(
+        Manifest.work_id == manifest.work_id, Manifest.id != manifest.id
+    ).limit(1)):
+        # Legacy multi-volume work IDs are not proof of an identical object.
+        local_ids = select(ArtifactOccurrence.artifact_id).join(Canvas).where(
+            Canvas.manifest_id == manifest.id
+        )
+        candidates = candidates.where(Artifact.id.in_(local_ids))
+    for artifact in session.scalars(candidates):
+        by_code.setdefault(specimen_identity_key(artifact.artifact_no), []).append(artifact)
     rows = session.execute(
         select(AltoBlock, Canvas).join(Canvas, Canvas.id == AltoBlock.canvas_id)
         .where(Canvas.manifest_id == manifest_id)
@@ -186,6 +372,12 @@ def collect_units(session, manifest_id: str) -> list[SpecimenUnit]:
     ).all()
     units, context, current = [], {}, None
     last_page = None
+    evaluated = set()
+    physical_bindings = set()
+    def binding_key(unit):
+        evidence = unit.binding()[0]
+        return (unit.artifact_id, unit.context["artifact_type"]["value"],
+                evidence["block_id"], evidence["char_start"])
     for block, canvas in rows:
         text = block.resolve_display_text() or ""
         if last_page is not None and canvas.scan_index - last_page > 1:
@@ -201,6 +393,26 @@ def collect_units(session, manifest_id: str) -> list[SpecimenUnit]:
             current = None
             context.clear()
             continue
+        if canvas.id not in evaluated:
+            evaluated.add(canvas.id)
+            physical = session.scalars(
+                select(AltoLine).join(AltoBlock).where(AltoLine.canvas_id == canvas.id)
+                .order_by(AltoBlock.reading_order, AltoLine.line_index)
+            )
+            reflowed = list(_physical_named_units(PageEvidence(physical, preserve_literal=True), canvas, by_code))
+            physical_bindings.update(binding_key(unit) for unit in reflowed)
+            units.extend(reflowed)
+        cached_lines = None
+        def get_lines():
+            # Approved text edits need the offsets rebuilt before a multiline proof.
+            nonlocal cached_lines
+            if cached_lines is None:
+                cached_lines = [] if block.content_text != text else list(session.scalars(
+                    select(AltoLine).where(AltoLine.block_id == block.id).order_by(AltoLine.line_index)
+                ))
+            return cached_lines
+        units.extend(unit for unit in _named_units(text, block, canvas, by_code, get_lines)
+                     if binding_key(unit) not in physical_bindings)
         caption_like = numbered_caption(text)
         if block.block_type == "caption" or canvas.page_domain == "plate" or caption_like:
             units.extend(_caption_units(text, block, canvas, by_code))
@@ -211,25 +423,47 @@ def collect_units(session, manifest_id: str) -> list[SpecimenUnit]:
             clean = line.rstrip("\r\n")
             piece = source_piece(block, canvas, cursor, cursor + len(clean))
             cursor += len(line)
-            codes = [s for s in AltoIngestor.extract_protected_spans(clean) if s["type"] == "ARTIFACT_ID"]
-            if not codes and _context_heading(clean, piece, context):
-                current = None
-                continue
+            codes = identity_spans(clean)
+            if not codes:
+                heading = _context_heading(clean, piece, context)
+                prefix_match = _TYPE_SCOPE.match(clean.strip())
+                if prefix_match:
+                    clean_offset = len(clean) - len(clean.lstrip()) + prefix_match.end()
+                    bounds = printed_type(clean[clean_offset:])
+                    if bounds and clean[clean_offset:].strip() not in TYPES:
+                        lo, hi = (piece["char_start"] + clean_offset + off for off in bounds)
+                        scoped = source_piece(block, canvas, lo, hi, role="context")
+                        context.pop("typology", None)
+                        context["artifact_type"] = {"value": scoped["quote"], "evidence": scoped,
+                            "level": 3, "route": "scoped_heading",
+                            "geometry": (canvas.id, block.x, block.x + block.w, block.y)}
+                        heading = True
+                if heading:
+                    current = None
+                    continue
             first = codes[0] if codes else None
             prefix = clean[:first["start"]].strip() if first else None
             is_start = first and (prefix == "" or re.fullmatch(r"标本\s*[\d一二三四五六七八九十]*\s*[，,：:]?", prefix))
             if is_start:
                 current = None
                 # Several target codes in a description require explicit disambiguation.
-                if len({normalize_code(c["text"]) for c in codes}) != 1:
+                if len({specimen_identity_key(c["text"]) for c in codes}) != 1:
                     continue
-                artifacts = by_code.get(normalize_code(first["text"]), [])
+                artifacts = by_code.get(specimen_identity_key(first["text"]), [])
                 if len(artifacts) != 1:
                     continue
                 artifact = artifacts[0]
+                bound_context = copy.deepcopy(context)
+                scope = bound_context.get("artifact_type", {})
+                if scope.get("route") == "scoped_heading":
+                    page, left, right, top = scope["geometry"]
+                    overlap = min(block.x + block.w, right) - max(block.x, left)
+                    width = min(block.w, right - left)
+                    if page != canvas.id or block.y < top or width <= 0 or overlap < width * .65:
+                        bound_context.pop("artifact_type", None)
                 current = SpecimenUnit(
                     artifact.id, artifact.artifact_no, manifest_id, canvas.id,
-                    context=copy.deepcopy(context),
+                    context=bound_context,
                 )
                 units.append(current)
             elif codes:
@@ -251,7 +485,7 @@ def _caption_units(text, block, canvas, by_code):
     title_type = _single_type(title)
     title_material = MATERIAL_RE.search(title)
     for group in re.finditer(r"(?P<label>[^（）()\n]{1,100})[（(](?P<codes>[^（）()\n]+)[）)]", text):
-        codes = [s for s in AltoIngestor.extract_protected_spans(group["codes"]) if s["type"] == "ARTIFACT_ID"]
+        codes = identity_spans(group["codes"])
         if not codes:
             continue
         label = group["label"]
@@ -260,7 +494,7 @@ def _caption_units(text, block, canvas, by_code):
         local_type = _single_type(label)
         local_material = MATERIAL_RE.search(label)
         for code in codes:
-            artifacts = by_code.get(normalize_code(code["text"]), [])
+            artifacts = by_code.get(specimen_identity_key(code["text"]), [])
             if len(artifacts) != 1:
                 continue
             start = group.start("codes") + code["start"]
@@ -319,7 +553,8 @@ def rule_assertions(unit: SpecimenUnit) -> list[dict]:
         })
 
     for name, item in unit.context.items():
-        add(name, item["value"], [{**item["evidence"], "role": "context"}])
+        add(name, item["value"], [{**piece, "role": "context"}
+                                  for piece in item.get("support", [item["evidence"]])])
     if unit.kind == "caption":
         return result
     text = unit.text
@@ -422,8 +657,8 @@ def validate_model_assertions(unit, value, *, provider, model):
                 raise ValueError("Material is not explicit")
             if name == "material":
                 proposed = canonical_material(proposed)
-            if name == "artifact_type" and proposed not in TYPES:
-                raise ValueError("Unsupported vessel category")
+            if name == "artifact_type" and proposed not in TYPES and printed_type(proposed) != (0, len(proposed)):
+                raise ValueError("Unsupported explicit artifact label")
             if name == "typology" and not TYPOLOGY_RE.fullmatch(proposed):
                 raise ValueError("Invalid typology")
         else:
@@ -637,6 +872,15 @@ def enrich_artifact_attributes(session, manifest_id, *, base_url="http://127.0.0
     full_scan = units is None
     units = collect_units(session, manifest_id) if units is None else units
     assertions = [a for unit in units for a in rule_assertions(unit)]
+    fine_values = {}
+    for a in assertions:
+        if a["field_name"] == "artifact_type":
+            fine_values.setdefault(a["artifact_id"], set()).add(a["value"])
+    assertions = [
+        a for a in assertions if a["field_name"] != "artifact_type" or not any(
+            is_generic_for(a["value"], other) for other in fine_values[a["artifact_id"]]
+        )
+    ]
     proposed = {digest(a) for a in assertions}
     affected = set()
     stale = 0
