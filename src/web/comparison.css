@@ -83,7 +83,7 @@
   background: transparent;
   color: var(--wb-accent);
   font-weight: 600;
-  box-shadow: none;
+  box-shadow: 0 1px 4px rgba(41, 35, 33, 0.12);
 }
 #compareModal .wb-tool-btn.active { background: var(--wb-active); color: var(--wb-accent); }
 #compareModal :is(.wb-tool-btn, .wb-mode-btn, .wb-close):hover:not(:disabled) { background: var(--wb-active); }

@@ -1234,6 +1234,9 @@ def make_server(library: Path, host: str = "127.0.0.1", port: int = 8000, source
                 return self.send(ocr_review_jobs.get(identifier) if identifier else ocr_review_jobs.configuration())
             if path == "/api/review_provider":
                 return self.send(document_review.configuration())
+            if path == "/api/settings":
+                from src.settings import public_settings
+                return self.send(public_settings())
             if path == "/api/document_review":
                 if "manifest_id" in query:
                     return self.send(document_review.recent(query["manifest_id"][0]))
@@ -2092,7 +2095,7 @@ def make_server(library: Path, host: str = "127.0.0.1", port: int = 8000, source
                 except OSError:
                     return self.send({"error": "传输中断或本机存储不足，请重试。"}, 400)
             if post_path not in {"/api/catalog", "/api/review", "/api/graphic_review", "/api/table_semantic_review", "/api/artifact_identity", "/api/artifact_regions", "/api/artifact_crop_context", "/api/agent_check", "/api/ocr_review", '/api/artifact_grounding', '/api/artifact_multiview', '/api/review_workbench/create', '/api/review_workbench/resolve',
-                                 "/api/review_provider", "/api/review_provider/test", "/api/document_review"}:
+                                 "/api/review_provider", "/api/review_provider/test", "/api/document_review", "/api/settings"}:
                 return self.send({"error": "Not found"}, 404)
             origin = self.headers.get("Origin")
             if origin and origin != base_url.removesuffix("/iiif"):
@@ -2130,6 +2133,13 @@ def make_server(library: Path, host: str = "127.0.0.1", port: int = 8000, source
                     return self.send(result)
                 if post_path == "/api/review_provider":
                     return self.send(document_review.save(body))
+                if post_path == "/api/settings":
+                    from src.settings import save_settings
+                    return self.send(save_settings(
+                        updates=body.get("values"),
+                        clear_keys=body.get("clear_keys"),
+                        heading_rules_yaml=body.get("heading_rules_yaml"),
+                    ))
                 if post_path == "/api/review_provider/test":
                     return self.send(document_review.test(completion=body.get("completion") is True))
                 if post_path == "/api/document_review":
